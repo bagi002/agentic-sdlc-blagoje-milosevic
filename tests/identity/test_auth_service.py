@@ -1,8 +1,10 @@
 from unittest.mock import MagicMock
 
 import bcrypt
+import pytest
 
 from identity.auth_service import AuthService
+from identity.errors import UsernameTakenError
 from identity.player import Player
 
 
@@ -34,3 +36,16 @@ def test_identity_be_001_2_s1_given_new_player_when_register_then_save_called_wi
     assert bcrypt.checkpw(b"Secret123", saved_player.hashed_password.encode())
 
     # no exception was raised (implicit — we reached this line)
+
+
+def test_identity_be_001_2_s2_given_username_taken_when_register_then_raises_error():
+    # GIVEN
+    # PlayerRepository.exists_by_username("alice") returns True
+    service, repo = _make_service(exists=True)
+
+    # WHEN / THEN
+    with pytest.raises(UsernameTakenError):
+        service.register("alice", "Secret123")  # pragma: allowlist secret
+
+    # save must not have been called
+    repo.save.assert_not_called()
