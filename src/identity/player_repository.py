@@ -16,3 +16,9 @@ class PlayerRepository:
             (str(player.player_id), player.username, player.hashed_password),
         )
         self._connection.commit()
+
+    def exists_by_username(self, username: str) -> bool:
+        row = self._connection.execute(
+            "SELECT 1 FROM players WHERE username = ?", (username,)
+        ).fetchone()
+        return row is not None
