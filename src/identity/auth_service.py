@@ -1,3 +1,5 @@
+import json
+import logging
 import uuid
 
 import bcrypt
@@ -5,6 +7,8 @@ import bcrypt
 from identity.errors import UsernameTakenError
 from identity.player import Player
 from identity.player_repository import PlayerRepository
+
+_logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -23,3 +27,13 @@ class AuthService:
             hashed_password=hashed,
         )
         self._repository.save(player)
+        _logger.info(
+            json.dumps(
+                {
+                    "level": "INFO",
+                    "event": "player_registered",
+                    "player_id": str(player.player_id),
+                    "username": username,
+                }
+            )
+        )
