@@ -1,0 +1,43 @@
+from unittest.mock import MagicMock
+
+import pytest
+
+from identity.auth_blueprint import create_app
+from identity.errors import UsernameTakenError
+
+
+@pytest.fixture()
+def client_ok():
+    """Flask test client where AuthService.register succeeds."""
+    mock_service = MagicMock()
+    mock_service.register.return_value = None
+    app = create_app(auth_service=mock_service)
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        yield client
+
+
+@pytest.fixture()
+def client_taken():
+    """Flask test client where AuthService.register raises UsernameTakenError."""
+    mock_service = MagicMock()
+    mock_service.register.side_effect = UsernameTakenError("alice")
+    app = create_app(auth_service=mock_service)
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        yield client
+
+
+def test_identity_be_001_3_s1_given_valid_body_when_register_then_201(client_ok):
+    # GIVEN
+    # Flask test client initialised; AuthService.register succeeds (no duplicate)
+
+    # WHEN
+    response = client_ok.post(
+        "/auth/register",
+        json={"username": "alice", "password": "Secret123"},  # pragma: allowlist secret
+    )
+
+    # THEN
+    assert response.status_code == 201
+    assert response.get_json() == {}
