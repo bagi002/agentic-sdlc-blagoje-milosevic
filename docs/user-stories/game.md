@@ -221,6 +221,70 @@ Each `POST /matches/{id}/cards` request must emit an `INFO` log entry. Business-
 
 ---
 
+### GAME-INFRA-004.5: Docker build and test-suite execution pipeline
+
+**Parent**: GAME-STORY-004
+**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+
+Verify the Module 4 build-and-test process for the Game domain: `docker build -t kata-tests .` produces a valid image and `docker run --rm kata-tests` runs the pytest suite, including the `TurnEngine`, `MatchRepository` and `MatchService` tests, inside the container. `MatchRepository` serialises the aggregate with the standard library `json` module (05 §5.3), so no extra serialisation package is needed.
+
+#### SCENARIO 1: Dockerfile builds successfully
+
+**Scenario ID**: GAME-INFRA-004.5-S1
+
+**GIVEN**
+* the workspace contains a `Dockerfile`, `requirements.txt`, `src/`, and `tests/` at the project root
+
+**WHEN**
+* `docker build -t kata-tests .` is executed
+
+**THEN**
+* the image `kata-tests` is created with exit code 0
+* all layers complete without error, including `pip install --no-cache-dir -r requirements.txt`
+
+#### SCENARIO 2: Dependencies install correctly from requirements.txt
+
+**Scenario ID**: GAME-INFRA-004.5-S2
+
+**GIVEN**
+* `requirements.txt` exists at the project root and lists `pytest` and `flask`
+
+**WHEN**
+* the Docker image build executes the `pip install` layer
+
+**THEN**
+* all packages listed in `requirements.txt` install without version conflicts or missing-dependency errors
+
+#### SCENARIO 3: Project structure supports pytest discovery
+
+**Scenario ID**: GAME-INFRA-004.5-S3
+
+**GIVEN**
+* the image contains `src/` and `tests/`
+* `tests/` contains at least one Game domain test file
+
+**WHEN**
+* pytest runs with `pytest tests/ -v --tb=short` inside the container
+
+**THEN**
+* pytest discovers the Game domain tests under `tests/` without `ModuleNotFoundError` for modules under `src/`
+
+#### SCENARIO 4: Test suite runs and exits zero inside the container
+
+**Scenario ID**: GAME-INFRA-004.5-S4
+
+**GIVEN**
+* the `kata-tests` image has been built successfully
+
+**WHEN**
+* `docker run --rm kata-tests` is executed (default `CMD ["pytest", "tests/", "-v", "--tb=short"]`)
+
+**THEN**
+* the container exits with code 0
+* pytest output shows the Game domain tests passed
+
+---
+
 ## BE Stories
 
 ### GAME-BE-004.1: `TurnEngine.play_card` — pure function: mana deduction, damage, win check
