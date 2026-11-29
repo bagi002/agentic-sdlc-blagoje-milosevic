@@ -1,19 +1,15 @@
 import sqlite3
 from uuid import UUID
 
+from identity.migrations import run_migrations
 from identity.player import Player
 from identity.player_repository import PlayerRepository
 
 
 def _make_db() -> sqlite3.Connection:
-    """Return an in-memory SQLite connection with the players table."""
+    """Return an in-memory SQLite connection with the players table (via migration)."""
     connection = sqlite3.connect(":memory:")
-    connection.execute(
-        "CREATE TABLE players ("
-        "player_id TEXT PRIMARY KEY, "
-        "username TEXT NOT NULL UNIQUE, "
-        "hashed_password TEXT NOT NULL)"
-    )
+    run_migrations(connection)
     return connection
 
 
