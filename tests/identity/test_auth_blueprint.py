@@ -57,3 +57,20 @@ def test_identity_be_001_3_s2_given_username_taken_when_register_then_409(client
     assert response.status_code == 409
     body = response.get_json()
     assert body["error"]["code"] == "USERNAME_TAKEN"
+
+
+def test_identity_be_001_3_s3_given_missing_password_when_register_then_400(client_ok):
+    # GIVEN
+    # the Flask test client is initialised
+
+    # WHEN
+    # POST /auth/register with no password field
+    response = client_ok.post(
+        "/auth/register",
+        json={"username": "alice"},
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.get_json()
+    assert "password" in str(body).lower()
