@@ -41,3 +41,19 @@ def test_identity_be_001_3_s1_given_valid_body_when_register_then_201(client_ok)
     # THEN
     assert response.status_code == 201
     assert response.get_json() == {}
+
+
+def test_identity_be_001_3_s2_given_username_taken_when_register_then_409(client_taken):
+    # GIVEN
+    # AuthService.register raises UsernameTakenError
+
+    # WHEN
+    response = client_taken.post(
+        "/auth/register",
+        json={"username": "alice", "password": "Secret123"},  # pragma: allowlist secret
+    )
+
+    # THEN
+    assert response.status_code == 409
+    body = response.get_json()
+    assert body["error"]["code"] == "USERNAME_TAKEN"

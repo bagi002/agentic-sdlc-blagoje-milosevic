@@ -1,23 +1,24 @@
-from flask import Blueprint, Flask, jsonify, request
+from flask import Blueprint, Flask, current_app, jsonify, request
 
 from identity.auth_service import AuthService
 from identity.errors import UsernameTakenError
 
 auth_bp = Blueprint("auth", __name__)
-_auth_service: AuthService | None = None
+
+_EXT_KEY = "identity.auth_service"
 
 
 def create_app(auth_service: AuthService) -> Flask:
-    """Application factory — wires the auth blueprint to a service instance."""
-    global _auth_service
-    _auth_service = auth_service
+    """Application factory — stores the service in app.extensions."""
     app = Flask(__name__)
+    app.extensions[_EXT_KEY] = auth_service
     app.register_blueprint(auth_bp)
     return app
 
 
 @auth_bp.route("/auth/register", methods=["POST"])
 def register():
+    auth_service: AuthService = current_app.extensions[_EXT_KEY]
     body = request.get_json(silent=True) or {}
 
     username = body.get("username")
@@ -30,7 +31,7 @@ def register():
         )
 
     try:
-        _auth_service.register(username, password)
+        auth_service.register(username, password)
     except UsernameTakenError:
         return (
             jsonify(
