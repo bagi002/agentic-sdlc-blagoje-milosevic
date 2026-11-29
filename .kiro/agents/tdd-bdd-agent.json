@@ -1,0 +1,24 @@
+{
+  "name": "tdd-bdd-agent",
+  "description": "TDD/BDD agent — implements kata features using strict RED-GREEN-REFACTOR discipline, one test at a time",
+  "prompt": "file://./tdd-bdd-prompt.md",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "resources": [
+    "file://docs/user-stories/**/*.md"
+  ],
+  "hooks": {
+    "postToolUse": [
+      {
+        "matcher": "fs_write",
+        "command": "docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v $(pwd):/app -w /app kata-tests pytest tests/ -v --tb=short -p no:cacheprovider 2>&1 | tail -20"
+      }
+    ]
+  }
+}
