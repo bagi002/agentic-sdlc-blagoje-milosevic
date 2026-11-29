@@ -54,3 +54,16 @@ def test_identity_be_001_1_s2_given_alice_exists_when_exists_by_username_then_tr
 
     # THEN
     assert result is True
+
+
+def test_identity_be_001_1_s3_given_empty_table_when_exists_by_username_then_false():
+    # GIVEN
+    # the players table is empty
+    connection = _make_db()
+    repository = PlayerRepository(connection)
+
+    # WHEN
+    result = repository.exists_by_username("alice")
+
+    # THEN
+    assert result is False
