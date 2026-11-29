@@ -55,6 +55,13 @@ repos:
         stages: [commit-msg]
         always_run: true
 
+      - id: docker-test
+        name: Docker test
+        entry: bash scripts/hooks/docker-test.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+
   # PlantUML SVG generation
   - repo: local
     hooks:
