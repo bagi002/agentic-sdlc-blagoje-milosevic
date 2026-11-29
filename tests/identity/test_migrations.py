@@ -31,3 +31,28 @@ def test_identity_infra_001_2_s1_given_fresh_db_when_migrate_then_players_table_
         idx_info = connection.execute(f"PRAGMA index_info('{idx[1]}')").fetchall()
         indexed_columns.extend(row[2] for row in idx_info)
     assert "username" in indexed_columns
+
+
+def test_identity_infra_001_2_s2_given_table_exists_when_migrate_again_then_no_error():  # noqa: E501
+    # GIVEN
+    # the players table already exists and contains one row
+    connection = sqlite3.connect(":memory:")
+    run_migrations(connection)
+    connection.execute(
+        "INSERT INTO players (player_id, username, hashed_password) "
+        "VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice', '$2b$12$hash')"
+        # pragma: allowlist secret
+    )
+    connection.commit()
+
+    # WHEN
+    # the migration runs again (simulating a container restart)
+    run_migrations(connection)
+
+    # THEN
+    # no exception is raised and the existing row is still present
+    row = connection.execute(
+        "SELECT username FROM players WHERE username = 'alice'"
+    ).fetchone()
+    assert row is not None
+    assert row[0] == "alice"
