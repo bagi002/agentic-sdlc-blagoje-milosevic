@@ -5,7 +5,14 @@ Pure domain code — no Flask, no SQLite (CV-04).
 
 from dataclasses import replace
 
-from game.match import Card, CardPlayed, Match, PlayerDamaged, PlayerState
+from game.match import (
+    Card,
+    CardPlayed,
+    GameWon,
+    Match,
+    PlayerDamaged,
+    PlayerState,
+)
 
 MAX_MANA_SLOTS = 10
 
@@ -46,11 +53,17 @@ class TurnEngine:
                 health=opponent.health,
             ),
         )
+        status = match.status
+        if opponent.health <= 0:
+            status = "FINISHED"
+            events += (GameWon(winner_id=active.player_id),)
         players = tuple(
             active if player.player_id == active.player_id else opponent
             for player in match.players
         )
-        return replace(match, players=players, events=match.events + events)
+        return replace(
+            match, players=players, status=status, events=match.events + events
+        )
 
 
 def _active_and_opponent(match: Match) -> tuple[PlayerState, PlayerState]:

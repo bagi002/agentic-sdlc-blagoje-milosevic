@@ -4,7 +4,14 @@ from dataclasses import replace
 
 import pytest
 
-from game.match import Card, CardPlayed, Match, PlayerDamaged, PlayerState
+from game.match import (
+    Card,
+    CardPlayed,
+    GameWon,
+    Match,
+    PlayerDamaged,
+    PlayerState,
+)
 from game.turn_engine import InsufficientManaError, TurnEngine
 
 _ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -140,3 +147,21 @@ def test_game_be_004_1_s3_given_mana_1_when_play_card_costing_4_then_insufficien
     assert match.players[0].mana == 1
     assert match.players[1].health == 30
     assert match.events == ()
+
+
+def test_game_be_004_1_s4_given_opponent_health_3_when_play_card_costing_3_then_health_0_and_match_finished():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=5, opponent_health=3)
+    card = Card(mana_cost=3)
+
+    # WHEN
+    result = TurnEngine.play_card(match, card)
+
+    # THEN
+    assert result.players[1].health == 0
+    assert result.status == "FINISHED"
+    assert [type(event) for event in result.events] == [
+        CardPlayed,
+        PlayerDamaged,
+        GameWon,
+    ]

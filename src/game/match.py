@@ -45,6 +45,13 @@ class PlayerDamaged:
 
 
 @dataclass(frozen=True)
+class GameWon:
+    """Domain event (08 §8.5) — the opponent's health reached 0 or below."""
+
+    winner_id: str
+
+
+@dataclass(frozen=True)
 class PlayerState:
     """Value object — one participant's state inside a match."""
 
