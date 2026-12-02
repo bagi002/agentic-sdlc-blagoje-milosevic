@@ -27,7 +27,7 @@ When the user says "run": process the queue one story at a time with the loop be
 
 ## The loop (one story at a time)
 
-1. **Preflight.** `git status` must be clean and the current branch must be the project branch. Record the start commit: `git rev-parse HEAD`. If the tree is not clean, stop and report.
+1. **Preflight.** `git status` must be clean and the current branch must be the project branch. Record the start commit: `git rev-parse HEAD`. If the tree is not clean, stop and report the changed files to the user. Never stash, reset, revert or discard changes yourself, including Kiro's own agent-config migrations in `.kiro/agents/`.
 2. **Select.** Take the first story of the queue. Print: story ID, bundle file, the list of scenario IDs.
 3. **Approval.** Ask the user: "Start <STORY-ID>? (yes / stop)". Wait for the answer. Exception: if the user started the run with "auto-approve", do not ask; write "auto-approved" in the run log for every story.
 4. **Hand off.** Start the TDD/BDD agent for exactly this story. Use the subagent tool with the agent `tdd-bdd-agent`. If the subagent tool cannot start that agent, use the shell instead:
