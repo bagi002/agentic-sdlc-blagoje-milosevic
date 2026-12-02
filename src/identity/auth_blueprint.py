@@ -1,6 +1,7 @@
 from functools import wraps
 
-from flask import Blueprint, Flask, current_app, jsonify, request
+import jwt
+from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from identity.auth_service import AuthService
 from identity.errors import InvalidCredentialsError, UsernameTakenError
@@ -27,20 +28,29 @@ def require_auth(view):
     def wrapper(*args, **kwargs):
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer "):
-            return (
-                jsonify(
-                    {
-                        "error": {
-                            "code": "UNAUTHORIZED",
-                            "message": "A valid bearer token is required.",
-                        }
-                    }
-                ),
-                401,
-            )
+            return _unauthorized()
+        token_service = current_app.extensions[_JWT_EXT_KEY]
+        try:
+            g.player_id = token_service.verify_token(header.removeprefix("Bearer "))
+        except jwt.InvalidTokenError:
+            return _unauthorized()
         return view(*args, **kwargs)
 
     return wrapper
+
+
+def _unauthorized():
+    return (
+        jsonify(
+            {
+                "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "A valid bearer token is required.",
+                }
+            }
+        ),
+        401,
+    )
 
 
 @auth_bp.route("/auth/register", methods=["POST"])

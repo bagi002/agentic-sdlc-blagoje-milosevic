@@ -1,7 +1,9 @@
 """GAME-BE-001.1: require_auth decorator rejects missing, expired or invalid JWT."""
 
+import time
 from unittest.mock import MagicMock
 
+import jwt
 import pytest
 from flask import jsonify
 
@@ -38,6 +40,29 @@ def test_game_be_001_1_s1_given_protected_route_when_no_authorization_header_the
 
     # WHEN
     response = client.get("/protected")
+
+    # THEN
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "UNAUTHORIZED"
+    assert calls == []
+
+
+def test_game_be_001_1_s2_given_expired_token_when_protected_route_called_then_401(
+    protected,
+):
+    # GIVEN
+    client, calls = protected
+    now = int(time.time())
+    expired_token = jwt.encode(
+        {"sub": "alice-id", "iat": now - 7200, "exp": now - 3600},
+        _JWT_SECRET,
+        algorithm="HS256",
+    )
+
+    # WHEN
+    response = client.get(
+        "/protected", headers={"Authorization": f"Bearer {expired_token}"}
+    )
 
     # THEN
     assert response.status_code == 401
