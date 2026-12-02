@@ -13,7 +13,8 @@ class MatchRepository:
 
     def save(self, match: Match) -> None:
         self._connection.execute(
-            "INSERT INTO matches (match_id, state) VALUES (?, ?)",
+            "INSERT INTO matches (match_id, state) VALUES (?, ?) "
+            "ON CONFLICT(match_id) DO UPDATE SET state = excluded.state",
             (match.match_id, json.dumps(asdict(match))),
         )
         self._connection.commit()

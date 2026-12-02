@@ -4,7 +4,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 COMPUTER_ID = "computer"
 STARTING_HEALTH = 30
@@ -58,6 +58,12 @@ def new_match(creator_id: str, mode: str) -> Match:
         active_player_id=creator_id,
         players=(_new_player_state(creator_id), _new_player_state(second_id)),
     )
+
+
+def seat_second_player(match: Match, player_id: str) -> Match:
+    """Return the match with player_id in the empty second seat (GAME-STORY-002)."""
+    creator, second = match.players
+    return replace(match, players=(creator, replace(second, player_id=player_id)))
 
 
 def _new_player_state(player_id: str | None) -> PlayerState:

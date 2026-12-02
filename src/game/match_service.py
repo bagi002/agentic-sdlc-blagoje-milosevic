@@ -1,7 +1,7 @@
 import json
 import logging
 
-from game.match import Match, new_match
+from game.match import Match, new_match, seat_second_player
 from game.match_repository import MatchRepository
 
 _logger = logging.getLogger(__name__)
@@ -26,4 +26,9 @@ class MatchService:
                 }
             )
         )
+        return match
+
+    def join_match(self, match_id: str, player_id: str) -> Match:
+        match = seat_second_player(self._repository.load(match_id), player_id)
+        self._repository.save(match)
         return match
