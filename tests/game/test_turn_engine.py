@@ -110,3 +110,18 @@ def test_game_be_004_1_s1_given_mana_3_when_play_card_costing_3_then_mana_0_and_
     assert result.players[1].health == 27
     assert [type(event) for event in result.events] == [CardPlayed, PlayerDamaged]
     assert result.status == "ACTIVE"
+
+
+def test_game_be_004_1_s2_given_mana_3_when_play_card_costing_2_then_mana_1_and_opponent_health_28():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=3, opponent_health=30)
+    card = Card(mana_cost=2)
+
+    # WHEN
+    result = TurnEngine.play_card(match, card)
+
+    # THEN
+    assert result.players[0].mana == 1
+    assert result.players[1].health == 28
+    assert [type(event) for event in result.events] == [CardPlayed, PlayerDamaged]
+    assert result.status == "ACTIVE"
