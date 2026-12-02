@@ -68,3 +68,26 @@ def test_game_be_001_1_s2_given_expired_token_when_protected_route_called_then_4
     assert response.status_code == 401
     assert response.get_json()["error"]["code"] == "UNAUTHORIZED"
     assert calls == []
+
+
+def test_game_be_001_1_s3_given_token_signed_with_other_secret_when_protected_route_called_then_401(  # noqa: E501
+    protected,
+):
+    # GIVEN
+    client, calls = protected
+    now = int(time.time())
+    forged_token = jwt.encode(
+        {"sub": "alice-id", "iat": now, "exp": now + 3600},
+        "some-other-secret",  # pragma: allowlist secret
+        algorithm="HS256",
+    )
+
+    # WHEN
+    response = client.get(
+        "/protected", headers={"Authorization": f"Bearer {forged_token}"}
+    )
+
+    # THEN
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "UNAUTHORIZED"
+    assert calls == []
