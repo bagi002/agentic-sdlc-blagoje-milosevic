@@ -98,3 +98,33 @@ def test_game_story_005_s1_given_alice_turn_and_bob_fresh_when_alice_ends_turn_t
     assert bob_view["mana"] == 1
     assert bob_view["hand_size"] == 4
     assert "TurnEnded" in [event["type"] for event in body["events"]]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-005-S2
+# Given: a PvP match is ACTIVE in PLAY phase and it is alice's turn
+# When:  bob submits POST /matches/{id}/end-turn with his valid JWT
+# Then:  403 NOT_YOUR_TURN; the match state is unchanged
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_005_s2_given_alice_turn_when_bob_ends_turn_then_403_not_your_turn_and_state_unchanged(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, _, _, bob_header = _pvp_match_on_alices_turn(flask_client, conn)
+    state_before = conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match_id,)
+    ).fetchone()[0]
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=bob_header)
+
+    # THEN
+    assert response.status_code == 403
+    assert response.get_json()["error"]["code"] == "NOT_YOUR_TURN"
+    state_after = conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match_id,)
+    ).fetchone()[0]
+    assert state_after == state_before
