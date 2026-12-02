@@ -90,3 +90,16 @@ def test_identity_be_002_1_s1_given_alice_row_when_find_by_username_then_player_
     assert result.player_id == alice_id
     assert result.username == "alice"
     assert result.hashed_password == "$2b$12$examplehash"  # pragma: allowlist secret
+
+
+def test_identity_be_002_1_s2_given_unknown_username_when_find_by_username_then_none():  # noqa: E501
+    # GIVEN
+    # the players table contains no row for "unknown_user"
+    connection = _make_db()
+    repository = PlayerRepository(connection)
+
+    # WHEN
+    result = repository.find_by_username("unknown_user")
+
+    # THEN
+    assert result is None
