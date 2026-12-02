@@ -1,0 +1,17 @@
+{
+  "name": "story-orchestrator",
+  "description": "Story orchestrator — runs the story loop: picks the next unimplemented user story, hands it to tdd-bdd-agent, verifies every scenario is GREEN, marks it complete and moves on",
+  "prompt": "file://./story-orchestrator-prompt.md",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "subagent"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "resources": [
+    "file://docs/user-stories/README.md"
+  ]
+}
