@@ -10,6 +10,7 @@ function renderMatchesPage() {
     <MemoryRouter initialEntries={['/matches']}>
       <Routes>
         <Route path="/matches" element={<MatchesPage />} />
+        <Route path="/matches/m-1" element={<div data-testid="match-view">Match View</div>} />
       </Routes>
     </MemoryRouter>
   )
@@ -54,6 +55,35 @@ test(
           body: JSON.stringify({ mode: 'PvC' }),
         })
       )
+    )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-001.1-S2
+// Given: the API returns 201 Created with { "match_id": "m-1", ... }
+// When:  the response is received
+// Then:  the browser navigates to /matches/m-1
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_001_1_s2_given_api_201_with_match_id_when_response_received_then_navigate_to_match_view',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: async () => ({ match_id: 'm-1', mode: 'PvC', status: 'ACTIVE' }),
+    })
+
+    renderMatchesPage()
+
+    // WHEN
+    await userEvent.click(screen.getByLabelText('Player vs Computer'))
+    await userEvent.click(screen.getByRole('button', { name: /create/i }))
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByTestId('match-view')).toBeInTheDocument()
     )
   }
 )

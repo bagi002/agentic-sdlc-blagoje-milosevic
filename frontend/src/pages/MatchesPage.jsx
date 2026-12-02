@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { getToken } from '../auth.js'
 
 export default function MatchesPage() {
+  const navigate = useNavigate()
   const [mode, setMode] = useState('PvP')
 
   async function handleCreate(e) {
     e.preventDefault()
-    await fetch('/api/matches', {
+    const response = await fetch('/api/matches', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -14,6 +16,10 @@ export default function MatchesPage() {
       },
       body: JSON.stringify({ mode }),
     })
+    if (response.status === 201) {
+      const data = await response.json()
+      navigate(`/matches/${data.match_id}`)
+    }
   }
 
   return (
