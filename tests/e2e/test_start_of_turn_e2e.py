@@ -82,3 +82,43 @@ def test_game_story_003_s1_given_alice_logged_in_when_creates_pvc_match_then_pla
     assert alice["mana"] == 1
     assert alice["hand_size"] == 4
     assert alice["deck_size"] == 16
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-003-S2
+# Given: alice created a PvP match m-1 (phase AWAITING_START)
+# When:  bob submits POST /matches/m-1/join
+# Then:  phase PLAY with alice active; alice has mana_slots 1, mana 1,
+#        hand_size 4; bob has mana_slots 0, mana 0, hand_size 3
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_003_s2_given_pvp_match_awaiting_start_when_bob_joins_then_play_phase_and_alice_first_turn_started(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    created = flask_client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()
+    assert created["phase"] == "AWAITING_START"
+    bob_id, bob_header = _login(flask_client, conn, "bob")
+
+    # WHEN
+    response = flask_client.post(
+        f"/matches/{created['match_id']}/join", headers=bob_header
+    )
+
+    # THEN
+    body = response.get_json()
+    assert body["phase"] == "PLAY"
+    assert body["active_player_id"] == alice_id
+    alice = _player(body, alice_id)
+    assert alice["mana_slots"] == 1
+    assert alice["mana"] == 1
+    assert alice["hand_size"] == 4
+    bob = _player(body, bob_id)
+    assert bob["mana_slots"] == 0
+    assert bob["mana"] == 0
+    assert bob["hand_size"] == 3
