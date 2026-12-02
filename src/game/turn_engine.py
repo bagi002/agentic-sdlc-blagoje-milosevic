@@ -37,14 +37,14 @@ class TurnEngine:
         overload = len(active.hand) >= MAX_HAND_SIZE
         active = _start_turn(active)
         events = ()
-        if overload:
-            # Overload (QS-C3): the card drawn into a full hand is discarded.
-            active = replace(active, hand=active.hand[:MAX_HAND_SIZE])
-            events = (CardDiscarded(player_id=active.player_id),)
         if bleeding_out:
             # Bleeding Out (QS-C2): an empty deck costs 1 health instead of a draw.
             active = replace(active, health=active.health - 1)
             events = (BleedingOut(player_id=active.player_id, health=active.health),)
+        elif overload:
+            # Overload (QS-C3): the card drawn into a full hand is discarded.
+            active = replace(active, hand=active.hand[:MAX_HAND_SIZE])
+            events = (CardDiscarded(player_id=active.player_id),)
         players = tuple(
             active if player.player_id == active.player_id else player
             for player in match.players

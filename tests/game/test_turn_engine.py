@@ -246,3 +246,19 @@ def test_game_be_007_1_s1_given_5_cards_in_hand_8_in_deck_when_begin_turn_then_h
     assert active.hand == hand
     assert len(active.deck) == 7
     assert any(isinstance(event, CardDiscarded) for event in result.events)
+
+
+def test_game_be_007_1_s2_given_5_cards_in_hand_empty_deck_health_10_when_begin_turn_then_health_9_hand_5_bleeding_out_only():  # noqa: E501
+    # GIVEN
+    alice = replace(_player(_ALICE_ID, hand=_cards(0, 1, 2, 3, 4)), health=10)
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    active = result.players[0]
+    assert active.health == 9
+    assert len(active.hand) == 5
+    assert any(isinstance(event, BleedingOut) for event in result.events)
+    assert not any(isinstance(event, CardDiscarded) for event in result.events)
