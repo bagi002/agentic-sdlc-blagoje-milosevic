@@ -1,6 +1,6 @@
 # IDENTITY-STORY-001: Player Registration
 
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (White-Box); `architecture/06-runtime-view.md` — §6.1 Player Registration
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (White-Box); `docs/architecture/06-runtime-view.md` — §6.1 Player Registration
 **Pareto**: Core
 
 ```
@@ -68,7 +68,7 @@ SO THAT I can log in and participate in matches
 ### IDENTITY-INFRA-001.1: Deploy the Identity service container
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
 
 Deploy the `api` container (Python 3.12-slim + Gunicorn) and the `spa` container (nginx:alpine) via Docker Compose so that `POST /api/auth/register` is reachable from the host through the Nginx reverse proxy on port 80.
 
@@ -92,7 +92,7 @@ Deploy the `api` container (Python 3.12-slim + Gunicorn) and the `spa` container
 ### IDENTITY-INFRA-001.2: Create the `players` table with an explicit migration
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context; `architecture/02-constraints.md` — CV-05 Explicit migrations
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context; `docs/architecture/02-constraints.md` — CV-05 Explicit migrations
 
 Create the `players` SQLite table via an explicit migration script that runs at container startup. The schema must include `player_id` (UUID, primary key), `username` (text, unique, not null), and `hashed_password` (text, not null).
 
@@ -130,7 +130,7 @@ Create the `players` SQLite table via an explicit migration script that runs at 
 ### IDENTITY-INFRA-001.3: Domain events — not applicable for registration
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `architecture/09-architecture-decisions.md` — ADR-004
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/09-architecture-decisions.md` — ADR-004
 
 The registration flow does not raise any domain events. Domain events are defined for the Game bounded context only (`CardPlayed`, `TurnEnded`, `GameWon`, etc.). No event infrastructure is required for this story.
 
@@ -139,7 +139,7 @@ The registration flow does not raise any domain events. Domain events are define
 ### IDENTITY-INFRA-001.4: Structured logging for registration requests
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.3 Logging
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
 
 Configure Python's `logging` module at `api` startup to write `INFO`-level entries for each registration request and `ERROR`-level entries with stack traces for unexpected failures. In production (`FLASK_ENV=production`) log lines are JSON objects on stdout; in development they are human-readable.
 
@@ -174,7 +174,7 @@ Configure Python's `logging` module at `api` startup to write `INFO`-level entri
 ### IDENTITY-INFRA-001.5: Docker build and test-suite execution pipeline
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
 
 Verify the Module 4 build-and-test process for the Identity domain: `docker build -t kata-tests .` produces a valid image and `docker run --rm kata-tests` runs the pytest suite inside the container. Covers: the Dockerfile builds; `requirements.txt` lists the needed packages; the `src/` and `tests/` structure supports pytest discovery; the container exits with code 0 when all tests pass.
 
@@ -240,7 +240,7 @@ Verify the Module 4 build-and-test process for the Identity domain: `docker buil
 ### IDENTITY-BE-001.1: `PlayerRepository` — save and unique-check
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (PlayerRepository component)
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (PlayerRepository component)
 
 Implement `PlayerRepository.save(player: Player) -> None` and `PlayerRepository.exists_by_username(username: str) -> bool`. `save` inserts a new row into `players`; `exists_by_username` queries for an existing row. All SQL is confined to this class (CV-04).
 
@@ -289,7 +289,7 @@ Implement `PlayerRepository.save(player: Player) -> None` and `PlayerRepository.
 ### IDENTITY-BE-001.2: `AuthService.register` — orchestration, hashing, uniqueness
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (AuthService component); `architecture/08-crosscutting-concepts.md` — §8.1 Registration and password storage
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (AuthService component); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Registration and password storage
 
 Implement `AuthService.register(username: str, password: str) -> None`. It calls `PlayerRepository.exists_by_username`; raises `UsernameTakenError` if taken; otherwise hashes the password with bcrypt and calls `PlayerRepository.save`. The domain layer never constructs HTTP responses.
 
@@ -326,7 +326,7 @@ Implement `AuthService.register(username: str, password: str) -> None`. It calls
 ### IDENTITY-BE-001.3: `Auth Blueprint` — `POST /auth/register` endpoint
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (Auth Blueprint component); `architecture/08-crosscutting-concepts.md` — §8.2 Error Handling; §8.4 Input Validation
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (Auth Blueprint component); `docs/architecture/08-crosscutting-concepts.md` — §8.2 Error Handling; §8.4 Input Validation
 
 Implement the Flask route `POST /auth/register`. It validates the request body (username: 3–32 chars, password: non-empty), calls `AuthService.register`, and maps `UsernameTakenError` → `409` and validation errors → `400`. All responses use the standard JSON envelope.
 
@@ -380,7 +380,7 @@ Implement the Flask route `POST /auth/register`. It validates the request body (
 ### IDENTITY-FE-001.1: Registration form
 
 **Parent**: IDENTITY-STORY-001
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.2 Error Handling (HTTP status code mapping); `architecture/01-introduction-and-goals.md` — §1.3 Quality Goals (Usability, priority 5)
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.2 Error Handling (HTTP status code mapping); `docs/architecture/01-introduction-and-goals.md` — §1.3 Quality Goals (Usability, priority 5)
 
 Implement a React registration form with `username` and `password` fields and a submit button. On success (`201`) it navigates the user to the login page. On `409` it displays "Username already taken." On `400` it displays the field-level error returned by the API. The raw HTTP status code is never shown to the player.
 
@@ -433,7 +433,7 @@ Implement a React registration form with `username` and `password` fields and a 
 
 # IDENTITY-STORY-002: Player Login & JWT Issuance
 
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (White-Box); `architecture/06-runtime-view.md` — §6.2 Player Login; `architecture/09-architecture-decisions.md` — ADR-003
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (White-Box); `docs/architecture/06-runtime-view.md` — §6.2 Player Login; `docs/architecture/09-architecture-decisions.md` — ADR-003
 **Pareto**: Core
 
 ```
@@ -517,7 +517,7 @@ SO THAT I receive a JWT that lets me create and participate in matches
 ### IDENTITY-INFRA-002.1: Deployment — shared with IDENTITY-STORY-001
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
 
 The `api` and `spa` containers required for login are the same containers deployed in IDENTITY-INFRA-001.1. No additional deployment work is needed; `POST /api/auth/login` is served through the same Nginx proxy on port 80.
 
@@ -539,7 +539,7 @@ The `api` and `spa` containers required for login are the same containers deploy
 ### IDENTITY-INFRA-002.2: Data store — `players` table already created by IDENTITY-INFRA-001.2
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context; `architecture/02-constraints.md` — CV-05
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context; `docs/architecture/02-constraints.md` — CV-05
 
 Login reads from the `players` table created in IDENTITY-INFRA-001.2. No additional schema migration is required for this story.
 
@@ -561,7 +561,7 @@ Login reads from the `players` table created in IDENTITY-INFRA-001.2. No additio
 ### IDENTITY-INFRA-002.3: Domain events — not applicable for login
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `architecture/09-architecture-decisions.md` — ADR-004
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/09-architecture-decisions.md` — ADR-004
 
 The login flow does not raise any domain events. Domain events are defined for the Game bounded context only. No event infrastructure is required for this story.
 
@@ -570,7 +570,7 @@ The login flow does not raise any domain events. Domain events are defined for t
 ### IDENTITY-INFRA-002.4: Structured logging for login requests
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.3 Logging
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
 
 Login requests must emit `INFO` log entries for successful logins and `ERROR` entries with stack traces for unexpected failures. JWT tokens and passwords must never appear in any log line.
 
@@ -606,7 +606,7 @@ Login requests must emit `INFO` log entries for successful logins and `ERROR` en
 ### IDENTITY-INFRA-002.5: Docker build and test-suite execution pipeline
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
 
 Verify that the same `docker build` / `docker run` process from IDENTITY-INFRA-001.5 also installs the login dependencies and runs the login tests (`TokenService`, `AuthService.login`) inside the same `kata-tests` container. No additional Dockerfile or image is needed.
 
@@ -671,7 +671,7 @@ Verify that the same `docker build` / `docker run` process from IDENTITY-INFRA-0
 ### IDENTITY-BE-002.1: `PlayerRepository.find_by_username` — load a player by username
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (PlayerRepository component)
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (PlayerRepository component)
 
 Implement `PlayerRepository.find_by_username(username: str) -> Player | None`. It queries the `players` table by username and returns the `Player` entity if found, or `None` if not.
 
@@ -706,7 +706,7 @@ Implement `PlayerRepository.find_by_username(username: str) -> Player | None`. I
 ### IDENTITY-BE-002.2: `TokenService.issue_token` — issue a signed HS256 JWT
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (TokenService component); `architecture/08-crosscutting-concepts.md` — §8.1 Session tokens; `architecture/09-architecture-decisions.md` — ADR-003
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (TokenService component); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Session tokens; `docs/architecture/09-architecture-decisions.md` — ADR-003
 
 Implement `TokenService.issue_token(player_id: UUID) -> str`. It creates a JWT with claims `sub` (player_id as string), `iat` (now), and `exp` (now + 24 hours), signed with HS256 using `JWT_SECRET`, and returns the encoded token string.
 
@@ -744,7 +744,7 @@ Implement `TokenService.issue_token(player_id: UUID) -> str`. It creates a JWT w
 ### IDENTITY-BE-002.3: `AuthService.login` — credential verification and token issuance
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (AuthService component); `architecture/06-runtime-view.md` — §6.2 Player Login
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (AuthService component); `docs/architecture/06-runtime-view.md` — §6.2 Player Login
 
 Implement `AuthService.login(username: str, password: str) -> str`. It loads the `Player` via `PlayerRepository.find_by_username`; raises `InvalidCredentialsError` if the player is not found or if `bcrypt.checkpw` fails; on success calls `TokenService.issue_token` and returns the token string.
 
@@ -796,7 +796,7 @@ Implement `AuthService.login(username: str, password: str) -> str`. It loads the
 ### IDENTITY-BE-002.4: `Auth Blueprint` — `POST /auth/login` endpoint
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (Auth Blueprint component); `architecture/08-crosscutting-concepts.md` — §8.2 Error Handling; §8.4 Input Validation
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.2 Level 2 — Identity Bounded Context (Auth Blueprint component); `docs/architecture/08-crosscutting-concepts.md` — §8.2 Error Handling; §8.4 Input Validation
 
 Implement the Flask route `POST /auth/login`. It validates the request body (username and password present and non-empty), calls `AuthService.login`, and maps `InvalidCredentialsError` → `401` and validation errors → `400`. All responses use the standard JSON envelope.
 
@@ -850,7 +850,7 @@ Implement the Flask route `POST /auth/login`. It validates the request body (use
 ### IDENTITY-FE-002.1: Login form
 
 **Parent**: IDENTITY-STORY-002
-**Architecture References**: `architecture/05-building-block-view.md` — §5.1 Level 1 — System (White-Box) (React SPA container); `architecture/08-crosscutting-concepts.md` — §8.1 Session tokens; `architecture/01-introduction-and-goals.md` — §1.3 Quality Goals (Usability, priority 5)
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.1 Level 1 — System (White-Box) (React SPA container); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Session tokens; `docs/architecture/01-introduction-and-goals.md` — §1.3 Quality Goals (Usability, priority 5)
 
 Implement a React login form with `username` and `password` fields and a submit button. On success (`200`) the SPA stores the returned JWT in memory and navigates to the page where the player can create or join a match (GAME-STORY-001 / GAME-STORY-002). On `401` it displays "Invalid username or password." without indicating which field was wrong. The raw HTTP status is never shown to the player.
 

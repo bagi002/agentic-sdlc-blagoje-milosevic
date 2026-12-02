@@ -1,6 +1,6 @@
 # GAME-STORY-004: Play a Card
 
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box), Phase 2 — Card play; `architecture/06-runtime-view.md` — §6.3 Human Player Turn (Two-Phase Flow); `architecture/09-architecture-decisions.md` — ADR-005
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box), Phase 2 — Card play; `docs/architecture/06-runtime-view.md` — §6.3 Human Player Turn (Two-Phase Flow); `docs/architecture/09-architecture-decisions.md` — ADR-005
 **Pareto**: Core
 
 ```
@@ -91,7 +91,7 @@ SO THAT I deal damage to my opponent and advance toward winning the match
 ### GAME-INFRA-004.1: Deploy the Game service container
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; §7.3 Docker Compose Structure
 
 The `api` container that serves match endpoints is the same container deployed in IDENTITY-INFRA-001.1. No additional container is needed. This story verifies that `POST /api/matches/{id}/cards` is reachable through the Nginx proxy on port 80 when a valid JWT is present.
 
@@ -114,7 +114,7 @@ The `api` container that serves match endpoints is the same container deployed i
 ### GAME-INFRA-004.2: Create the `matches` table with an explicit migration
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchRepository component); `architecture/02-constraints.md` — CV-05
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchRepository component); `docs/architecture/02-constraints.md` — CV-05
 
 Create the `matches` SQLite table via an explicit migration that runs at container startup. The schema must store the full serialised `Match` aggregate as a JSON blob, with `match_id` (UUID, primary key) and `state` (text, not null) as the minimum columns needed for `MatchRepository` to serialise and deserialise aggregates.
 
@@ -151,7 +151,7 @@ Create the `matches` SQLite table via an explicit migration that runs at contain
 ### GAME-INFRA-004.3: In-process domain events wired to MatchService
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `architecture/09-architecture-decisions.md` — ADR-004
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/09-architecture-decisions.md` — ADR-004
 
 `TurnEngine.play_card` accumulates `CardPlayed` and `PlayerDamaged` events on the `Match` aggregate. `MatchService` reads and serialises these events into the API response after each `POST /matches/{id}/cards` call. No message broker is used; events are cleared from the aggregate at the start of each request and are not persisted to the database.
 
@@ -188,7 +188,7 @@ Create the `matches` SQLite table via an explicit migration that runs at contain
 ### GAME-INFRA-004.4: Structured logging for card-play requests
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/08-crosscutting-concepts.md` — §8.3 Logging
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
 
 Each `POST /matches/{id}/cards` request must emit an `INFO` log entry. Business-rule violations (`InsufficientManaError`) must emit a `WARNING`. Unexpected failures must emit `ERROR` with a stack trace. No game state values that constitute sensitive player data (hand contents) are written at `INFO` level in production.
 
@@ -224,7 +224,7 @@ Each `POST /matches/{id}/cards` request must emit an `INFO` log entry. Business-
 ### GAME-INFRA-004.5: Docker build and test-suite execution pipeline
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
 
 Verify the Module 4 build-and-test process for the Game domain: `docker build -t kata-tests .` produces a valid image and `docker run --rm kata-tests` runs the pytest suite, including the `TurnEngine`, `MatchRepository` and `MatchService` tests, inside the container. `MatchRepository` serialises the aggregate with the standard library `json` module (05 §5.3), so no extra serialisation package is needed.
 
@@ -290,7 +290,7 @@ Verify the Module 4 build-and-test process for the Game domain: `docker build -t
 ### GAME-BE-004.1: `TurnEngine.play_card` — pure function: mana deduction, damage, win check
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (TurnEngine component); `architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C1, QS-C4, QS-C5
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (TurnEngine component); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C1, QS-C4, QS-C5
 
 Implement `TurnEngine.play_card(match: Match, card: Card) -> Match` as a pure function (no I/O). It must: (1) raise `InsufficientManaError` if the active player's mana is less than the card's cost; (2) deduct the mana cost from the active player; (3) deal damage equal to the mana cost to the opponent — 0-mana cards deal no damage so `PlayerDamaged` is only appended when health actually decreases (the Dud rule is covered fully by GAME-STORY-008); (4) always append a `CardPlayed` event; (5) append a `PlayerDamaged` event only when mana_cost > 0; (6) if the opponent's health reaches ≤ 0, set `match.status = FINISHED` and append a `GameWon` event; (7) return the updated `Match`.
 
@@ -381,7 +381,7 @@ Implement `TurnEngine.play_card(match: Match, card: Card) -> Match` as a pure fu
 ### GAME-BE-004.2: `MatchRepository` — load and save a Match aggregate
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchRepository component)
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchRepository component)
 
 Implement `MatchRepository.save(match: Match) -> None` and `MatchRepository.load(match_id: UUID) -> Match`. `save` serialises the `Match` aggregate to JSON and upserts it into the `matches` table. `load` reads the row and deserialises it back to a `Match` dataclass. All SQL is confined to this class (CV-04).
 
@@ -431,7 +431,7 @@ Implement `MatchRepository.save(match: Match) -> None` and `MatchRepository.load
 ### GAME-BE-004.3: `MatchService.play_card` — orchestration: auth, phase guard, engine call, persist
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchService component); `architecture/08-crosscutting-concepts.md` — §8.1 Authorisation within a match; `architecture/06-runtime-view.md` — §6.3 Human Player Turn (Two-Phase Flow)
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (MatchService component); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authorisation within a match; `docs/architecture/06-runtime-view.md` — §6.3 Human Player Turn (Two-Phase Flow)
 
 Implement `MatchService.play_card(match_id: UUID, player_id: UUID, card_index: int) -> Match`. It must: (1) load the match via `MatchRepository`; (2) raise `MatchNotFoundError` if absent; (3) raise `NotParticipantError` if `player_id` is not one of the two match participants; (4) raise `MatchFinishedError` if `match.status` is `FINISHED` — a finished match retains `phase=PLAY` from the last card that ended it, so a phase check alone is insufficient (see §6.3 error paths: "Match already finished → 409 Conflict"); (5) raise `NotYourTurnError` if it is not `player_id`'s turn; (6) raise `WrongPhaseError` if `match.phase` is not `PLAY`; (7) look up the card at `card_index` in the active player's hand, raising `InvalidCardIndexError` if out of range; (8) call `TurnEngine.play_card(match, card)`; (9) save the updated match via `MatchRepository`; (10) return the updated `Match`.
 
@@ -497,7 +497,7 @@ Implement `MatchService.play_card(match_id: UUID, player_id: UUID, card_index: i
 ### GAME-BE-004.4: `Match Blueprint` — `POST /matches/{id}/cards` endpoint
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (Match Blueprint component); `architecture/08-crosscutting-concepts.md` — §8.1 Request authentication; §8.2 Error Handling; §8.4 Input Validation
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (Match Blueprint component); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Request authentication; §8.2 Error Handling; §8.4 Input Validation
 
 Implement the Flask route `POST /matches/{id}/cards`, protected by the `require_auth` decorator. It validates that `card_index` is present and is a non-negative integer, calls `MatchService.play_card`, and maps domain exceptions to HTTP status codes: `MatchNotFoundError` → 404, `NotParticipantError` → 403, `NotYourTurnError` → 403, `WrongPhaseError` → 409, `MatchFinishedError` → 409, `InsufficientManaError` → 422, `InvalidCardIndexError` → 400. The response body on success is the full serialised match state plus the event list.
 
@@ -580,7 +580,7 @@ Implement the Flask route `POST /matches/{id}/cards`, protected by the `require_
 ### GAME-FE-004.1: Card play UI — hand display and card selection
 
 **Parent**: GAME-STORY-004
-**Architecture References**: `architecture/05-building-block-view.md` — §5.1 Level 1 — System (White-Box) (React SPA container); `architecture/08-crosscutting-concepts.md` — §8.1 Authorisation within a match (Hand visibility); `architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U1, QS-U2
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.1 Level 1 — System (White-Box) (React SPA container); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authorisation within a match (Hand visibility); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U1, QS-U2
 
 Implement the React match view's card-play interaction. The player's hand is displayed as a list of cards showing each card's mana cost. Clicking a card sends `POST /api/matches/{id}/cards { "card_index": N }` with the JWT in the `Authorization` header. After a successful response the UI updates the displayed mana, opponent health, and hand without a full page reload. The opponent's hand is never shown — only hand size is displayed. On a `422` response the UI shows which card was rejected and states how much mana is missing.
 

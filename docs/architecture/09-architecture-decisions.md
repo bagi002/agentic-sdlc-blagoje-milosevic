@@ -1,7 +1,5 @@
 # Chapter 9: Architecture Decisions
 
----
-
 ## ADR-001: Technology Stack (Flask, React 18, SQLite, pytest/pytest-bdd, Docker)
 
 **Status:** Accepted

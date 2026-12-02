@@ -4,8 +4,8 @@
 
 | Domain | Prefix | Source |
 |--------|--------|--------|
-| Identity | `IDENTITY` | `architecture/05-building-block-view.md` §5.2 |
-| Game | `GAME` | `architecture/05-building-block-view.md` §5.3 |
+| Identity | `IDENTITY` | `docs/architecture/05-building-block-view.md` §5.2 |
+| Game | `GAME` | `docs/architecture/05-building-block-view.md` §5.3 |
 
 ---
 
