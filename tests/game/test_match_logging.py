@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4: structured logging for match creation."""
+"""GAME-INFRA-001.4 / GAME-INFRA-002.4: structured logging for match lifecycle."""
 
 import json
 import logging
@@ -56,6 +56,42 @@ def test_game_infra_001_4_s1_given_production_env_when_match_created_then_info_l
         assert created[0]["match_id"] == match_id
         for line in lines:
             assert token not in line
+    finally:
+        root_logger.removeHandler(handler)
+        root_logger.setLevel(previous_level)
+
+
+_BOB_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+
+
+def test_game_infra_002_4_s1_given_open_pvp_match_when_join_succeeds_then_info_match_joined_log():  # noqa: E501
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    service = MatchService(MatchRepository(conn))
+    match = service.create_match(_ALICE_ID, "PvP")
+
+    stream = StringIO()
+    handler = logging.StreamHandler(stream)
+    root_logger = logging.getLogger()
+    previous_level = root_logger.level
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.DEBUG)
+
+    try:
+        # WHEN
+        service.join_match(match.match_id, _BOB_ID)
+
+        # THEN
+        lines = [line for line in stream.getvalue().splitlines() if line.strip()]
+        parsed = [json.loads(line) for line in lines if line.startswith("{")]
+        joined = [
+            p
+            for p in parsed
+            if p.get("level") == "INFO" and p.get("event") == "match_joined"
+        ]
+        assert joined, f"No INFO match_joined log found in: {lines}"
+        assert joined[0]["match_id"] == match.match_id
     finally:
         root_logger.removeHandler(handler)
         root_logger.setLevel(previous_level)
