@@ -60,3 +60,25 @@ def test_game_infra_004_3_s1_given_active_player_with_enough_mana_when_card_play
         "SELECT state FROM matches WHERE match_id = ?", (match_id,)
     ).fetchone()[0]
     assert "events" not in json.loads(state)
+
+
+def test_game_infra_004_3_s2_given_first_card_play_produced_events_when_second_card_played_then_only_second_events_returned(  # noqa: E501
+    alice_pvc_match,
+):
+    # GIVEN
+    client, header, _, match_id = alice_pvc_match
+    first = client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 0}, headers=header
+    )
+    assert "CardPlayed" in _event_types(first)
+
+    # WHEN
+    second = client.post(
+        f"/matches/{match_id}/cards",
+        json={"card_index": _ONE_MANA_CARD_INDEX},
+        headers=header,
+    )
+
+    # THEN
+    assert _event_types(second) == ["CardPlayed", "PlayerDamaged"]
+    assert second.get_json()["events"][0]["mana_cost"] == 1
