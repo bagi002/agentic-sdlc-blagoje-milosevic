@@ -191,3 +191,39 @@ def test_game_story_004_s3_given_alice_turn_when_bob_plays_card_then_403_and_sta
         "SELECT state FROM matches WHERE match_id = ?", (match_id,)
     ).fetchone()[0]
     assert state_after == state_before
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-004-S4
+# Given: alice's turn in PLAY phase, mana=5, a mana_cost=3 card at index 0
+#        and a mana_cost=2 card at index 1
+# When:  alice plays card_index 0, then card_index 0 again
+# Then:  alice mana 0; opponent health down by 5 in total; each response has
+#        its CardPlayed event
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_004_s4_given_alice_mana_5_when_plays_cards_costing_3_then_2_then_mana_0_and_opponent_health_25(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    match_id = flask_client.post(
+        "/matches", json={"mode": "PvC"}, headers=alice_header
+    ).get_json()["match_id"]
+    _set_active_player(conn, match_id, mana=5, hand_costs=(3, 2))
+    cards_url = f"/matches/{match_id}/cards"
+
+    # WHEN
+    first = flask_client.post(cards_url, json={"card_index": 0}, headers=alice_header)
+    second = flask_client.post(cards_url, json={"card_index": 0}, headers=alice_header)
+
+    # THEN
+    body = second.get_json()
+    alice = next(p for p in body["players"] if p["player_id"] == alice_id)
+    computer = next(p for p in body["players"] if p["player_id"] != alice_id)
+    assert alice["mana"] == 0
+    assert computer["health"] == 25
+    assert "CardPlayed" in _event_types(first)
+    assert "CardPlayed" in _event_types(second)
