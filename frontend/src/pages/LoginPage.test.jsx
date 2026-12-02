@@ -62,3 +62,41 @@ test(
     expect(document.cookie).not.toContain('header.payload.signature')
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-002.1-S2
+// Given: on /login, API returns 401
+// When:  user submits the form
+// Then:  "Invalid username or password." shown, user stays on /login,
+//        message does not say which field was wrong, "401" not shown
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_002_1_s2_given_login_page_api_401_when_submit_then_show_generic_error_no_navigate',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        error: { code: 'INVALID_CREDENTIALS', message: 'Invalid username or password.' },
+      }),
+    })
+
+    renderLoginPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'WrongPass1')
+    await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByText('Invalid username or password.')).toBeInTheDocument()
+    )
+    expect(screen.queryByTestId('matches-page')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument()
+    expect(screen.queryByText(/wrong password|unknown username|user not found/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/401/)).not.toBeInTheDocument()
+    expect(getToken()).toBeNull()
+  }
+)

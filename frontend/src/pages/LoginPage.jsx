@@ -6,18 +6,26 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
   async function handleSubmit(e) {
     e.preventDefault()
+    setError('')
 
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     })
-    const data = await response.json()
-    setToken(data.token)
-    navigate('/matches')
+    if (response.status === 200) {
+      const data = await response.json()
+      setToken(data.token)
+      navigate('/matches')
+      return
+    }
+    if (response.status === 401) {
+      setError('Invalid username or password.')
+    }
   }
 
   return (
@@ -41,6 +49,7 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
+      {error && <p>{error}</p>}
       <button type="submit">Login</button>
     </form>
   )
