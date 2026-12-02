@@ -1,0 +1,37 @@
+"""TurnEngine (05 §5.3): pure turn-rule functions on the Match aggregate.
+
+Pure domain code — no Flask, no SQLite (CV-04).
+"""
+
+from dataclasses import replace
+
+from game.match import Match, PlayerState
+
+
+class TurnEngine:
+    """Applies the turn rules; every method returns a new Match."""
+
+    @staticmethod
+    def begin_turn(match: Match) -> Match:
+        """Phase 1 — start of turn for the active player (ADR-005)."""
+        players = tuple(
+            (
+                _start_turn(player)
+                if player.player_id == match.active_player_id
+                else player
+            )
+            for player in match.players
+        )
+        return replace(match, players=players, phase="PLAY")
+
+
+def _start_turn(player: PlayerState) -> PlayerState:
+    """Gain a mana slot, refill mana and draw the top card of the deck."""
+    mana_slots = player.mana_slots + 1
+    return replace(
+        player,
+        mana_slots=mana_slots,
+        mana=mana_slots,
+        hand=player.hand + player.deck[:1],
+        deck=player.deck[1:],
+    )
