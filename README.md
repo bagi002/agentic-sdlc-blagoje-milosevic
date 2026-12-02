@@ -1,14 +1,169 @@
-# Agentic SDLC: Building a Software Factory
+# Trading Card Game
 
-The goal of this course is to build a software factory: specialized AI
-agents that automate each phase of the software development lifecycle,
-and then to enable their use in developing a real application.
+A web implementation of the [Trading Card Game kata](https://codingdojo.org/kata/TradingCardGame/),
+built in the course **Agentic SDLC: Building a Software Factory** with a set
+of AI agents that cover the whole software development lifecycle:
+architecture (arc42 + C4), user stories (DDD + Pareto), CI/CD (Docker +
+GitHub Actions) and strict TDD/BDD.
 
-## Course Progress
+📖 **Documentation:** https://bagi002.github.io/agentic-sdlc-blagoje-milosevic/
+
+## What the kata solves
+
+Two players fight with damage cards. Each player starts with 30 health,
+0 mana slots and a deck of 20 cards with mana costs
+`0,0,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,6,7,8`, and draws 3 starting cards.
+
+- At the start of a turn the active player gains one mana slot (max 10),
+  refills mana and draws one card.
+- Playing a card costs its mana and deals that much damage to the opponent.
+- **Bleeding Out:** drawing from an empty deck costs 1 health instead.
+- **Overload:** a card drawn into a hand of 5 cards is discarded.
+- **Dud:** a 0-mana card deals no damage.
+- A player whose health drops to 0 or below loses.
+
+## Features
+
+- Registration and login (bcrypt passwords, HS256 JWT).
+- Create a match against another player (PvP) or against the computer (PvC);
+  a second player joins a PvP match by its id.
+- Two-phase turns: the start of turn runs automatically, then the player plays
+  cards one by one and ends the turn.
+- Greedy computer opponent: it plays the most expensive card it can afford,
+  one at a time, inside the human's end-turn request.
+- Match view with your own hand, mana, mana slots, opponent health and hand
+  size (the opponent's cards stay hidden).
+
+## Tech stack and architecture
+
+| Layer | Technology |
+|-------|------------|
+| Frontend | React 18 SPA (Vite), served by Nginx |
+| Backend | Python 3.12, Flask, Gunicorn |
+| Data | SQLite on a Docker volume (explicit migrations) |
+| Auth | bcrypt + PyJWT (HS256), `require_auth` decorator |
+| Tests | pytest (unit, end-to-end, infra smoke), Vitest + React Testing Library |
+| Delivery | Docker, Docker Compose, GitHub Actions |
+
+The backend is a modular monolith with two DDD bounded contexts:
+
+- **Identity** — `Player`, `PlayerRepository`, `AuthService`, `TokenService`,
+  Auth Blueprint (`/auth/register`, `/auth/login`).
+- **Game** — `Match` aggregate, pure `TurnEngine` (`begin_turn`, `play_card`,
+  `end_turn`), `ComputerAI`, `MatchService`, `MatchRepository`, Match Blueprint
+  (`/matches`, `/matches/{id}`, `/matches/{id}/join`, `/matches/{id}/cards`,
+  `/matches/{id}/end-turn`). Domain events (`CardPlayed`, `PlayerDamaged`,
+  `BleedingOut`, `CardDiscarded`, `TurnEnded`, `GameWon`) are returned in the
+  API response.
+
+Docker Compose runs two containers: `spa` (Nginx serving the React build and
+proxying `/api/*`) and `api` (Gunicorn + Flask, SQLite on the `tcg_data`
+volume). The full arc42 documentation with C4 and sequence diagrams is in
+[`docs/architecture/`](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/tree/main/docs/architecture) and on the documentation site.
+
+## Build and run locally
+
+Requirements: Docker with Docker Compose v2.
+
+```bash
+./start.sh          # build and start the game, then open http://localhost
+./start.sh stop     # stop it (match data stays on the tcg_data volume)
+./start.sh logs     # follow the logs
+```
+
+`start.sh` generates a random `JWT_SECRET` for the run if none is set. To use
+your own key, or to run Compose directly:
+
+```bash
+JWT_SECRET=<your-secret> docker compose up --build
+```
+
+## Run the tests
+
+The root `Dockerfile` builds the kata and runs the whole Python test suite
+(unit and end-to-end):
+
+```bash
+docker build -t kata-tests .
+docker run --rm kata-tests
+```
+
+The infra smoke tests in `tests/infra/` start the real Docker Compose stack, so
+they are skipped inside the `kata-tests` container and run in the
+`infra-smoke` CI job (or on the host with `pytest tests/infra -v`).
+
+Frontend tests (Vitest), in Docker:
+
+```bash
+docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp \
+  -v $(pwd)/frontend:/app -w /app node:20-alpine sh -c "npm ci && npm test"
+```
+
+Every push runs three CI jobs: `build-and-test` (pytest in Docker),
+`fe-test` (Vitest) and `infra-smoke` (Docker Compose + Nginx). The
+documentation site is rebuilt and deployed to GitHub Pages by
+`docs-deploy.yml`.
+
+## How it was built
+
+Each user story was implemented with strict TDD: one test at a time, RED →
+GREEN → REFACTOR, one commit per GREEN scenario with the Story/Scenario ID in
+the commit message (for example
+`#13 feat(game): implement GAME-STORY-004-S1 ...`). Tests are named after
+their scenario and use GIVEN-WHEN-THEN comments. When a test was GREEN on the
+first run, RED was proven by mutation and recorded in the commit body.
+
+The agents live in [`.kiro/agents/`](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/tree/main/.kiro/agents):
+
+| Agent | Role |
+|-------|------|
+| `git-agent` | Issues, branches, commits, pull requests |
+| `architecture-agent` | arc42 documentation and C4 diagrams |
+| `requirements-agent` | User stories with FE/BE/INFRA decomposition and Pareto prioritization |
+| `cicd-agent` | Dockerfile and GitHub Actions pipeline |
+| `tdd-bdd-agent` | Strict RED-GREEN-REFACTOR implementation |
+| `story-orchestrator` | Runs the story loop: hands one story at a time to `tdd-bdd-agent`, verifies GREEN, updates the inventory ([run log](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/blob/main/docs/orchestrator/run-log.md)) |
+
+Story inventory and progress: [`docs/user-stories/README.md`](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/blob/main/docs/user-stories/README.md).
+
+## Project structure
+
+```text
+.
+├── src/
+│   ├── identity/          # Identity bounded context (players, auth, JWT)
+│   ├── game/              # Game bounded context (match, turn engine, computer AI)
+│   └── wsgi.py            # Gunicorn entry point: migrations + app wiring
+├── tests/
+│   ├── identity/  game/   # unit tests
+│   ├── e2e/               # end-to-end tests against the real app and SQLite
+│   └── infra/             # Docker Compose smoke tests
+├── frontend/              # React 18 SPA (pages, tests, Nginx config, Dockerfile)
+├── docs/
+│   ├── architecture/      # arc42 chapters + PlantUML/SVG diagrams
+│   ├── user-stories/      # story inventory and story bundles
+│   ├── orchestrator/      # story orchestrator run log
+│   └── conf.py, index.rst # Sphinx documentation site
+├── .kiro/agents/          # AI agents
+├── .github/workflows/     # ci.yml, docs-deploy.yml
+├── Dockerfile             # build + run the test suite
+├── docker-compose.yml     # spa + api
+└── start.sh               # run the game locally
+```
+
+## Course progress
 
 - [x] Module 1: Git — workflow agent
 - [x] Module 2: Software Architecture — arc42 design agent
 - [x] Module 3: Software Requirements — user story derivation agent
 - [x] Module 4: CI/CD — deployment pipeline agent
 - [x] Module 5: TDD/BDD — multi-agent test system
-- [ ] Module 6: Final Project — individual kata using all agents
+- [x] Module 6: Final Project — individual kata using all agents
+
+## Author
+
+Blagoje Milošević — [@bagi002](https://github.com/bagi002)
+
+## License
+
+[MIT](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/blob/main/LICENSE)
