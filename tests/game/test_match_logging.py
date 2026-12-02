@@ -1,8 +1,9 @@
-"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4: structured match logging."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4 / 009.4: structured match logs."""
 
 import json
 import logging
 import sqlite3
+from dataclasses import replace
 from io import StringIO
 from unittest.mock import MagicMock
 from uuid import UUID
@@ -246,3 +247,39 @@ def test_game_infra_005_4_s1_given_production_env_when_end_turn_rejected_for_not
     assert warnings, f"No WARNING log in: {log_stream.getvalue()}"
     assert warnings[0]["match_id"] == match_id
     assert "Traceback" not in log_stream.getvalue()
+
+
+def test_game_infra_009_4_s1_given_production_env_when_end_turn_raises_game_won_then_info_game_won_log(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    repository = MatchRepository(conn)
+    token_service = TokenService(secret=_JWT_SECRET)
+    app = create_app(auth_service=MagicMock(), token_service=token_service)
+    register_match_blueprint(app, MatchService(repository))
+    client = app.test_client()
+    alice_token = token_service.issue_token(UUID(_ALICE_ID))
+    alice_header = {"Authorization": f"Bearer {alice_token}"}
+    bob_header = {"Authorization": f"Bearer {token_service.issue_token(UUID(_BOB_ID))}"}
+    match_id = client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+    client.post(f"/matches/{match_id}/join", headers=bob_header)
+    match = repository.load(match_id)
+    alice, bob = match.players
+    repository.save(replace(match, players=(alice, replace(bob, health=1, deck=()))))
+
+    # WHEN
+    response = client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 200
+    won = [
+        line
+        for line in _json_log_lines(log_stream)
+        if line.get("level") == "INFO" and line.get("event") == "game_won"
+    ]
+    assert won, f"No INFO game_won log in: {log_stream.getvalue()}"
+    assert won[0]["match_id"] == match_id

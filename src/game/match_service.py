@@ -69,6 +69,8 @@ class MatchService:
             raise
         match = _begin_turn(TurnEngine.end_turn(match))
         self._repository.save(match)
+        if match.status == "FINISHED":
+            _log_info("game_won", match_id=match.match_id)
         return match
 
 
