@@ -77,3 +77,21 @@ def test_game_be_003_2_s1_given_service_with_memory_repository_when_create_pvc_m
     assert alice.player_id == _ALICE_ID
     assert alice.mana_slots == 1
     assert len(alice.hand) == 4
+
+
+def test_game_be_003_2_s2_given_pvp_match_awaiting_start_when_join_match_then_saved_in_play_with_alice_active():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    created = service.create_match(_ALICE_ID, "PvP")
+    assert created.phase == "AWAITING_START"
+
+    # WHEN
+    service.join_match(created.match_id, _BOB_ID)
+
+    # THEN
+    saved = repository.load(created.match_id)
+    alice = saved.players[0]
+    assert saved.phase == "PLAY"
+    assert saved.active_player_id == _ALICE_ID
+    assert alice.mana_slots == 1
+    assert len(alice.hand) == 4
