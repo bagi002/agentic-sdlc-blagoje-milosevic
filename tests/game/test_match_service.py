@@ -187,3 +187,14 @@ def test_game_be_005_2_s1_given_alice_turn_and_bob_mana_slots_2_when_end_turn_th
     assert saved.active_player_id == _BOB_ID
     assert saved.phase == "PLAY"
     assert saved.players[1].mana_slots == 3
+
+
+def test_game_be_005_2_s2_given_alice_turn_when_bob_ends_turn_then_not_your_turn_error_and_no_save():  # noqa: E501
+    # GIVEN
+    match = _alice_turn_match(mana=3, hand_costs=(2,))
+    repository, service = _service_with_mock_repository(match)
+
+    # WHEN / THEN
+    with pytest.raises(NotYourTurnError):
+        service.end_turn(match.match_id, _BOB_ID)
+    repository.save.assert_not_called()
