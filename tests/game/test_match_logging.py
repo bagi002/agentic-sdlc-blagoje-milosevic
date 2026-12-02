@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4 / 002.4 / 003.4: structured logging for match lifecycle."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4: structured match logging."""
 
 import json
 import logging
@@ -6,6 +6,8 @@ import sqlite3
 from io import StringIO
 from unittest.mock import MagicMock
 from uuid import UUID
+
+import pytest
 
 from game.match_blueprint import register_match_blueprint
 from game.match_repository import MatchRepository
@@ -135,3 +137,65 @@ def test_game_infra_003_4_s1_given_production_env_when_pvc_match_created_then_in
     finally:
         root_logger.removeHandler(handler)
         root_logger.setLevel(previous_level)
+
+
+@pytest.fixture()
+def log_stream():
+    """Capture every log record of the root logger as text."""
+    stream = StringIO()
+    handler = logging.StreamHandler(stream)
+    root_logger = logging.getLogger()
+    previous_level = root_logger.level
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.DEBUG)
+    yield stream
+    root_logger.removeHandler(handler)
+    root_logger.setLevel(previous_level)
+
+
+def _json_log_lines(stream: StringIO) -> list[dict]:
+    return [
+        json.loads(line)
+        for line in stream.getvalue().splitlines()
+        if line.startswith("{")
+    ]
+
+
+def _alice_client_with_pvc_match():
+    """Return (client, auth header, match_id) for a fresh PvC match of alice.
+
+    alice has mana 1 and hand costs (0, 0, 1, 1).
+    """
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    token_service = TokenService(secret=_JWT_SECRET)
+    app = create_app(auth_service=MagicMock(), token_service=token_service)
+    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    header = {"Authorization": f"Bearer {token_service.issue_token(UUID(_ALICE_ID))}"}
+    client = app.test_client()
+    match_id = client.post("/matches", json={"mode": "PvC"}, headers=header).get_json()[
+        "match_id"
+    ]
+    return client, header, match_id
+
+
+def test_game_infra_004_4_s1_given_production_env_when_card_played_successfully_then_info_card_played_log(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    client, header, match_id = _alice_client_with_pvc_match()
+
+    # WHEN
+    response = client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 2}, headers=header
+    )
+
+    # THEN
+    assert response.status_code == 200
+    played = [
+        line
+        for line in _json_log_lines(log_stream)
+        if line.get("level") == "INFO" and line.get("event") == "card_played"
+    ]
+    assert played, f"No INFO card_played log in: {log_stream.getvalue()}"
+    assert played[0]["match_id"] == match_id

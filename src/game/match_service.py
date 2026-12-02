@@ -49,6 +49,7 @@ class MatchService:
         active, _ = active_and_opponent(match)
         match = TurnEngine.play_card(match, active.hand[card_index])
         self._repository.save(match)
+        _log_info("card_played", match_id=match.match_id)
         return match
 
 
