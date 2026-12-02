@@ -45,6 +45,12 @@ class MatchService:
         _log_info("match_joined", match_id=match.match_id)
         return match
 
+    def get_match(self, match_id: str, player_id: str) -> Match:
+        """Read a match for a participant; no turn check (08 §8.1)."""
+        match = self._repository.load(match_id)
+        _ensure_participant(match, player_id)
+        return match
+
     def play_card(self, match_id: str, player_id: str, card_index: int) -> Match:
         """Phase 2 — play the card at card_index from the active player's hand."""
         match = self._repository.load(match_id)
@@ -83,10 +89,15 @@ class MatchService:
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
     """Participant, finished and turn checks before a turn action (08 §8.1)."""
-    if player_id not in (player.player_id for player in match.players):
-        raise NotParticipantError(match.match_id)
+    _ensure_participant(match, player_id)
     _ensure_not_finished(match)
     _ensure_players_turn(match, player_id)
+
+
+def _ensure_participant(match: Match, player_id: str) -> None:
+    """Participant check (08 §8.1): only the two players may access a match."""
+    if player_id not in (player.player_id for player in match.players):
+        raise NotParticipantError(match.match_id)
 
 
 def _ensure_not_finished(match: Match) -> None:

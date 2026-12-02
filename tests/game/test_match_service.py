@@ -1,6 +1,6 @@
 """MatchService tests.
 
-GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2, GAME-INFRA-009.2.
+GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1, GAME-INFRA-009.2.
 """
 
 import sqlite3
@@ -290,3 +290,17 @@ def test_game_be_010_2_s2_given_pvc_alice_health_3_computer_mana_5_hand_3_2_when
     assert computer_plays == [3]
     turn_starts = [call.args[0].active_player_id for call in begin_turn.call_args_list]
     assert _ALICE_ID not in turn_starts
+
+
+_CHARLIE_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+
+
+def test_game_be_011_1_s1_given_saved_match_of_alice_and_bob_when_charlie_gets_match_then_not_participant_error():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    repository.save(match)
+
+    # WHEN / THEN
+    with pytest.raises(NotParticipantError):
+        service.get_match(match.match_id, _CHARLIE_ID)
