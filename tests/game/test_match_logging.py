@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4 / GAME-INFRA-002.4: structured logging for match lifecycle."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4: structured logging for match lifecycle."""
 
 import json
 import logging
@@ -92,6 +92,46 @@ def test_game_infra_002_4_s1_given_open_pvp_match_when_join_succeeds_then_info_m
         ]
         assert joined, f"No INFO match_joined log found in: {lines}"
         assert joined[0]["match_id"] == match.match_id
+    finally:
+        root_logger.removeHandler(handler)
+        root_logger.setLevel(previous_level)
+
+
+def test_game_infra_003_4_s1_given_production_env_when_pvc_match_created_then_info_turn_started_log():  # noqa: E501
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    token_service = TokenService(secret=_JWT_SECRET)
+    app = create_app(auth_service=MagicMock(), token_service=token_service)
+    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    token = token_service.issue_token(UUID(_ALICE_ID))
+
+    stream = StringIO()
+    handler = logging.StreamHandler(stream)
+    root_logger = logging.getLogger()
+    previous_level = root_logger.level
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.DEBUG)
+
+    try:
+        # WHEN
+        response = app.test_client().post(
+            "/matches",
+            json={"mode": "PvC"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        # THEN
+        match_id = response.get_json()["match_id"]
+        lines = [line for line in stream.getvalue().splitlines() if line.strip()]
+        parsed = [json.loads(line) for line in lines if line.startswith("{")]
+        started = [
+            p
+            for p in parsed
+            if p.get("level") == "INFO" and p.get("event") == "turn_started"
+        ]
+        assert started, f"No INFO turn_started log found in: {lines}"
+        assert started[0]["match_id"] == match_id
     finally:
         root_logger.removeHandler(handler)
         root_logger.setLevel(previous_level)

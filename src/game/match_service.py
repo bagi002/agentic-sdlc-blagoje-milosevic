@@ -25,7 +25,7 @@ class MatchService:
     def create_match(self, player_id: str, mode: str) -> Match:
         match = new_match(player_id, mode)
         if mode == "PvC":
-            match = TurnEngine.begin_turn(match)
+            match = _begin_turn(match)
         self._repository.save(match)
         _log_info("match_created", match_id=match.match_id, mode=mode)
         return match
@@ -34,10 +34,17 @@ class MatchService:
         match = self._repository.load(match_id)
         if match is None:
             raise MatchNotFoundError(match_id)
-        match = TurnEngine.begin_turn(seat_second_player(match, player_id))
+        match = _begin_turn(seat_second_player(match, player_id))
         self._repository.save(match)
         _log_info("match_joined", match_id=match.match_id)
         return match
+
+
+def _begin_turn(match: Match) -> Match:
+    """Run Phase 1 — start of turn (TurnEngine) and log it (08 §8.3)."""
+    match = TurnEngine.begin_turn(match)
+    _log_info("turn_started", match_id=match.match_id)
+    return match
 
 
 def _log_info(event: str, **fields: str) -> None:
