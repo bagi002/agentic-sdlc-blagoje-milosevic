@@ -1,10 +1,11 @@
-"""GAME-BE-003.1 / 004.1 / 005.1: TurnEngine begin_turn, play_card and end_turn."""
+"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1: TurnEngine begin_turn, play_card, end_turn."""
 
 from dataclasses import replace
 
 import pytest
 
 from game.match import (
+    BleedingOut,
     Card,
     CardPlayed,
     GameWon,
@@ -197,3 +198,20 @@ def test_game_be_005_1_s1_given_alice_active_in_play_phase_when_end_turn_then_bo
     assert result.active_player_id == _BOB_ID
     assert result.phase == "AWAITING_START"
     assert isinstance(result.events[-1], TurnEnded)
+
+
+def test_game_be_006_1_s1_given_health_10_empty_deck_2_cards_when_begin_turn_then_health_9_hand_2_and_bleeding_out():  # noqa: E501
+    # GIVEN
+    alice = replace(_player(_ALICE_ID, hand=_cards(1, 2)), health=10)
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    active = result.players[0]
+    assert active.health == 9
+    assert len(active.hand) == 2
+    assert any(isinstance(event, BleedingOut) for event in result.events)
+    assert result.status == "ACTIVE"
+    assert result.phase == "PLAY"

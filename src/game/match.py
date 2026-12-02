@@ -71,6 +71,14 @@ class TurnEnded:
 
 
 @dataclass(frozen=True)
+class BleedingOut:
+    """Domain event (08 §8.5) — a player had to draw from an empty deck."""
+
+    player_id: str
+    health: int
+
+
+@dataclass(frozen=True)
 class PlayerState:
     """Value object — one participant's state inside a match."""
 

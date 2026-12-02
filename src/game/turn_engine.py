@@ -6,6 +6,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 from dataclasses import replace
 
 from game.match import (
+    BleedingOut,
     Card,
     CardPlayed,
     GameWon,
@@ -29,15 +30,21 @@ class TurnEngine:
     @staticmethod
     def begin_turn(match: Match) -> Match:
         """Phase 1 — start of turn for the active player (ADR-005)."""
+        active, _ = active_and_opponent(match)
+        bleeding_out = not active.deck
+        active = _start_turn(active)
+        events = ()
+        if bleeding_out:
+            # Bleeding Out (QS-C2): an empty deck costs 1 health instead of a draw.
+            active = replace(active, health=active.health - 1)
+            events = (BleedingOut(player_id=active.player_id, health=active.health),)
         players = tuple(
-            (
-                _start_turn(player)
-                if player.player_id == match.active_player_id
-                else player
-            )
+            active if player.player_id == active.player_id else player
             for player in match.players
         )
-        return replace(match, players=players, phase="PLAY")
+        return replace(
+            match, players=players, phase="PLAY", events=match.events + events
+        )
 
     @staticmethod
     def play_card(match: Match, card: Card) -> Match:
