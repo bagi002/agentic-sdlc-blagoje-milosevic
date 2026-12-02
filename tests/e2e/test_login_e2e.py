@@ -80,3 +80,31 @@ def test_identity_story_002_s1_given_alice_registered_when_login_then_200_jwt(cl
 
     # no plain-text password in response
     assert "Secret123" not in str(body)  # pragma: allowlist secret
+
+
+# ---------------------------------------------------------------------------
+# IDENTITY-STORY-002-S2
+# Given: a player account for alice exists
+# When:  POST /auth/login with wrong password
+# Then:  401; body {"error": {"code": "INVALID_CREDENTIALS"}}; no token
+# ---------------------------------------------------------------------------
+
+
+def test_identity_story_002_s2_given_alice_registered_when_wrong_password_then_401(
+    client,
+):
+    # GIVEN
+    flask_client, _conn = client
+    _register_alice(flask_client)
+
+    # WHEN
+    response = flask_client.post(
+        "/auth/login",
+        json={"username": "alice", "password": "WrongPass"},  # pragma: allowlist secret
+    )
+
+    # THEN
+    assert response.status_code == 401
+    body = response.get_json()
+    assert body["error"]["code"] == "INVALID_CREDENTIALS"
+    assert "token" not in body
