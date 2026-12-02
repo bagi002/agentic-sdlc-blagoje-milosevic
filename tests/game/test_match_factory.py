@@ -31,3 +31,17 @@ def test_game_be_001_2_s1_given_pvc_mode_when_new_match_then_two_player_states_w
     assert match.active_player_id == _ALICE_ID
     assert match.players[0].player_id == _ALICE_ID
     assert match.players[1].player_id == COMPUTER_ID
+
+
+def test_game_be_001_2_s2_given_pvp_mode_when_new_match_then_no_second_participant():
+    # GIVEN
+    creator_id = _ALICE_ID
+    mode = "PvP"
+
+    # WHEN
+    match = new_match(creator_id, mode)
+
+    # THEN
+    assert match.players[1].player_id is None
+    assert match.status == "ACTIVE"
+    assert match.phase == "AWAITING_START"

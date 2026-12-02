@@ -44,14 +44,19 @@ class Match:
 
 
 def new_match(creator_id: str, mode: str) -> Match:
-    """Create an ACTIVE match awaiting its first turn, with opening hands dealt."""
+    """Create an ACTIVE match awaiting its first turn, with opening hands dealt.
+
+    PvC: the computer is the second participant; PvP: the seat stays empty
+    until an opponent joins (GAME-STORY-002).
+    """
+    second_id = COMPUTER_ID if mode == "PvC" else None
     return Match(
         match_id=str(uuid.uuid4()),
         mode=mode,
         status="ACTIVE",
         phase="AWAITING_START",
         active_player_id=creator_id,
-        players=(_new_player_state(creator_id), _new_player_state(COMPUTER_ID)),
+        players=(_new_player_state(creator_id), _new_player_state(second_id)),
     )
 
 
