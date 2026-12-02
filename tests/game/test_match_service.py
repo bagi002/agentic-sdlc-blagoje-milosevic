@@ -1,4 +1,4 @@
-"""GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2: MatchService use cases."""
+"""GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2, GAME-INFRA-009.2: MatchService."""
 
 import sqlite3
 from dataclasses import replace
@@ -209,3 +209,18 @@ def test_game_be_009_2_s1_given_saved_finished_match_when_end_turn_then_match_fi
     with pytest.raises(MatchFinishedError):
         service.end_turn(match.match_id, _ALICE_ID)
     repository.save.assert_not_called()
+
+
+def test_game_infra_009_2_s1_given_end_turn_finished_match_by_bleeding_out_when_load_then_status_finished():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _alice_turn_match(mana=3, hand_costs=(2,))
+    alice, bob = match.players
+    repository.save(replace(match, players=(alice, replace(bob, health=1, deck=()))))
+    assert service.end_turn(match.match_id, _ALICE_ID).status == "FINISHED"
+
+    # WHEN
+    loaded = repository.load(match.match_id)
+
+    # THEN
+    assert loaded.status == "FINISHED"
