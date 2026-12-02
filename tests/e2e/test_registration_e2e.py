@@ -118,3 +118,32 @@ def test_identity_story_001_s2_given_alice_exists_when_register_again_then_409(
         "SELECT COUNT(*) FROM players WHERE username = 'alice'"
     ).fetchone()[0]
     assert count == 1
+
+
+# ---------------------------------------------------------------------------
+# IDENTITY-STORY-001-S3
+# Given: system running
+# When:  POST /auth/register with username=alice but no password field
+# Then:  400; body names the missing "password" field
+# ---------------------------------------------------------------------------
+
+
+def test_identity_story_001_s3_given_no_password_when_register_then_400_names_password(
+    client,
+):
+    # GIVEN
+    flask_client, _ = client
+
+    # WHEN
+    response = flask_client.post(
+        "/auth/register",
+        json={"username": "alice"},
+    )
+
+    # THEN — 400 Bad Request
+    assert response.status_code == 400
+
+    # THEN — body names the missing "password" field
+    body = response.get_json()
+    body_text = str(body).lower()
+    assert "password" in body_text
