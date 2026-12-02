@@ -132,3 +132,42 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(2)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-004.1-S3
+// Given: the player tries to play a card costing 4 mana with only 2 mana;
+//        the API returns 422 INSUFFICIENT_MANA
+// When:  the response is received
+// Then:  a message names the card and the shortfall, the raw 422 is not
+//        shown, and the hand and mana stay unchanged
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_004_1_s3_given_mana_2_and_api_422_when_card_costing_4_played_then_shortfall_message_and_state_unchanged',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 2, handCosts: [4, 1] })))
+      .mockResolvedValueOnce(
+        jsonResponse(422, {
+          error: {
+            code: 'INSUFFICIENT_MANA',
+            message: 'Card costs 4 mana but player only has 2.',
+          },
+        })
+      )
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '4 mana' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Card costs 4 mana but you only have 2.'
+    )
+    expect(screen.queryByText(/422/)).not.toBeInTheDocument()
+    expect(screen.getByText('Mana: 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '4 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
+  }
+)

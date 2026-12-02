@@ -26,6 +26,7 @@ function withPlayedCardRemoved(updated, me, cardIndex) {
 export default function MatchPage() {
   const { id } = useParams()
   const [match, setMatch] = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     fetch(`/api/matches/${id}`, { headers: authHeaders() })
@@ -45,7 +46,11 @@ export default function MatchPage() {
       body: JSON.stringify({ card_index: cardIndex }),
     })
     if (response.ok) {
+      setError(null)
       setMatch(withPlayedCardRemoved(await response.json(), me, cardIndex))
+    } else if (response.status === 422) {
+      const cost = me.hand[cardIndex].mana_cost
+      setError(`Card costs ${cost} mana but you only have ${me.mana}.`)
     }
   }
 
@@ -54,6 +59,7 @@ export default function MatchPage() {
       <h1>Match</h1>
       <p>Mana: {me.mana}</p>
       <p>Opponent health: {opponent.health}</p>
+      {error && <p role="alert">{error}</p>}
       <ul aria-label="Your hand">
         {me.hand.map((card, index) => (
           <li key={index}>
