@@ -1,0 +1,64 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { vi } from 'vitest'
+import LoginPage from './LoginPage.jsx'
+import { getToken, setToken } from '../auth.js'
+
+function renderLoginPage() {
+  return render(
+    <MemoryRouter initialEntries={['/login']}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/matches" element={<div data-testid="matches-page">Matches Page</div>} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
+beforeEach(() => {
+  setToken(null)
+  localStorage.clear()
+})
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-002.1-S1
+// Given: on /login, API returns 200 with { token }
+// When:  user enters alice/Secret123 and clicks Login
+// Then:  POST /api/auth/login called with correct body, token kept in memory
+//        (not localStorage, not a cookie), navigates to /matches
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_002_1_s1_given_login_page_api_200_when_login_then_token_in_memory_and_navigate_to_matches',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ token: 'header.payload.signature' }),
+    })
+
+    renderLoginPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/auth/login',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ username: 'alice', password: 'Secret123' }),  // pragma: allowlist secret
+      })
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('matches-page')).toBeInTheDocument()
+    )
+    expect(getToken()).toBe('header.payload.signature')
+    expect(localStorage.length).toBe(0)
+    expect(document.cookie).not.toContain('header.payload.signature')
+  }
+)
