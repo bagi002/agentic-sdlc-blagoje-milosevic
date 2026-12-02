@@ -59,3 +59,17 @@ def test_identity_be_002_3_s2_given_wrong_password_when_login_then_invalid_crede
 
     # TokenService.issue_token must NOT be called
     token_service.issue_token.assert_not_called()
+
+
+def test_identity_be_002_3_s3_given_unknown_username_when_login_then_invalid_credentials_error():  # noqa: E501
+    # GIVEN
+    # PlayerRepository.find_by_username("unknown_user") returns None
+    service, _repo, token_service = _make_login_service(player=None)
+
+    # WHEN / THEN
+    with pytest.raises(InvalidCredentialsError):
+        service.login("unknown_user", "anything")  # pragma: allowlist secret
+
+    # the error does not distinguish "user not found" from "wrong password"
+    # (checked by asserting same exception type as S2)
+    token_service.issue_token.assert_not_called()
