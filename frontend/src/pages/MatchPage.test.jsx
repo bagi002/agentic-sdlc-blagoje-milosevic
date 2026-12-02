@@ -84,3 +84,51 @@ test(
     )
   }
 )
+
+// Card-play response as the backend returns it: no hand values, only sizes.
+function cardPlayedResponse({ mana, handSize, opponentHealth }) {
+  const match = matchForAlice({ mana, handCosts: [], opponentHealth })
+  delete match.players[0].hand
+  match.players[0].hand_size = handSize
+  match.events = [
+    { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+    { type: 'PlayerDamaged', player_id: BOB_ID, damage: 3, health: opponentHealth },
+  ]
+  return match
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-004.1-S2
+// Given: the player has mana=3, the opponent has health=30; the player clicks
+//        a card with mana_cost=3; the API returns 200 with mana=0, health=27
+// When:  the response is received
+// Then:  mana shows 0, opponent health shows 27, the card leaves the hand,
+//        no full page reload
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_004_1_s2_given_mana_3_and_api_200_when_card_costing_3_played_then_mana_0_health_27_and_card_removed',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 3, handCosts: [3, 1] })))
+      .mockResolvedValueOnce(
+        jsonResponse(200, cardPlayedResponse({ mana: 0, handSize: 1, opponentHealth: 27 }))
+      )
+    renderMatchPage()
+    const heading = await screen.findByRole('heading', { name: 'Match' })
+    expect(screen.getByText('Mana: 3')).toBeInTheDocument()
+    expect(screen.getByText('Opponent health: 30')).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: '3 mana' }))
+
+    // THEN
+    expect(await screen.findByText('Mana: 0')).toBeInTheDocument()
+    expect(screen.getByText('Opponent health: 27')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '3 mana' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
+    expect(heading).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+  }
+)
