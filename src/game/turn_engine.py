@@ -12,6 +12,7 @@ from game.match import (
     Match,
     PlayerDamaged,
     PlayerState,
+    active_and_opponent,
 )
 
 MAX_MANA_SLOTS = 10
@@ -40,7 +41,7 @@ class TurnEngine:
     @staticmethod
     def play_card(match: Match, card: Card) -> Match:
         """Phase 2 — the active player spends mana to damage the opponent."""
-        active, opponent = _active_and_opponent(match)
+        active, opponent = active_and_opponent(match)
         if active.mana < card.mana_cost:
             raise InsufficientManaError(match.match_id)
         active = replace(active, mana=active.mana - card.mana_cost)
@@ -64,13 +65,6 @@ class TurnEngine:
         return replace(
             match, players=players, status=status, events=match.events + events
         )
-
-
-def _active_and_opponent(match: Match) -> tuple[PlayerState, PlayerState]:
-    first, second = match.players
-    if first.player_id == match.active_player_id:
-        return first, second
-    return second, first
 
 
 def _start_turn(player: PlayerState) -> PlayerState:

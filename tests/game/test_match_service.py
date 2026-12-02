@@ -1,11 +1,12 @@
-"""GAME-BE-001.3 / GAME-BE-002.1: MatchService create_match and join_match."""
+"""GAME-BE-001.3 / 002.1 / 004.3: MatchService create, join and play_card."""
 
 import sqlite3
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
 
-from game.match import new_match, seat_second_player
+from game.match import Card, new_match, seat_second_player
 from game.match_repository import MatchRepository
 from game.match_service import MatchFullError, MatchService
 from game.migrations import run_migrations
@@ -95,3 +96,36 @@ def test_game_be_003_2_s2_given_pvp_match_awaiting_start_when_join_match_then_sa
     assert saved.active_player_id == _ALICE_ID
     assert alice.mana_slots == 1
     assert len(alice.hand) == 4
+
+
+def _alice_turn_match(mana: int, hand_costs: tuple[int, ...]):
+    """A PvP match of alice and bob in PLAY phase with alice active."""
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    alice, bob = match.players
+    alice = replace(
+        alice,
+        mana_slots=mana,
+        mana=mana,
+        hand=tuple(Card(mana_cost=cost) for cost in hand_costs),
+    )
+    return replace(match, phase="PLAY", players=(alice, bob))
+
+
+def _service_with_mock_repository(match):
+    repository = MagicMock()
+    repository.load.return_value = match
+    return repository, MatchService(repository)
+
+
+def test_game_be_004_3_s1_given_alice_turn_with_mana_3_when_play_card_index_0_costing_2_then_mana_1_and_saved():  # noqa: E501
+    # GIVEN
+    match = _alice_turn_match(mana=3, hand_costs=(2, 5))
+    repository, service = _service_with_mock_repository(match)
+
+    # WHEN
+    result = service.play_card(match.match_id, _ALICE_ID, card_index=0)
+
+    # THEN
+    assert result.players[0].mana == 1
+    assert result.players[1].health == 28
+    repository.save.assert_called_once_with(result)

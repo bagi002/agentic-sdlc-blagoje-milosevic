@@ -5,6 +5,7 @@ from game.match import (
     Match,
     MatchFullError,
     MatchNotFoundError,
+    active_and_opponent,
     new_match,
     seat_second_player,
 )
@@ -36,6 +37,14 @@ class MatchService:
         )
         self._repository.save(match)
         _log_info("match_joined", match_id=match.match_id)
+        return match
+
+    def play_card(self, match_id: str, player_id: str, card_index: int) -> Match:
+        """Phase 2 — play the card at card_index from the active player's hand."""
+        match = self._repository.load(match_id)
+        active, _ = active_and_opponent(match)
+        match = TurnEngine.play_card(match, active.hand[card_index])
+        self._repository.save(match)
         return match
 
 

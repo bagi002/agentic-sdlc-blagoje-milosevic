@@ -103,6 +103,14 @@ def seat_second_player(match: Match, player_id: str) -> Match:
     return replace(match, players=(creator, replace(second, player_id=player_id)))
 
 
+def active_and_opponent(match: Match) -> tuple[PlayerState, PlayerState]:
+    """Return the active player's state and the opponent's state."""
+    first, second = match.players
+    if first.player_id == match.active_player_id:
+        return first, second
+    return second, first
+
+
 def _new_player_state(player_id: str | None) -> PlayerState:
     deck = tuple(Card(mana_cost=cost) for cost in KATA_DECK_COSTS)
     return PlayerState(
