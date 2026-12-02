@@ -44,3 +44,21 @@ def test_identity_be_002_4_s1_given_valid_credentials_when_login_then_200_with_t
     assert response.status_code == 200
     body = response.get_json()
     assert body == {"token": "header.payload.signature"}
+
+
+def test_identity_be_002_4_s2_given_invalid_credentials_when_login_then_401(
+    client_invalid,
+):
+    # GIVEN
+    # AuthService.login raises InvalidCredentialsError
+
+    # WHEN
+    response = client_invalid.post(
+        "/auth/login",
+        json={"username": "alice", "password": "WrongPass"},  # pragma: allowlist secret
+    )
+
+    # THEN
+    assert response.status_code == 401
+    body = response.get_json()
+    assert body["error"]["code"] == "INVALID_CREDENTIALS"
