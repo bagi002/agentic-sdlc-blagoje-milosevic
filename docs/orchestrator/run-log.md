@@ -108,3 +108,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-010.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-010.1-010.4 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 122 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-011 — View Match State
+
+- Started: 2026-12-02 23:15, start commit efe22e0; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 10 committed: GAME-BE-011.1-S1 6a71307, GAME-BE-011.2-S1 7fb1bf1, GAME-INFRA-011.1-S1 d5a464b, GAME-FE-011.1-S1 f17e3a4, GAME-FE-011.1-S2 a015a1f, GAME-FE-011.2-S1 462c44c, GAME-FE-011.2-S2 498371f, GAME-STORY-011-S1 08c5103, GAME-STORY-011-S2 2101a6e, GAME-STORY-011-S3 1e0d444
+- Covered / N/A: GAME-INFRA-011.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-011.2-011.4 N/A or shared (no scenarios)
+- Verification: pytest 127 passed / 8 skipped, FE 15 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
