@@ -12,6 +12,10 @@ OPENING_HAND_SIZE = 3
 KATA_DECK_COSTS = (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8)
 
 
+class MatchFullError(Exception):
+    """The match already has two participants (GAME-STORY-002)."""
+
+
 @dataclass(frozen=True)
 class Card:
     """Value object — a card is defined by its mana cost."""
@@ -63,6 +67,8 @@ def new_match(creator_id: str, mode: str) -> Match:
 def seat_second_player(match: Match, player_id: str) -> Match:
     """Return the match with player_id in the empty second seat (GAME-STORY-002)."""
     creator, second = match.players
+    if second.player_id is not None:
+        raise MatchFullError(match.match_id)
     return replace(match, players=(creator, replace(second, player_id=player_id)))
 
 

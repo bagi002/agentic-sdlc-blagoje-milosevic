@@ -1,8 +1,10 @@
 import json
 import logging
 
-from game.match import Match, new_match, seat_second_player
+from game.match import Match, MatchFullError, new_match, seat_second_player
 from game.match_repository import MatchRepository
+
+__all__ = ["MatchFullError", "MatchService"]
 
 _logger = logging.getLogger(__name__)
 

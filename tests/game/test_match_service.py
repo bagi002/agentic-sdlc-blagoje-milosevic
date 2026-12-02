@@ -1,20 +1,28 @@
 """GAME-BE-001.3 / GAME-BE-002.1: MatchService create_match and join_match."""
 
 import sqlite3
+from unittest.mock import MagicMock
 
+import pytest
+
+from game.match import new_match, seat_second_player
 from game.match_repository import MatchRepository
-from game.match_service import MatchService
+from game.match_service import MatchFullError, MatchService
 from game.migrations import run_migrations
 
 _ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
-def test_game_be_001_3_s1_given_service_with_repository_when_create_match_then_saved_and_returned():  # noqa: E501
-    # GIVEN
+def _service_on_memory_db() -> tuple[MatchRepository, MatchService]:
     conn = sqlite3.connect(":memory:")
     run_migrations(conn)
     repository = MatchRepository(conn)
-    service = MatchService(repository)
+    return repository, MatchService(repository)
+
+
+def test_game_be_001_3_s1_given_service_with_repository_when_create_match_then_saved_and_returned():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
 
     # WHEN
     match = service.create_match(_ALICE_ID, "PvC")
@@ -28,10 +36,7 @@ _BOB_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 
 def test_game_be_002_1_s1_given_open_pvp_match_when_join_match_then_bob_is_second_participant():  # noqa: E501
     # GIVEN
-    conn = sqlite3.connect(":memory:")
-    run_migrations(conn)
-    repository = MatchRepository(conn)
-    service = MatchService(repository)
+    repository, service = _service_on_memory_db()
     created = service.create_match(_ALICE_ID, "PvP")
 
     # WHEN
@@ -40,3 +45,19 @@ def test_game_be_002_1_s1_given_open_pvp_match_when_join_match_then_bob_is_secon
     # THEN
     assert joined.players[1].player_id == _BOB_ID
     assert repository.load(created.match_id) == joined
+
+
+_CHARLIE_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+
+
+def test_game_be_002_1_s2_given_full_match_when_join_match_then_match_full_error_and_no_save():  # noqa: E501
+    # GIVEN
+    full_match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    repository = MagicMock()
+    repository.load.return_value = full_match
+    service = MatchService(repository)
+
+    # WHEN / THEN
+    with pytest.raises(MatchFullError):
+        service.join_match(full_match.match_id, _CHARLIE_ID)
+    repository.save.assert_not_called()
