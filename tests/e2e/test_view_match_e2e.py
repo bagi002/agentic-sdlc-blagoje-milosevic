@@ -122,3 +122,30 @@ def test_game_story_011_s2_given_match_of_alice_and_bob_when_charlie_gets_match_
 
     # THEN
     assert response.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-011-S3
+# Given: a PvP match in PLAY phase where it is alice's turn
+# When:  bob submits GET /matches/{id}
+# Then:  200 and the active player is alice
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_011_s3_given_pvp_match_on_alices_turn_when_bob_gets_match_then_200_and_alice_active(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, _, _, bob_header = _pvp_match_on_alices_turn(flask_client, conn)
+    alice_id = conn.execute(
+        "SELECT player_id FROM players WHERE username = 'alice'"
+    ).fetchone()[0]
+
+    # WHEN
+    response = flask_client.get(f"/matches/{match_id}", headers=bob_header)
+
+    # THEN
+    assert response.status_code == 200
+    assert response.get_json()["phase"] == "PLAY"
+    assert response.get_json()["active_player_id"] == alice_id
