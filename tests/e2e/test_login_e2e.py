@@ -140,3 +140,29 @@ def test_identity_story_002_s3_given_unknown_user_when_login_then_401_same_struc
     # identical structure to S2 — no enumeration of valid usernames
     assert body["error"]["code"] == "INVALID_CREDENTIALS"
     assert "token" not in body
+
+
+# ---------------------------------------------------------------------------
+# IDENTITY-STORY-002-S4
+# Given: system running
+# When:  POST /auth/login with no password field
+# Then:  400; body names the missing "password" field
+# ---------------------------------------------------------------------------
+
+
+def test_identity_story_002_s4_given_no_password_when_login_then_400_names_password(
+    client,
+):
+    # GIVEN
+    flask_client, _conn = client
+
+    # WHEN
+    response = flask_client.post(
+        "/auth/login",
+        json={"username": "alice"},
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.get_json()
+    assert "password" in str(body).lower()
