@@ -45,3 +45,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-003.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-003.1/003.2/003.3 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 61 passed / 5 skipped, FE 8 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-004 — Play a Card
+
+- Started: 2026-12-02 21:50, start commit fcbf3ba; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 31 committed: GAME-INFRA-004.2-S1 999e2ac, GAME-INFRA-004.2-S2 8b7ecd6, GAME-BE-004.1-S1 dee06ef, GAME-BE-004.1-S2 e41beaa, GAME-BE-004.1-S3 9dfab2f, GAME-BE-004.1-S4 956ae21, GAME-BE-004.1-S5 6034ca5, GAME-BE-004.2-S1 3731507, GAME-BE-004.2-S2 ba5f817, GAME-BE-004.2-S3 c4c4a5d, GAME-BE-004.3-S1 6094d06, GAME-BE-004.3-S2 dd31436, GAME-BE-004.3-S3 be47a09, GAME-BE-004.3-S4 660630b, GAME-BE-004.4-S1 dbe851e, GAME-BE-004.4-S2 20c96aa, GAME-BE-004.4-S3 0a3739a, GAME-BE-004.4-S4 ca5e703, GAME-BE-004.4-S5 95f76b3, GAME-INFRA-004.3-S1 ecaa54c, GAME-INFRA-004.3-S2 d2b4dfb, GAME-INFRA-004.4-S1 e644955, GAME-INFRA-004.4-S2 49151f9, GAME-INFRA-004.1-S1 41553ab, GAME-FE-004.1-S1 91e0b61, GAME-FE-004.1-S2 3c82064, GAME-FE-004.1-S3 c70e75f, GAME-STORY-004-S1 fa7f0fb, GAME-STORY-004-S2 0e53e9f, GAME-STORY-004-S3 fa5a6ed, GAME-STORY-004-S4 ccd48f4
+- Covered / N/A: GAME-INFRA-004.5-S1..S4 covered by the Dockerfile build, the pip install layer, tests/conftest.py and docker run --rm kata-tests (docker-test hook and CI build-and-test job)
+- Verification: pytest 88 passed / 6 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
