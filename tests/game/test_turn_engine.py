@@ -292,3 +292,17 @@ def test_game_be_009_1_s1_given_health_1_empty_deck_awaiting_start_when_begin_tu
     assert result.status == "FINISHED"
     assert result.phase == "AWAITING_START"
     assert [type(event) for event in result.events] == [BleedingOut, GameWon]
+
+
+def test_game_be_009_1_s2_given_health_2_empty_deck_when_begin_turn_then_health_1_active_and_no_game_won():  # noqa: E501
+    # GIVEN
+    alice = replace(_player(_ALICE_ID), health=2)
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    assert result.players[0].health == 1
+    assert result.status == "ACTIVE"
+    assert not any(isinstance(event, GameWon) for event in result.events)
