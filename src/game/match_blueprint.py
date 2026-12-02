@@ -2,7 +2,13 @@ from dataclasses import asdict
 
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
-from game.match import Match, MatchFullError, MatchNotFoundError, PlayerState
+from game.match import (
+    Match,
+    MatchFullError,
+    MatchNotFoundError,
+    NotYourTurnError,
+    PlayerState,
+)
 from game.match_service import MatchService
 from game.turn_engine import InsufficientManaError
 from identity.auth_blueprint import require_auth
@@ -67,6 +73,11 @@ def _match_not_found(_error: MatchNotFoundError):
 @match_bp.errorhandler(MatchFullError)
 def _match_full(_error: MatchFullError):
     return _error_response("MATCH_FULL", "The match already has two players.", 409)
+
+
+@match_bp.errorhandler(NotYourTurnError)
+def _not_your_turn(_error: NotYourTurnError):
+    return _error_response("NOT_YOUR_TURN", "It is not your turn.", 403)
 
 
 @match_bp.errorhandler(InsufficientManaError)

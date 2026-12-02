@@ -9,6 +9,7 @@ import pytest
 from game.match import (
     CardPlayed,
     MatchFullError,
+    NotYourTurnError,
     PlayerDamaged,
     new_match,
     seat_second_player,
@@ -162,3 +163,20 @@ def test_game_be_004_4_s2_given_service_raises_insufficient_mana_when_post_cards
     # THEN
     assert response.status_code == 422
     assert response.get_json()["error"]["code"] == "INSUFFICIENT_MANA"
+
+
+def test_game_be_004_4_s3_given_service_raises_not_your_turn_when_post_cards_then_403_not_your_turn(  # noqa: E501
+    bob_client,
+):
+    # GIVEN
+    client, auth_header, match_service = bob_client
+    match_service.play_card.side_effect = NotYourTurnError("m-1")
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 403
+    assert response.get_json()["error"]["code"] == "NOT_YOUR_TURN"
