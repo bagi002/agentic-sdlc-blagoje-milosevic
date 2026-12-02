@@ -1,7 +1,7 @@
 from flask import Blueprint, Flask, current_app, jsonify, request
 
 from identity.auth_service import AuthService
-from identity.errors import UsernameTakenError
+from identity.errors import InvalidCredentialsError, UsernameTakenError
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -46,3 +46,35 @@ def register():
         )
 
     return jsonify({}), 201
+
+
+@auth_bp.route("/auth/login", methods=["POST"])
+def login():
+    auth_service: AuthService = current_app.extensions[_EXT_KEY]
+    body = request.get_json(silent=True) or {}
+
+    username = body.get("username")
+    password = body.get("password")
+
+    if not password:
+        return (
+            jsonify({"error": {"code": "MISSING_FIELD", "field": "password"}}),
+            400,
+        )
+
+    try:
+        token = auth_service.login(username, password)
+    except InvalidCredentialsError:
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "Invalid username or password.",
+                    }
+                }
+            ),
+            401,
+        )
+
+    return jsonify({"token": token}), 200
