@@ -18,3 +18,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
   - N/A: IDENTITY-INFRA-002.3 (no domain events for login)
 - Verification: pytest 32 passed / 3 skipped (tests/infra, run by the CI infra-smoke job), FE 6 passed, empty commits: none, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-001 — Create a Match
+
+- Started: 2026-12-02 21:05, start commit e9d4492; approval: user
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 16 committed: GAME-BE-001.1-S1 fdaf0c1, GAME-BE-001.1-S2 60f31bd, GAME-BE-001.1-S3 57f96fd, GAME-BE-001.2-S1 1555e15, GAME-BE-001.2-S2 c238c21, GAME-INFRA-001.2-S1 9cb377e, GAME-BE-001.3-S1 0db28a0, GAME-BE-001.4-S1 17a0e9a, GAME-BE-001.4-S2 a42123e, GAME-INFRA-001.4-S1 ffed33e, GAME-INFRA-001.1-S1 6b30a34, GAME-FE-001.1-S1 1d15d93, GAME-FE-001.1-S2 a19c472, GAME-STORY-001-S1 f1ddc42, GAME-STORY-001-S2 c078910, GAME-STORY-001-S3 d51e169
+- Covered / N/A: GAME-INFRA-001.5-S1 covered by the Dockerfile, the docker-test hook and the CI build-and-test job; GAME-INFRA-001.3 N/A (no domain event for match creation)
+- Verification: pytest 45 passed / 4 skipped, FE 8 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
