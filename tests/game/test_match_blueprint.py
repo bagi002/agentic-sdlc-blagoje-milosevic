@@ -238,3 +238,18 @@ def test_game_be_005_3_s1_given_service_returns_match_with_turn_ended_when_post_
     assert response.status_code == 200
     match_service.end_turn.assert_called_once_with("m-1", _ALICE_ID)
     assert [event["type"] for event in response.get_json()["events"]] == ["TurnEnded"]
+
+
+def test_game_be_005_3_s2_given_service_raises_not_your_turn_when_post_end_turn_then_403_not_your_turn(  # noqa: E501
+    bob_client,
+):
+    # GIVEN
+    client, auth_header, match_service = bob_client
+    match_service.end_turn.side_effect = NotYourTurnError("m-1")
+
+    # WHEN
+    response = client.post("/matches/m-1/end-turn", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 403
+    assert response.get_json()["error"]["code"] == "NOT_YOUR_TURN"
