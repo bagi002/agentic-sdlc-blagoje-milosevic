@@ -1,12 +1,14 @@
 import { Routes, Route } from 'react-router-dom'
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MatchesPage from './pages/MatchesPage.jsx'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/matches" element={<MatchesPage />} />
     </Routes>
   )
 }
