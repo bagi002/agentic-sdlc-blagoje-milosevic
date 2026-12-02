@@ -62,3 +62,20 @@ def test_identity_be_002_4_s2_given_invalid_credentials_when_login_then_401(
     assert response.status_code == 401
     body = response.get_json()
     assert body["error"]["code"] == "INVALID_CREDENTIALS"
+
+
+def test_identity_be_002_4_s3_given_missing_password_when_login_then_400(client_ok):
+    # GIVEN
+    # the Flask test client is initialised
+
+    # WHEN
+    # POST /auth/login with no password field
+    response = client_ok.post(
+        "/auth/login",
+        json={"username": "alice"},
+    )
+
+    # THEN
+    assert response.status_code == 400
+    body = response.get_json()
+    assert "password" in str(body).lower()
