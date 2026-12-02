@@ -118,3 +118,27 @@ def test_game_story_001_s2_given_alice_logged_in_when_post_matches_pvp_then_201_
     assert body["mode"] == "PvP"
     assert body["status"] == "ACTIVE"
     assert body["players"][1]["player_id"] is None
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-001-S3
+# Given: the client holds no token
+# When:  POST /matches {"mode": "PvC"} without an Authorization header
+# Then:  401; the matches table contains no new row
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_001_s3_given_no_token_when_post_matches_then_401_and_no_row(
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    rows_before = conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
+
+    # WHEN
+    response = flask_client.post("/matches", json={"mode": "PvC"})
+
+    # THEN
+    assert response.status_code == 401
+    rows_after = conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
+    assert rows_after == rows_before
