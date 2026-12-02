@@ -47,6 +47,10 @@ beforeEach(() => {
   setToken('header.payload.signature')
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 // ---------------------------------------------------------------------------
 // GAME-FE-004.1-S1
 // Given: the player is on the match view, it is their turn, PLAY phase;
@@ -200,5 +204,40 @@ test(
     expect(screen.getByText('Opponent health: 27')).toBeInTheDocument()
     expect(screen.getByText('Opponent hand size: 4')).toBeInTheDocument()
     expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-011.1-S2
+// Given: the view shows that it is the opponent's turn; the next
+//        GET /api/matches/{id} response names the player as active player
+// When:  the poll interval elapses
+// Then:  the view shows that it is the player's turn
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_011_1_s2_given_opponents_turn_and_next_poll_names_player_when_poll_interval_elapses_then_players_turn_shown',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const opponentsTurn = matchForAlice({ mana: 0, handCosts: [1] })
+    opponentsTurn.active_player_id = BOB_ID
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, opponentsTurn))
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1, 2] })))
+    renderMatchPage()
+    expect(await screen.findByText("Opponent's turn")).toBeInTheDocument()
+
+    // WHEN
+    await vi.advanceTimersByTimeAsync(3000)
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      '/api/matches/m-1',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer header.payload.signature' }),
+      })
+    )
   }
 )

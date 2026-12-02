@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getToken } from '../auth.js'
 
+// While it is not the player's turn the view polls the match (12 Polling).
+const POLL_INTERVAL_MS = 2000
+
 function authHeaders() {
   return {
     'Content-Type': 'application/json',
@@ -11,6 +14,12 @@ function authHeaders() {
 
 // The card-play response carries no card values, so the played card is
 // removed from the hand that is already on screen.
+function loadMatch(id) {
+  return fetch(`/api/matches/${id}`, { headers: authHeaders() }).then((response) =>
+    response.json()
+  )
+}
+
 function withPlayedCardRemoved(updated, me, cardIndex) {
   const hand = me.hand.filter((_, index) => index !== cardIndex)
   return {
@@ -29,14 +38,21 @@ export default function MatchPage() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetch(`/api/matches/${id}`, { headers: authHeaders() })
-      .then((response) => response.json())
-      .then(setMatch)
+    loadMatch(id).then(setMatch)
   }, [id])
+
+  const me = match?.players.find((player) => Array.isArray(player.hand))
+  const loaded = match !== null
+  const isMyTurn = match?.active_player_id === me?.player_id
+
+  useEffect(() => {
+    if (!loaded || isMyTurn) return undefined
+    const timer = setInterval(() => loadMatch(id).then(setMatch), POLL_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [id, loaded, isMyTurn])
 
   if (!match) return <p>Loading match…</p>
 
-  const me = match.players.find((player) => Array.isArray(player.hand))
   const opponent = match.players.find((player) => player !== me)
 
   async function playCard(cardIndex) {
@@ -57,6 +73,7 @@ export default function MatchPage() {
   return (
     <main>
       <h1>Match</h1>
+      <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
       <p>Mana: {me.mana}</p>
       <p>Mana slots: {me.mana_slots}</p>
       <p>Opponent health: {opponent.health}</p>
