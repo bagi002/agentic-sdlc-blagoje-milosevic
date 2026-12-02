@@ -2,6 +2,7 @@ import time
 from uuid import UUID
 
 import jwt
+import pytest
 
 from identity.token_service import TokenService
 
@@ -31,3 +32,17 @@ def test_identity_be_002_2_s1_given_player_id_when_issue_token_then_valid_jwt_wi
     assert payload["iat"] <= after
     expected_exp = payload["iat"] + 24 * 3600
     assert abs(payload["exp"] - expected_exp) <= 5
+
+
+def test_identity_be_002_2_s2_given_wrong_secret_when_decode_then_signature_error():  # noqa: E501
+    # GIVEN
+    # a token was issued with the correct secret
+    service = TokenService(secret="correct-secret")  # pragma: allowlist secret
+    token = service.issue_token(_PLAYER_ID)
+
+    # WHEN / THEN
+    # decoding with a wrong secret raises a PyJWT signature error
+    with pytest.raises(jwt.exceptions.InvalidSignatureError):
+        jwt.decode(
+            token, "wrong-secret", algorithms=["HS256"]
+        )  # pragma: allowlist secret
