@@ -61,14 +61,16 @@ class TurnEngine:
             raise InsufficientManaError(match.match_id)
         active = replace(active, mana=active.mana - card.mana_cost)
         opponent = replace(opponent, health=opponent.health - card.mana_cost)
-        events = (
-            CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),
-            PlayerDamaged(
-                player_id=opponent.player_id,
-                damage=card.mana_cost,
-                health=opponent.health,
-            ),
-        )
+        events = (CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),)
+        if card.mana_cost > 0:
+            # Dud (QS-C4): a 0-cost card deals no damage, so no PlayerDamaged.
+            events += (
+                PlayerDamaged(
+                    player_id=opponent.player_id,
+                    damage=card.mana_cost,
+                    health=opponent.health,
+                ),
+            )
         status = match.status
         if opponent.health <= 0:
             status = "FINISHED"

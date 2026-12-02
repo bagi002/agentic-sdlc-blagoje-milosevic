@@ -1,4 +1,4 @@
-"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1: TurnEngine turn rules."""
+"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1 / 008.1: TurnEngine turn rules."""
 
 from dataclasses import replace
 
@@ -262,3 +262,17 @@ def test_game_be_007_1_s2_given_5_cards_in_hand_empty_deck_health_10_when_begin_
     assert len(active.hand) == 5
     assert any(isinstance(event, BleedingOut) for event in result.events)
     assert not any(isinstance(event, CardDiscarded) for event in result.events)
+
+
+def test_game_be_008_1_s1_given_mana_0_when_play_card_costing_0_then_mana_0_health_30_and_no_player_damaged():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=0, opponent_health=30)
+    card = Card(mana_cost=0)
+
+    # WHEN
+    result = TurnEngine.play_card(match, card)
+
+    # THEN
+    assert result.players[0].mana == 0
+    assert result.players[1].health == 30
+    assert [type(event) for event in result.events] == [CardPlayed]
