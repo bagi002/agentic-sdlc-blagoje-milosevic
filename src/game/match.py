@@ -24,6 +24,10 @@ class NotParticipantError(Exception):
     """The player is not one of the two match participants (08 §8.1)."""
 
 
+class NotYourTurnError(Exception):
+    """The player is a participant but it is not their turn (08 §8.1)."""
+
+
 @dataclass(frozen=True)
 class Card:
     """Value object — a card is defined by its mana cost."""

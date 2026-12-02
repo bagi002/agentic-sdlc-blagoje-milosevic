@@ -6,7 +6,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from game.match import Card, NotParticipantError, new_match, seat_second_player
+from game.match import (
+    Card,
+    NotParticipantError,
+    NotYourTurnError,
+    new_match,
+    seat_second_player,
+)
 from game.match_repository import MatchRepository
 from game.match_service import MatchFullError, MatchService
 from game.migrations import run_migrations
@@ -139,4 +145,15 @@ def test_game_be_004_3_s2_given_match_of_alice_and_bob_when_charlie_plays_card_t
     # WHEN / THEN
     with pytest.raises(NotParticipantError):
         service.play_card(match.match_id, _CHARLIE_ID, card_index=0)
+    repository.save.assert_not_called()
+
+
+def test_game_be_004_3_s3_given_alice_turn_in_play_phase_when_bob_plays_card_then_not_your_turn_error_and_no_save():  # noqa: E501
+    # GIVEN
+    match = _alice_turn_match(mana=3, hand_costs=(2,))
+    repository, service = _service_with_mock_repository(match)
+
+    # WHEN / THEN
+    with pytest.raises(NotYourTurnError):
+        service.play_card(match.match_id, _BOB_ID, card_index=0)
     repository.save.assert_not_called()
