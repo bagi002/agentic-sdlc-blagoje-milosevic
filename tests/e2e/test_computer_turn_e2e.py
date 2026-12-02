@@ -117,3 +117,35 @@ def test_game_story_010_s1_given_computer_slots_4_hand_4_3_1_deck_2_when_alice_e
     assert body["active_player_id"] == alice_id
     assert body["phase"] == "PLAY"
     assert alice_view["mana_slots"] == alice.mana_slots + 1
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-010-S2
+# Given: a PvC match where it is alice's turn;
+#        the computer has health=1, an empty deck and cards in hand
+# When:  alice submits POST /matches/{id}/end-turn
+# Then:  match status FINISHED; events contain GameWon and no CardPlayed
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_010_s2_given_computer_health_1_empty_deck_cards_in_hand_when_alice_ends_turn_then_finished_with_game_won_and_no_card_played(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, alice_header, _, _ = _pvc_match_on_alices_turn(
+        flask_client,
+        conn,
+        {},
+        {"health": 1, "mana_slots": 4, "deck": (), "hand": _cards(1, 2)},
+    )
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    body = response.get_json()
+    assert body["status"] == "FINISHED"
+    event_types = [event["type"] for event in body["events"]]
+    assert "GameWon" in event_types
+    assert "CardPlayed" not in event_types
