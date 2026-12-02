@@ -115,3 +115,43 @@ def test_game_story_004_s1_given_alice_turn_with_mana_3_when_plays_card_costing_
         Card(mana_cost=0),
     )
     assert _event_types(response) == ["CardPlayed", "PlayerDamaged"]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-004-S2
+# Given: alice's turn in PLAY phase, alice mana=1 and a mana_cost=4 card at
+#        index 0
+# When:  alice submits POST /matches/{id}/cards { "card_index": 0 }
+# Then:  422 INSUFFICIENT_MANA; mana and opponent health unchanged; the card
+#        remains in alice's hand
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_004_s2_given_alice_mana_1_when_plays_card_costing_4_then_422_and_state_unchanged(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    match_id = flask_client.post(
+        "/matches", json={"mode": "PvC"}, headers=alice_header
+    ).get_json()["match_id"]
+    _set_active_player(conn, match_id, mana=1, hand_costs=(4, 0))
+
+    # WHEN
+    response = flask_client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 0}, headers=alice_header
+    )
+
+    # THEN
+    assert response.status_code == 422
+    assert response.get_json()["error"]["code"] == "INSUFFICIENT_MANA"
+    alice = _stored_player(conn, match_id, alice_id)
+    computer = next(
+        p
+        for p in MatchRepository(conn).load(match_id).players
+        if p.player_id != alice_id
+    )
+    assert alice.mana == 1
+    assert computer.health == 30
+    assert alice.hand == (Card(mana_cost=4), Card(mana_cost=0))
