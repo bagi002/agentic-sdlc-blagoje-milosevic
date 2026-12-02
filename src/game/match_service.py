@@ -57,6 +57,13 @@ class MatchService:
         _log_info("card_played", match_id=match.match_id)
         return match
 
+    def end_turn(self, match_id: str, player_id: str) -> Match:
+        """End the active player's turn and start the opponent's (05 §5.3)."""
+        match = self._repository.load(match_id)
+        match = _begin_turn(TurnEngine.end_turn(match))
+        self._repository.save(match)
+        return match
+
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
     """Participant, finished and turn checks before a turn action (08 §8.1)."""

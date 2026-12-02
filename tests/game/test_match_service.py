@@ -1,4 +1,4 @@
-"""GAME-BE-001.3 / 002.1 / 004.3: MatchService create, join and play_card."""
+"""GAME-BE-001.3 / 002.1 / 004.3 / 005.2: MatchService use cases."""
 
 import sqlite3
 from dataclasses import replace
@@ -170,3 +170,20 @@ def test_game_be_004_3_s4_given_finished_match_in_play_phase_when_alice_plays_ca
     with pytest.raises(MatchFinishedError):
         service.play_card(match.match_id, _ALICE_ID, card_index=0)
     repository.save.assert_not_called()
+
+
+def test_game_be_005_2_s1_given_alice_turn_and_bob_mana_slots_2_when_end_turn_then_saved_with_bob_active_in_play_and_slots_3():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _alice_turn_match(mana=3, hand_costs=(2,))
+    alice, bob = match.players
+    repository.save(replace(match, players=(alice, replace(bob, mana_slots=2))))
+
+    # WHEN
+    service.end_turn(match.match_id, _ALICE_ID)
+
+    # THEN
+    saved = repository.load(match.match_id)
+    assert saved.active_player_id == _BOB_ID
+    assert saved.phase == "PLAY"
+    assert saved.players[1].mana_slots == 3
