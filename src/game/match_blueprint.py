@@ -4,6 +4,7 @@ from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from game.match import (
     Match,
+    MatchFinishedError,
     MatchFullError,
     MatchNotFoundError,
     NotYourTurnError,
@@ -71,6 +72,11 @@ def _match_not_found(_error: MatchNotFoundError):
 @match_bp.errorhandler(MatchFullError)
 def _match_full(_error: MatchFullError):
     return _error_response("MATCH_FULL", "The match already has two players.", 409)
+
+
+@match_bp.errorhandler(MatchFinishedError)
+def _match_finished(_error: MatchFinishedError):
+    return _error_response("MATCH_FINISHED", "The match is already finished.", 409)
 
 
 @match_bp.errorhandler(NotYourTurnError)

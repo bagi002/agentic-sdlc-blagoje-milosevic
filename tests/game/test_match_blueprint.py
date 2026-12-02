@@ -8,6 +8,7 @@ import pytest
 
 from game.match import (
     CardPlayed,
+    MatchFinishedError,
     MatchFullError,
     NotYourTurnError,
     PlayerDamaged,
@@ -197,3 +198,20 @@ def test_game_be_004_4_s4_given_valid_jwt_when_post_cards_with_non_integer_card_
     assert response.status_code == 400
     assert response.get_json()["error"]["field"] == "card_index"
     match_service.play_card.assert_not_called()
+
+
+def test_game_be_004_4_s5_given_service_raises_match_finished_when_post_cards_then_409_match_finished(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.play_card.side_effect = MatchFinishedError("m-1")
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_FINISHED"
