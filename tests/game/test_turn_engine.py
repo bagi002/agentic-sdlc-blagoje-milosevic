@@ -165,3 +165,21 @@ def test_game_be_004_1_s4_given_opponent_health_3_when_play_card_costing_3_then_
         PlayerDamaged,
         GameWon,
     ]
+
+
+def test_game_be_004_1_s5_given_opponent_health_2_when_play_card_costing_5_then_health_minus_3_and_match_finished():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=5, opponent_health=2)
+    card = Card(mana_cost=5)
+
+    # WHEN
+    result = TurnEngine.play_card(match, card)
+
+    # THEN
+    assert result.players[1].health == -3
+    assert result.status == "FINISHED"
+    assert [type(event) for event in result.events] == [
+        CardPlayed,
+        PlayerDamaged,
+        GameWon,
+    ]
