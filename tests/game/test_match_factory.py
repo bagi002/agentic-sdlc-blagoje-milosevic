@@ -1,0 +1,33 @@
+"""GAME-BE-001.2: new_match builds a Match aggregate with opening hands."""
+
+from game.match import COMPUTER_ID, new_match
+
+_ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+_KATA_DECK = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8]
+
+
+def test_game_be_001_2_s1_given_pvc_mode_when_new_match_then_two_player_states_with_opening_hands():  # noqa: E501
+    # GIVEN
+    creator_id = _ALICE_ID
+    mode = "PvC"
+
+    # WHEN
+    match = new_match(creator_id, mode)
+
+    # THEN
+    assert len(match.players) == 2
+    for player in match.players:
+        assert player.health == 30
+        assert player.mana_slots == 0
+        assert player.mana == 0
+        assert len(player.hand) == 3
+        assert len(player.deck) == 17
+        costs = [card.mana_cost for card in player.hand + player.deck]
+        assert sorted(costs) == _KATA_DECK
+    assert match.match_id
+    assert match.mode == "PvC"
+    assert match.status == "ACTIVE"
+    assert match.phase == "AWAITING_START"
+    assert match.active_player_id == _ALICE_ID
+    assert match.players[0].player_id == _ALICE_ID
+    assert match.players[1].player_id == COMPUTER_ID

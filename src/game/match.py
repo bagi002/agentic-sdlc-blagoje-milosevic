@@ -1,0 +1,67 @@
+"""Game domain model (05 §5.3): Match aggregate, PlayerState and Card.
+
+Pure domain code — no Flask, no SQLite (CV-04).
+"""
+
+import uuid
+from dataclasses import dataclass
+
+COMPUTER_ID = "computer"
+STARTING_HEALTH = 30
+OPENING_HAND_SIZE = 3
+KATA_DECK_COSTS = (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8)
+
+
+@dataclass(frozen=True)
+class Card:
+    """Value object — a card is defined by its mana cost."""
+
+    mana_cost: int
+
+
+@dataclass(frozen=True)
+class PlayerState:
+    """Value object — one participant's state inside a match."""
+
+    player_id: str | None
+    health: int
+    mana_slots: int
+    mana: int
+    deck: tuple[Card, ...]
+    hand: tuple[Card, ...]
+
+
+@dataclass(frozen=True)
+class Match:
+    """Aggregate root of the Game context."""
+
+    match_id: str
+    mode: str
+    status: str
+    phase: str
+    active_player_id: str
+    players: tuple[PlayerState, PlayerState]
+
+
+def new_match(creator_id: str, mode: str) -> Match:
+    """Create an ACTIVE match awaiting its first turn, with opening hands dealt."""
+    return Match(
+        match_id=str(uuid.uuid4()),
+        mode=mode,
+        status="ACTIVE",
+        phase="AWAITING_START",
+        active_player_id=creator_id,
+        players=(_new_player_state(creator_id), _new_player_state(COMPUTER_ID)),
+    )
+
+
+def _new_player_state(player_id: str | None) -> PlayerState:
+    deck = tuple(Card(mana_cost=cost) for cost in KATA_DECK_COSTS)
+    return PlayerState(
+        player_id=player_id,
+        health=STARTING_HEALTH,
+        mana_slots=0,
+        mana=0,
+        deck=deck[OPENING_HAND_SIZE:],
+        hand=deck[:OPENING_HAND_SIZE],
+    )
