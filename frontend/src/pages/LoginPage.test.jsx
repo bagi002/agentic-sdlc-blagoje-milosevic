@@ -100,3 +100,29 @@ test(
     expect(getToken()).toBeNull()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-002.1-S3
+// Given: on /login
+// When:  user leaves password blank and clicks Login
+// Then:  no fetch call, client-side validation message near password field
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_002_1_s3_given_login_page_when_empty_password_then_no_api_call_show_validation',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn()
+
+    renderLoginPage()
+
+    // WHEN — fill username, leave password blank, click Login
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+    // THEN
+    expect(global.fetch).not.toHaveBeenCalled()
+    const message = screen.getByText(/password is required/i)
+    expect(message).toBeInTheDocument()
+    expect(message.parentElement).toContainElement(screen.getByLabelText(/password/i))
+  }
+)

@@ -7,10 +7,17 @@ export default function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setPasswordError('')
+
+    if (!password) {
+      setPasswordError('Password is required')
+      return
+    }
 
     const response = await fetch('/api/auth/login', {
       method: 'POST',
@@ -48,6 +55,7 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {passwordError && <span>{passwordError}</span>}
       </div>
       {error && <p>{error}</p>}
       <button type="submit">Login</button>
