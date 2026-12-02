@@ -67,7 +67,7 @@ test(
       ok: false,
       status: 409,
       json: async () => ({
-        error: { code: 'USERNAME_TAKEN', message: 'Username already taken.' },
+        error: { code: 'USERNAME_TAKEN', message: "Username 'alice' is already taken." },
       }),
     })
 

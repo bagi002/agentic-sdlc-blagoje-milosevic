@@ -29,7 +29,7 @@ export default function RegisterPage() {
     }
     const data = await response.json()
     if (response.status === 409) {
-      setError(data.error?.message ?? 'Username already taken.')
+      setError('Username already taken.')
     }
   }
 
