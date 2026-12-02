@@ -81,3 +81,33 @@ def test_game_story_002_s1_given_open_pvp_match_when_bob_joins_then_200_alice_an
     body = response.get_json()
     assert [p["player_id"] for p in body["players"]] == [alice_id, bob_id]
     assert body["status"] == "ACTIVE"
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-002-S2
+# Given: match m-1 already has alice and bob as participants; charlie is
+#        logged in
+# When:  charlie submits POST /matches/m-1/join
+# Then:  409 MATCH_FULL; the participants of m-1 are still alice and bob
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_002_s2_given_full_match_when_charlie_joins_then_409_and_participants_unchanged(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    match_id = _create_pvp_match(flask_client, alice_header)
+    bob_id, bob_header = _login(flask_client, conn, "bob")
+    flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+    _charlie_id, charlie_header = _login(flask_client, conn, "charlie")
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/join", headers=charlie_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_FULL"
+    stored = MatchRepository(conn).load(match_id)
+    assert [p.player_id for p in stored.players] == [alice_id, bob_id]
