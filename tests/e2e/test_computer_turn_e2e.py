@@ -149,3 +149,36 @@ def test_game_story_010_s2_given_computer_health_1_empty_deck_cards_in_hand_when
     event_types = [event["type"] for event in body["events"]]
     assert "GameWon" in event_types
     assert "CardPlayed" not in event_types
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-010-S3
+# Given: a PvC match where it is alice's turn; alice has health=3 and 4 cards
+#        in hand; after its start of turn the computer can afford a 3-cost card
+# When:  alice submits POST /matches/{id}/end-turn
+# Then:  match status FINISHED and alice health <= 0;
+#        alice still has 4 cards in hand (her start of turn did not run)
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_010_s3_given_alice_health_3_with_4_cards_and_computer_affords_3_when_alice_ends_turn_then_finished_and_alice_keeps_4_cards(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, alice_header, alice_id, _ = _pvc_match_on_alices_turn(
+        flask_client,
+        conn,
+        {"health": 3, "hand": _cards(1, 1, 2, 2)},
+        {"mana_slots": 2, "hand": _cards(3), "deck": _cards(5)},
+    )
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    body = response.get_json()
+    alice_view = _view(body, alice_id)
+    assert body["status"] == "FINISHED"
+    assert alice_view["health"] <= 0
+    assert alice_view["hand_size"] == 4
