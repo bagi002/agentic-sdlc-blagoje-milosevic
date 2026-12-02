@@ -64,6 +64,13 @@ class GameWon:
 
 
 @dataclass(frozen=True)
+class TurnEnded:
+    """Domain event (08 §8.5) — the active player ended their turn."""
+
+    player_id: str
+
+
+@dataclass(frozen=True)
 class PlayerState:
     """Value object — one participant's state inside a match."""
 

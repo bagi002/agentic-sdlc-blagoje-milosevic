@@ -1,4 +1,4 @@
-"""GAME-BE-003.1 / GAME-BE-004.1: TurnEngine.begin_turn and TurnEngine.play_card."""
+"""GAME-BE-003.1 / 004.1 / 005.1: TurnEngine begin_turn, play_card and end_turn."""
 
 from dataclasses import replace
 
@@ -11,6 +11,7 @@ from game.match import (
     Match,
     PlayerDamaged,
     PlayerState,
+    TurnEnded,
 )
 from game.turn_engine import InsufficientManaError, TurnEngine
 
@@ -183,3 +184,16 @@ def test_game_be_004_1_s5_given_opponent_health_2_when_play_card_costing_5_then_
         PlayerDamaged,
         GameWon,
     ]
+
+
+def test_game_be_005_1_s1_given_alice_active_in_play_phase_when_end_turn_then_bob_active_awaiting_start_and_turn_ended():  # noqa: E501
+    # GIVEN
+    match = replace(_match(_player(_ALICE_ID), _player(_BOB_ID)), phase="PLAY")
+
+    # WHEN
+    result = TurnEngine.end_turn(match)
+
+    # THEN
+    assert result.active_player_id == _BOB_ID
+    assert result.phase == "AWAITING_START"
+    assert isinstance(result.events[-1], TurnEnded)

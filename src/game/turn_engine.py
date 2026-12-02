@@ -12,6 +12,7 @@ from game.match import (
     Match,
     PlayerDamaged,
     PlayerState,
+    TurnEnded,
     active_and_opponent,
 )
 
@@ -64,6 +65,17 @@ class TurnEngine:
         )
         return replace(
             match, players=players, status=status, events=match.events + events
+        )
+
+    @staticmethod
+    def end_turn(match: Match) -> Match:
+        """End of turn — hand the turn to the opponent, between turns."""
+        active, opponent = active_and_opponent(match)
+        return replace(
+            match,
+            active_player_id=opponent.player_id,
+            phase="AWAITING_START",
+            events=match.events + (TurnEnded(player_id=active.player_id),),
         )
 
 
