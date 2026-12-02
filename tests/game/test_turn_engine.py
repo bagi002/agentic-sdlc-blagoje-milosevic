@@ -1,6 +1,8 @@
-"""GAME-BE-003.1: TurnEngine.begin_turn — mana slot gain, refill, draw."""
+"""GAME-BE-003.1 / GAME-BE-004.1: TurnEngine.begin_turn and TurnEngine.play_card."""
 
-from game.match import Card, Match, PlayerState
+from dataclasses import replace
+
+from game.match import Card, CardPlayed, Match, PlayerDamaged, PlayerState
 from game.turn_engine import TurnEngine
 
 _ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -87,3 +89,24 @@ def test_game_be_003_1_s3_given_opponent_with_slots_2_mana_1_when_begin_turn_the
     assert opponent.mana_slots == 2
     assert opponent.mana == 1
     assert len(opponent.hand) == 3
+
+
+def _play_phase_match(active_mana: int, opponent_health: int) -> Match:
+    alice = _player(_ALICE_ID, mana_slots=active_mana, mana=active_mana)
+    bob = replace(_player(_BOB_ID), health=opponent_health)
+    return replace(_match(alice, bob), phase="PLAY")
+
+
+def test_game_be_004_1_s1_given_mana_3_when_play_card_costing_3_then_mana_0_and_opponent_health_27():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=3, opponent_health=30)
+    card = Card(mana_cost=3)
+
+    # WHEN
+    result = TurnEngine.play_card(match, card)
+
+    # THEN
+    assert result.players[0].mana == 0
+    assert result.players[1].health == 27
+    assert [type(event) for event in result.events] == [CardPlayed, PlayerDamaged]
+    assert result.status == "ACTIVE"

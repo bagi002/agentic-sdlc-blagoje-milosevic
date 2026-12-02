@@ -5,7 +5,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 
 from dataclasses import replace
 
-from game.match import Match, PlayerState
+from game.match import Card, CardPlayed, Match, PlayerDamaged, PlayerState
 
 MAX_MANA_SLOTS = 10
 
@@ -25,6 +25,33 @@ class TurnEngine:
             for player in match.players
         )
         return replace(match, players=players, phase="PLAY")
+
+    @staticmethod
+    def play_card(match: Match, card: Card) -> Match:
+        """Phase 2 — the active player spends mana to damage the opponent."""
+        active, opponent = _active_and_opponent(match)
+        active = replace(active, mana=active.mana - card.mana_cost)
+        opponent = replace(opponent, health=opponent.health - card.mana_cost)
+        events = (
+            CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),
+            PlayerDamaged(
+                player_id=opponent.player_id,
+                damage=card.mana_cost,
+                health=opponent.health,
+            ),
+        )
+        players = tuple(
+            active if player.player_id == active.player_id else opponent
+            for player in match.players
+        )
+        return replace(match, players=players, events=match.events + events)
+
+
+def _active_and_opponent(match: Match) -> tuple[PlayerState, PlayerState]:
+    first, second = match.players
+    if first.player_id == match.active_player_id:
+        return first, second
+    return second, first
 
 
 def _start_turn(player: PlayerState) -> PlayerState:

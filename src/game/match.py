@@ -4,7 +4,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 """
 
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 COMPUTER_ID = "computer"
 STARTING_HEALTH = 30
@@ -25,6 +25,23 @@ class Card:
     """Value object — a card is defined by its mana cost."""
 
     mana_cost: int
+
+
+@dataclass(frozen=True)
+class CardPlayed:
+    """Domain event (08 §8.5) — the active player played a card."""
+
+    player_id: str
+    mana_cost: int
+
+
+@dataclass(frozen=True)
+class PlayerDamaged:
+    """Domain event (08 §8.5) — a player's health decreased."""
+
+    player_id: str
+    damage: int
+    health: int
 
 
 @dataclass(frozen=True)
@@ -49,6 +66,9 @@ class Match:
     phase: str
     active_player_id: str
     players: tuple[PlayerState, PlayerState]
+    # Transient domain events of the current request (08 §8.5); not part of
+    # the aggregate's persisted state, so they do not take part in equality.
+    events: tuple = field(default=(), compare=False)
 
 
 def new_match(creator_id: str, mode: str) -> Match:
