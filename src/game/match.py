@@ -20,6 +20,10 @@ class MatchFullError(Exception):
     """The match already has two participants (GAME-STORY-002)."""
 
 
+class NotParticipantError(Exception):
+    """The player is not one of the two match participants (08 §8.1)."""
+
+
 @dataclass(frozen=True)
 class Card:
     """Value object — a card is defined by its mana cost."""
