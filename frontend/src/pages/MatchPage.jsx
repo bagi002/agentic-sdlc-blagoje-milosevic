@@ -58,7 +58,9 @@ export default function MatchPage() {
     <main>
       <h1>Match</h1>
       <p>Mana: {me.mana}</p>
+      <p>Mana slots: {me.mana_slots}</p>
       <p>Opponent health: {opponent.health}</p>
+      <p>Opponent hand size: {opponent.hand_size}</p>
       {error && <p role="alert">{error}</p>}
       <ul aria-label="Your hand">
         {me.hand.map((card, index) => (

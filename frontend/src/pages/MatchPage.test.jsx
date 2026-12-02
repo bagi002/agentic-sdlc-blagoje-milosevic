@@ -171,3 +171,34 @@ test(
     expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-011.1-S1
+// Given: the API returns a match where the player has hand mana costs [1, 3],
+//        mana=2, mana_slots=2 and the opponent has health=27 and hand_size=4
+// When:  the player opens /matches/{id}
+// Then:  the view shows cards costing 1 and 3, mana 2, mana slots 2,
+//        opponent health 27 and opponent hand size 4 without any click
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_011_1_s1_given_hand_1_3_mana_2_slots_2_opponent_27_and_4_cards_when_open_match_then_state_shown_without_click',
+  async () => {
+    // GIVEN
+    const match = matchForAlice({ mana: 2, handCosts: [1, 3], opponentHealth: 27 })
+    match.players[0].mana_slots = 2
+    match.players[1].hand_size = 4
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, match))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    expect(await screen.findByRole('button', { name: '1 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '3 mana' })).toBeInTheDocument()
+    expect(screen.getByText('Mana: 2')).toBeInTheDocument()
+    expect(screen.getByText('Mana slots: 2')).toBeInTheDocument()
+    expect(screen.getByText('Opponent health: 27')).toBeInTheDocument()
+    expect(screen.getByText('Opponent hand size: 4')).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)
