@@ -87,3 +87,34 @@ def test_game_story_001_s1_given_alice_logged_in_when_post_matches_pvc_then_201_
     assert alice["health"] == 30
     assert computer["health"] == 30
     assert computer["hand_size"] == 3
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-001-S2
+# Given: alice is logged in and holds a valid JWT
+# When:  POST /matches {"mode": "PvP"} with Authorization: Bearer <token>
+# Then:  201; match_id, mode PvP, status ACTIVE; second participant is null
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_001_s2_given_alice_logged_in_when_post_matches_pvp_then_201_waiting_for_opponent(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    _alice_id, token = _login_alice(flask_client, conn)
+
+    # WHEN
+    response = flask_client.post(
+        "/matches",
+        json={"mode": "PvP"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    # THEN
+    assert response.status_code == 201
+    body = response.get_json()
+    assert body["match_id"]
+    assert body["mode"] == "PvP"
+    assert body["status"] == "ACTIVE"
+    assert body["players"][1]["player_id"] is None
