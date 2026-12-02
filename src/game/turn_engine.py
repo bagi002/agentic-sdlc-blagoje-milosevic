@@ -32,7 +32,7 @@ class TurnEngine:
     @staticmethod
     def begin_turn(match: Match) -> Match:
         """Phase 1 — start of turn for the active player (ADR-005)."""
-        active, _ = active_and_opponent(match)
+        active, opponent = active_and_opponent(match)
         bleeding_out = not active.deck
         overload = len(active.hand) >= MAX_HAND_SIZE
         active = _start_turn(active)
@@ -49,8 +49,17 @@ class TurnEngine:
             active if player.player_id == active.player_id else player
             for player in match.players
         )
+        status, phase = match.status, "PLAY"
+        if active.health <= 0:
+            # Win check after Bleeding Out (QS-C6): phase stays AWAITING_START.
+            status, phase = "FINISHED", match.phase
+            events += (GameWon(winner_id=opponent.player_id),)
         return replace(
-            match, players=players, phase="PLAY", events=match.events + events
+            match,
+            players=players,
+            status=status,
+            phase=phase,
+            events=match.events + events,
         )
 
     @staticmethod
