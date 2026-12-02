@@ -1,8 +1,9 @@
-"""GAME-INFRA-001.2: matches table and MatchRepository persistence."""
+"""GAME-INFRA-001.2 / GAME-BE-004.2: matches table and MatchRepository."""
 
 import sqlite3
+from dataclasses import replace
 
-from game.match import new_match
+from game.match import new_match, seat_second_player
 from game.match_repository import MatchRepository
 from game.migrations import run_migrations
 
@@ -23,3 +24,34 @@ def test_game_infra_001_2_s1_given_empty_matches_table_when_match_created_then_e
     # THEN
     rows = conn.execute("SELECT match_id FROM matches").fetchall()
     assert rows == [(match.match_id,)]
+
+
+_BOB_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+
+
+def _repository_on_memory_db() -> tuple[sqlite3.Connection, MatchRepository]:
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    return conn, MatchRepository(conn)
+
+
+def test_game_be_004_2_s1_given_active_match_in_play_phase_when_save_then_load_then_aggregate_round_trips():  # noqa: E501
+    # GIVEN
+    _, repository = _repository_on_memory_db()
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    alice, bob = match.players
+    match = replace(
+        match,
+        phase="PLAY",
+        players=(replace(alice, mana_slots=3, mana=2), replace(bob, health=27)),
+    )
+
+    # WHEN
+    repository.save(match)
+    loaded = repository.load(match.match_id)
+
+    # THEN
+    assert loaded.match_id == match.match_id
+    assert loaded.status == "ACTIVE"
+    assert loaded.phase == "PLAY"
+    assert loaded.players == match.players
