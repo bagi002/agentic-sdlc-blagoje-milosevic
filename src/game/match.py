@@ -123,6 +123,21 @@ def active_and_opponent(match: Match) -> tuple[PlayerState, PlayerState]:
     return second, first
 
 
+def take_card_from_hand(match: Match, card_index: int) -> tuple[Match, Card]:
+    """Remove the card at card_index from the active player's hand.
+
+    Return the match without that card and the card itself.
+    """
+    players = []
+    for player in match.players:
+        if player.player_id == match.active_player_id:
+            card = player.hand[card_index]
+            hand = player.hand[:card_index] + player.hand[card_index + 1 :]
+            player = replace(player, hand=hand)
+        players.append(player)
+    return replace(match, players=tuple(players)), card
+
+
 def _new_player_state(player_id: str | None) -> PlayerState:
     deck = tuple(Card(mana_cost=cost) for cost in KATA_DECK_COSTS)
     return PlayerState(

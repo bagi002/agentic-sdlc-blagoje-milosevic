@@ -8,9 +8,9 @@ from game.match import (
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
-    active_and_opponent,
     new_match,
     seat_second_player,
+    take_card_from_hand,
 )
 from game.match_repository import MatchRepository
 from game.turn_engine import InsufficientManaError, TurnEngine
@@ -46,9 +46,9 @@ class MatchService:
         """Phase 2 — play the card at card_index from the active player's hand."""
         match = self._repository.load(match_id)
         _ensure_player_may_act(match, player_id)
-        active, _ = active_and_opponent(match)
+        match, card = take_card_from_hand(match, card_index)
         try:
-            match = TurnEngine.play_card(match, active.hand[card_index])
+            match = TurnEngine.play_card(match, card)
         except InsufficientManaError:
             # Business-rule violation: WARNING without a stack trace (08 §8.3).
             _log_warning("insufficient_mana", match_id=match_id)
