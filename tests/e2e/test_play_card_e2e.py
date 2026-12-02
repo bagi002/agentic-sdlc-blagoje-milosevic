@@ -155,3 +155,39 @@ def test_game_story_004_s2_given_alice_mana_1_when_plays_card_costing_4_then_422
     assert alice.mana == 1
     assert computer.health == 30
     assert alice.hand == (Card(mana_cost=4), Card(mana_cost=0))
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-004-S3
+# Given: an ACTIVE match in PLAY phase; it is alice's turn, not bob's
+# When:  bob submits POST /matches/{id}/cards { "card_index": 0 } with his JWT
+# Then:  403 Forbidden; the match state is unchanged
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_004_s3_given_alice_turn_when_bob_plays_card_then_403_and_state_unchanged(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    _, alice_header = _login(flask_client, conn, "alice")
+    match_id = flask_client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+    _, bob_header = _login(flask_client, conn, "bob")
+    flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+    state_before = conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match_id,)
+    ).fetchone()[0]
+
+    # WHEN
+    response = flask_client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 0}, headers=bob_header
+    )
+
+    # THEN
+    assert response.status_code == 403
+    state_after = conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match_id,)
+    ).fetchone()[0]
+    assert state_after == state_before
