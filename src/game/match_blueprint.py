@@ -35,7 +35,7 @@ def create_match():
     if mode not in _MODES:
         return _invalid_field("mode", "mode must be 'PvP' or 'PvC'.")
     match = match_service.create_match(g.player_id, mode)
-    return jsonify(_match_view(match)), 201
+    return jsonify(_match_view(match, g.player_id)), 201
 
 
 @match_bp.route("/matches/<match_id>", methods=["GET"])
@@ -43,7 +43,7 @@ def create_match():
 def get_match(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     match = match_service.get_match(match_id, g.player_id)
-    return jsonify(_match_view(match)), 200
+    return jsonify(_match_view(match, g.player_id)), 200
 
 
 @match_bp.route("/matches/<match_id>/join", methods=["POST"])
@@ -51,7 +51,7 @@ def get_match(match_id: str):
 def join_match(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     match = match_service.join_match(match_id, g.player_id)
-    return jsonify(_match_view(match)), 200
+    return jsonify(_match_view(match, g.player_id)), 200
 
 
 @match_bp.route("/matches/<match_id>/cards", methods=["POST"])
@@ -65,7 +65,7 @@ def play_card(match_id: str):
             "card_index", "card_index must be a non-negative integer."
         )
     match = match_service.play_card(match_id, g.player_id, card_index)
-    return jsonify(_match_view(match)), 200
+    return jsonify(_match_view(match, g.player_id)), 200
 
 
 def _is_non_negative_int(value) -> bool:
@@ -77,7 +77,7 @@ def _is_non_negative_int(value) -> bool:
 def end_turn(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     match = match_service.end_turn(match_id, g.player_id)
-    return jsonify(_match_view(match)), 200
+    return jsonify(_match_view(match, g.player_id)), 200
 
 
 @match_bp.errorhandler(MatchNotFoundError)
@@ -117,15 +117,15 @@ def _error_response(code: str, message: str, status: int):
     return jsonify({"error": {"code": code, "message": message}}), status
 
 
-def _match_view(match: Match) -> dict:
-    """Serialise the match for the API; card values are not exposed yet."""
+def _match_view(match: Match, viewer_id: str) -> dict:
+    """Serialise the match for the requesting player (08 §8.1 Hand visibility)."""
     return {
         "match_id": match.match_id,
         "mode": match.mode,
         "status": match.status,
         "phase": match.phase,
         "active_player_id": match.active_player_id,
-        "players": [_player_view(player) for player in match.players],
+        "players": [_player_view(player, viewer_id) for player in match.players],
         "events": [_event_view(event) for event in match.events],
     }
 
@@ -135,8 +135,10 @@ def _event_view(event) -> dict:
     return {"type": type(event).__name__, **asdict(event)}
 
 
-def _player_view(player: PlayerState) -> dict:
-    return {
+def _player_view(player: PlayerState, viewer_id: str) -> dict:
+    """Only the viewer's own hand card values are exposed; the opponent's
+    hand is reduced to its size (08 §8.1)."""
+    view = {
         "player_id": player.player_id,
         "health": player.health,
         "mana_slots": player.mana_slots,
@@ -144,3 +146,6 @@ def _player_view(player: PlayerState) -> dict:
         "hand_size": len(player.hand),
         "deck_size": len(player.deck),
     }
+    if player.player_id == viewer_id:
+        view["hand"] = [{"mana_cost": card.mana_cost} for card in player.hand]
+    return view
