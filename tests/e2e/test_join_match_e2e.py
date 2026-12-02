@@ -1,0 +1,83 @@
+"""
+End-to-end tests for GAME-STORY-002: Join a Match.
+
+Real Flask app wired to the real Identity and Game services on a temporary
+SQLite database. No mocks.
+"""
+
+import sqlite3
+
+import pytest
+
+from game.match_blueprint import register_match_blueprint
+from game.match_repository import MatchRepository
+from game.match_service import MatchService
+from game.migrations import run_migrations as run_game_migrations
+from identity.auth_blueprint import create_app
+from identity.auth_service import AuthService
+from identity.migrations import run_migrations
+from identity.player_repository import PlayerRepository
+from identity.token_service import TokenService
+
+_JWT_SECRET = "e2e-test-secret"  # pragma: allowlist secret
+_PASSWORD = "Secret123"  # pragma: allowlist secret
+
+
+@pytest.fixture()
+def client(tmp_path):
+    db_path = tmp_path / "tcg.db"
+    conn = sqlite3.connect(str(db_path), check_same_thread=False)
+    run_migrations(conn)
+    run_game_migrations(conn)
+    token_svc = TokenService(secret=_JWT_SECRET)
+    auth_service = AuthService(PlayerRepository(conn), token_service=token_svc)
+    app = create_app(auth_service=auth_service, token_service=token_svc)
+    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    app.config["TESTING"] = True
+    with app.test_client() as c:
+        yield c, conn
+    conn.close()
+
+
+def _login(flask_client, conn, username):
+    """Register and log in username; return (player_id, auth header)."""
+    credentials = {"username": username, "password": _PASSWORD}
+    flask_client.post("/auth/register", json=credentials)
+    token = flask_client.post("/auth/login", json=credentials).get_json()["token"]
+    player_id = conn.execute(
+        "SELECT player_id FROM players WHERE username = ?", (username,)
+    ).fetchone()[0]
+    return player_id, {"Authorization": f"Bearer {token}"}
+
+
+def _create_pvp_match(flask_client, auth_header):
+    response = flask_client.post("/matches", json={"mode": "PvP"}, headers=auth_header)
+    return response.get_json()["match_id"]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-002-S1
+# Given: alice created a PvP match m-1 with no second participant;
+#        bob is logged in and holds a valid JWT
+# When:  bob submits POST /matches/m-1/join
+# Then:  200; alice and bob are the two participants; status ACTIVE
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_002_s1_given_open_pvp_match_when_bob_joins_then_200_alice_and_bob_active(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    match_id = _create_pvp_match(flask_client, alice_header)
+    bob_id, bob_header = _login(flask_client, conn, "bob")
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+
+    # THEN
+    assert response.status_code == 200
+    body = response.get_json()
+    assert [p["player_id"] for p in body["players"]] == [alice_id, bob_id]
+    assert body["status"] == "ACTIVE"
