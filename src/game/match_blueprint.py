@@ -38,6 +38,14 @@ def create_match():
     return jsonify(_match_view(match)), 201
 
 
+@match_bp.route("/matches/<match_id>", methods=["GET"])
+@require_auth
+def get_match(match_id: str):
+    match_service: MatchService = current_app.extensions[_EXT_KEY]
+    match = match_service.get_match(match_id, g.player_id)
+    return jsonify(_match_view(match)), 200
+
+
 @match_bp.route("/matches/<match_id>/join", methods=["POST"])
 @require_auth
 def join_match(match_id: str):

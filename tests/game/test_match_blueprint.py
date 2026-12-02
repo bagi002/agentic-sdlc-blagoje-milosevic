@@ -1,4 +1,4 @@
-"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3: Match Blueprint routes."""
+"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2: Match Blueprint routes."""
 
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 
 from game.match import (
+    Card,
     CardPlayed,
     MatchFinishedError,
     MatchFullError,
@@ -253,3 +254,27 @@ def test_game_be_005_3_s2_given_service_raises_not_your_turn_when_post_end_turn_
     # THEN
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "NOT_YOUR_TURN"
+
+
+def test_game_be_011_2_s1_given_bob_holds_cards_5_7_when_alice_gets_match_then_200_and_opponent_has_hand_size_2_and_no_hand(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    alice, bob = match.players
+    match_service.get_match.return_value = replace(
+        match, players=(alice, replace(bob, hand=(Card(5), Card(7))))
+    )
+
+    # WHEN
+    response = client.get("/matches/m-1", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 200
+    match_service.get_match.assert_called_once_with("m-1", _ALICE_ID)
+    opponent = next(
+        p for p in response.get_json()["players"] if p["player_id"] == _BOB_ID
+    )
+    assert opponent["hand_size"] == 2
+    assert "hand" not in opponent
