@@ -2,3 +2,5 @@
 __pycache__/
 frontend/node_modules/
 frontend/dist/
+docs/_build/
+docs/README.md
