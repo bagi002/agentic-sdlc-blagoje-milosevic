@@ -4,6 +4,7 @@ from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from game.match import Match, MatchFullError, MatchNotFoundError, PlayerState
 from game.match_service import MatchService
+from game.turn_engine import InsufficientManaError
 from identity.auth_blueprint import require_auth
 
 match_bp = Blueprint("matches", __name__)
@@ -66,6 +67,13 @@ def _match_not_found(_error: MatchNotFoundError):
 @match_bp.errorhandler(MatchFullError)
 def _match_full(_error: MatchFullError):
     return _error_response("MATCH_FULL", "The match already has two players.", 409)
+
+
+@match_bp.errorhandler(InsufficientManaError)
+def _insufficient_mana(_error: InsufficientManaError):
+    return _error_response(
+        "INSUFFICIENT_MANA", "Not enough mana to play this card.", 422
+    )
 
 
 def _error_response(code: str, message: str, status: int):

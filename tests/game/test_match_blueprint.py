@@ -14,6 +14,7 @@ from game.match import (
     seat_second_player,
 )
 from game.match_blueprint import register_match_blueprint
+from game.turn_engine import InsufficientManaError
 from identity.auth_blueprint import create_app
 from identity.token_service import TokenService
 
@@ -144,3 +145,20 @@ def test_game_be_004_4_s1_given_service_returns_match_with_events_when_post_card
         "CardPlayed",
         "PlayerDamaged",
     ]
+
+
+def test_game_be_004_4_s2_given_service_raises_insufficient_mana_when_post_cards_then_422_insufficient_mana(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.play_card.side_effect = InsufficientManaError("m-1")
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 422
+    assert response.get_json()["error"]["code"] == "INSUFFICIENT_MANA"
