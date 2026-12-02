@@ -1,0 +1,31 @@
+services:
+  spa:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - gunicorn
+      - --workers=2
+      - --bind=0.0.0.0:5000
+      - --chdir=/app/src
+      - wsgi:app
+    environment:
+      - JWT_SECRET=${JWT_SECRET}
+      - DATABASE_PATH=/data/tcg.db
+      - FLASK_ENV=${FLASK_ENV:-production}
+    volumes:
+      - tcg_data:/data
+    expose:
+      - "5000"
+
+volumes:
+  tcg_data:

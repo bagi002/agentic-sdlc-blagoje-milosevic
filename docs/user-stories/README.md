@@ -43,22 +43,24 @@
 
 ## Story Bundles
 
-| ID | File | Status |
-|----|------|--------|
-| **IDENTITY-STORY-001** | [identity.md](identity.md) | ✅ Done |
-| **IDENTITY-STORY-002** | [identity.md](identity.md) | ✅ Done |
-| **GAME-STORY-004** | [game.md](game.md) | ✅ Done |
-| IDENTITY-STORY-003 | [identity.md](identity.md) | ⏳ Pending |
-| GAME-STORY-001 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-002 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-003 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-005 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-006 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-007 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-008 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-009 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-010 | [game.md](game.md) | ⏳ Pending |
-| GAME-STORY-011 | [game.md](game.md) | ⏳ Pending |
+| ID | File | Bundle | Implementation |
+|----|------|--------|----------------|
+| **IDENTITY-STORY-001** | [identity.md](identity.md) | ✅ Done | ✅ Implemented (TDD, issue #11, PR #12) |
+| **IDENTITY-STORY-002** | [identity.md](identity.md) | ✅ Done | ⏳ Not started |
+| **GAME-STORY-004** | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| IDENTITY-STORY-003 | [identity.md](identity.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-001 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-002 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-003 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-005 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-006 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-007 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-008 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-009 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-010 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-011 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+
+**Implementation progress (Module 5, TDD/BDD):** 1/14 stories implemented end to end (IDENTITY-STORY-001: INFRA, BE, FE and E2E scenarios, one commit per scenario).
 
 ---
 

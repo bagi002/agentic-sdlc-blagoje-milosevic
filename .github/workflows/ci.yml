@@ -8,6 +8,8 @@ on:
       - 'tests/**'
       - 'Dockerfile'
       - 'requirements.txt'
+      - 'docker-compose.yml'
+      - 'frontend/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [main]
@@ -16,7 +18,10 @@ on:
       - 'tests/**'
       - 'Dockerfile'
       - 'requirements.txt'
+      - 'docker-compose.yml'
+      - 'frontend/**'
       - '.github/workflows/ci.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,5 +35,38 @@ jobs:
       - name: Build Docker image
         run: docker build -t kata-tests .
 
-      - name: Run tests
+      - name: Run unit tests
         run: docker run --rm kata-tests
+
+  fe-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run frontend tests in Docker
+        run: |
+          docker run --rm \
+            --user $(id -u):$(id -g) \
+            -e HOME=/tmp \
+            -v $(pwd)/frontend:/app \
+            -w /app \
+            node:20-alpine \
+            sh -c "npm ci && npm test"
+
+  infra-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pytest
+        run: pip install pytest
+
+      - name: Run infra smoke tests
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-smoke-secret' }}
+        run: pytest tests/infra -v --tb=short

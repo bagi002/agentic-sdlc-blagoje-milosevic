@@ -171,6 +171,70 @@ Configure Python's `logging` module at `api` startup to write `INFO`-level entri
 
 ---
 
+### IDENTITY-INFRA-001.5: Docker build and test-suite execution pipeline
+
+**Parent**: IDENTITY-STORY-001
+**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+
+Verify the Module 4 build-and-test process for the Identity domain: `docker build -t kata-tests .` produces a valid image and `docker run --rm kata-tests` runs the pytest suite inside the container. Covers: the Dockerfile builds; `requirements.txt` lists the needed packages; the `src/` and `tests/` structure supports pytest discovery; the container exits with code 0 when all tests pass.
+
+#### SCENARIO 1: Dockerfile builds successfully
+
+**Scenario ID**: IDENTITY-INFRA-001.5-S1
+
+**GIVEN**
+* the workspace contains a `Dockerfile`, `requirements.txt`, `src/`, and `tests/` at the project root
+
+**WHEN**
+* `docker build -t kata-tests .` is executed
+
+**THEN**
+* the image `kata-tests` is created with exit code 0
+* all layers complete without error, including `pip install --no-cache-dir -r requirements.txt`
+
+#### SCENARIO 2: Dependencies install correctly from requirements.txt
+
+**Scenario ID**: IDENTITY-INFRA-001.5-S2
+
+**GIVEN**
+* `requirements.txt` exists at the project root and lists `pytest`, `flask`, and `bcrypt`
+
+**WHEN**
+* the Docker image build executes the `pip install` layer
+
+**THEN**
+* all packages listed in `requirements.txt` install without version conflicts or missing-dependency errors
+
+#### SCENARIO 3: Project structure supports pytest discovery
+
+**Scenario ID**: IDENTITY-INFRA-001.5-S3
+
+**GIVEN**
+* the image contains `src/` and `tests/`
+* `tests/` contains at least one Identity domain test file
+
+**WHEN**
+* pytest runs with `pytest tests/ -v --tb=short` inside the container
+
+**THEN**
+* pytest discovers the Identity domain tests under `tests/` without `ModuleNotFoundError` for modules under `src/`
+
+#### SCENARIO 4: Test suite runs and exits zero inside the container
+
+**Scenario ID**: IDENTITY-INFRA-001.5-S4
+
+**GIVEN**
+* the `kata-tests` image has been built successfully
+
+**WHEN**
+* `docker run --rm kata-tests` is executed (default `CMD ["pytest", "tests/", "-v", "--tb=short"]`)
+
+**THEN**
+* the container exits with code 0
+* pytest output shows the Identity domain tests passed
+
+---
+
 ## BE Stories
 
 ### IDENTITY-BE-001.1: `PlayerRepository` — save and unique-check
@@ -536,6 +600,69 @@ Login requests must emit `INFO` log entries for successful logins and `ERROR` en
 
 **THEN**
 * no log line at any level contains the plain-text password, the bcrypt hash, or the JWT token string
+
+---
+
+### IDENTITY-INFRA-002.5: Docker build and test-suite execution pipeline
+
+**Parent**: IDENTITY-STORY-002
+**Architecture References**: `architecture/07-deployment-view.md` — §7.1 Overview; §7.4 Local Development
+
+Verify that the same `docker build` / `docker run` process from IDENTITY-INFRA-001.5 also installs the login dependencies and runs the login tests (`TokenService`, `AuthService.login`) inside the same `kata-tests` container. No additional Dockerfile or image is needed.
+
+#### SCENARIO 1: Dockerfile builds successfully
+
+**Scenario ID**: IDENTITY-INFRA-002.5-S1
+
+**GIVEN**
+* the same `Dockerfile` and `requirements.txt` used in IDENTITY-INFRA-001.5
+
+**WHEN**
+* `docker build -t kata-tests .` is executed
+
+**THEN**
+* the image `kata-tests` is created with exit code 0
+* all layers complete without error, including `pip install --no-cache-dir -r requirements.txt`
+
+#### SCENARIO 2: Dependencies install correctly from requirements.txt
+
+**Scenario ID**: IDENTITY-INFRA-002.5-S2
+
+**GIVEN**
+* `requirements.txt` lists `PyJWT` and `bcrypt`
+
+**WHEN**
+* the Docker image build executes the `pip install` layer
+
+**THEN**
+* `PyJWT` and `bcrypt` install without errors
+
+#### SCENARIO 3: Project structure supports pytest discovery
+
+**Scenario ID**: IDENTITY-INFRA-002.5-S3
+
+**GIVEN**
+* `tests/` contains at least one login test file
+
+**WHEN**
+* pytest runs with `pytest tests/ -v --tb=short` inside the container
+
+**THEN**
+* pytest discovers the login tests without `ModuleNotFoundError` for `TokenService` or related modules
+
+#### SCENARIO 4: Test suite runs and exits zero inside the container
+
+**Scenario ID**: IDENTITY-INFRA-002.5-S4
+
+**GIVEN**
+* the `kata-tests` image has been built successfully
+
+**WHEN**
+* `docker run --rm kata-tests` is executed (default `CMD ["pytest", "tests/", "-v", "--tb=short"]`)
+
+**THEN**
+* the container exits with code 0
+* pytest output shows the login tests passed
 
 ---
 
