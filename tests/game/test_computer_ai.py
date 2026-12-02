@@ -24,3 +24,14 @@ def test_game_be_010_1_s1_given_mana_5_and_hand_4_3_1_2_6_when_next_card_then_ca
 
     # THEN
     assert card.mana_cost == 4
+
+
+def test_game_be_010_1_s2_given_mana_1_and_hand_2_3_when_next_card_then_none():
+    # GIVEN
+    player_state = _computer(mana=1, hand_costs=(2, 3))
+
+    # WHEN
+    card = ComputerAI.next_card(player_state)
+
+    # THEN
+    assert card is None
