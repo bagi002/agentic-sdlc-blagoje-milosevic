@@ -37,6 +37,21 @@ jobs:
       - name: Run unit tests
         run: docker run --rm kata-tests
 
+  fe-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run frontend tests in Docker
+        run: |
+          docker run --rm \
+            --user $(id -u):$(id -g) \
+            -e HOME=/tmp \
+            -v $(pwd)/frontend:/app \
+            -w /app \
+            node:20-alpine \
+            sh -c "npm ci && npm test"
+
   infra-smoke:
     runs-on: ubuntu-latest
     steps:
