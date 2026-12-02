@@ -1,3 +1,5 @@
+from functools import wraps
+
 from flask import Blueprint, Flask, current_app, jsonify, request
 
 from identity.auth_service import AuthService
@@ -6,14 +8,39 @@ from identity.errors import InvalidCredentialsError, UsernameTakenError
 auth_bp = Blueprint("auth", __name__)
 
 _EXT_KEY = "identity.auth_service"
+_JWT_EXT_KEY = "identity.jwt_service"
 
 
-def create_app(auth_service: AuthService) -> Flask:
-    """Application factory — stores the service in app.extensions."""
+def create_app(auth_service: AuthService, token_service=None) -> Flask:
+    """Application factory — stores the services in app.extensions."""
     app = Flask(__name__)
     app.extensions[_EXT_KEY] = auth_service
+    app.extensions[_JWT_EXT_KEY] = token_service
     app.register_blueprint(auth_bp)
     return app
+
+
+def require_auth(view):
+    """Reject the request with 401 unless it carries a valid Bearer JWT (08 §8.1)."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        header = request.headers.get("Authorization", "")
+        if not header.startswith("Bearer "):
+            return (
+                jsonify(
+                    {
+                        "error": {
+                            "code": "UNAUTHORIZED",
+                            "message": "A valid bearer token is required.",
+                        }
+                    }
+                ),
+                401,
+            )
+        return view(*args, **kwargs)
+
+    return wrapper
 
 
 @auth_bp.route("/auth/register", methods=["POST"])
