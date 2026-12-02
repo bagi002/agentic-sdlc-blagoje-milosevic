@@ -12,7 +12,7 @@
 ## Pareto Analysis
 
 > **20% of stories = 80% of system value.**
-> 14 stories total → 20% = ~3 stories in the core set.
+> 13 stories total → 20% = ~2.6, rounded to 3 stories in the core set.
 > Core is selected by applying all four criteria: (1) needed for MVP, (2) blocks other stories, (3) delivers the most user value, (4) exercises the most architecture components.
 
 ### Core Stories (~20% → ~80% value)
@@ -27,7 +27,6 @@
 
 | ID | Title | Domain |
 |----|-------|--------|
-| IDENTITY-STORY-003 | Authenticated Request Rejection (missing/expired/invalid JWT) | Identity |
 | GAME-STORY-001 | Create a Match | Game |
 | GAME-STORY-002 | Join a Match | Game |
 | GAME-STORY-003 | Start-of-Turn Phase (mana gain, refill, card draw) | Game |
@@ -43,24 +42,31 @@
 
 ## Story Bundles
 
+Listed in implementation (dependency) order.
+
 | ID | File | Bundle | Implementation |
 |----|------|--------|----------------|
 | **IDENTITY-STORY-001** | [identity.md](identity.md) | ✅ Done | ✅ Implemented (TDD, issue #11, PR #12) |
 | **IDENTITY-STORY-002** | [identity.md](identity.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-001 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-002 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-003 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 | **GAME-STORY-004** | [game.md](game.md) | ✅ Done | ⏳ Not started |
-| IDENTITY-STORY-003 | [identity.md](identity.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-001 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-002 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-003 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-005 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-006 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-007 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-008 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-009 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-010 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
-| GAME-STORY-011 | [game.md](game.md) | ⏳ Pending | ⏳ Not started |
+| GAME-STORY-005 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-006 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-007 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-008 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-009 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-010 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-011 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 
-**Implementation progress (Module 5, TDD/BDD):** 1/14 stories implemented end to end (IDENTITY-STORY-001: INFRA, BE, FE and E2E scenarios, one commit per scenario).
+**Implementation progress (Module 5, TDD/BDD):** 1/13 stories implemented end to end (IDENTITY-STORY-001: INFRA, BE, FE and E2E scenarios, one commit per scenario).
+
+---
+
+## Scope decisions
+
+- **IDENTITY-STORY-003 (Authenticated Request Rejection) is not a separate story.** Rejecting requests with a missing, malformed or expired JWT is a cross-cutting concern, not a user-facing feature: every match endpoint requires a valid JWT (`docs/architecture/08-crosscutting-concepts.md` — §8.1 Request authentication). It is implemented as the `require_auth` decorator inside GAME-STORY-001 (GAME-BE-001.1, `401 Unauthorized` for missing, expired or invalid tokens) and is reused by every later match endpoint. The inventory therefore has 13 stories.
 
 ---
 
