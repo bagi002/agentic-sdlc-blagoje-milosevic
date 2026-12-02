@@ -41,3 +41,18 @@ def test_game_be_001_4_s1_given_valid_jwt_when_post_matches_pvc_then_201_for_aut
     assert response.status_code == 201
     match_service.create_match.assert_called_once_with(_ALICE_ID, "PvC")
     assert response.get_json()["match_id"]
+
+
+def test_game_be_001_4_s2_given_valid_jwt_when_post_matches_unknown_mode_then_400(
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+
+    # WHEN
+    response = client.post("/matches", json={"mode": "solo"}, headers=auth_header)
+
+    # THEN
+    assert response.status_code == 400
+    assert response.get_json()["error"]["field"] == "mode"
+    match_service.create_match.assert_not_called()
