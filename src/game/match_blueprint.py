@@ -32,18 +32,7 @@ def create_match():
     body = request.get_json(silent=True) or {}
     mode = body.get("mode")
     if mode not in _MODES:
-        return (
-            jsonify(
-                {
-                    "error": {
-                        "code": "INVALID_FIELD",
-                        "field": "mode",
-                        "message": "mode must be 'PvP' or 'PvC'.",
-                    }
-                }
-            ),
-            400,
-        )
+        return _invalid_field("mode", "mode must be 'PvP' or 'PvC'.")
     match = match_service.create_match(g.player_id, mode)
     return jsonify(_match_view(match)), 201
 
@@ -61,8 +50,17 @@ def join_match(match_id: str):
 def play_card(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     body = request.get_json(silent=True) or {}
-    match = match_service.play_card(match_id, g.player_id, body.get("card_index"))
+    card_index = body.get("card_index")
+    if not _is_non_negative_int(card_index):
+        return _invalid_field(
+            "card_index", "card_index must be a non-negative integer."
+        )
+    match = match_service.play_card(match_id, g.player_id, card_index)
     return jsonify(_match_view(match)), 200
+
+
+def _is_non_negative_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 @match_bp.errorhandler(MatchNotFoundError)
@@ -85,6 +83,12 @@ def _insufficient_mana(_error: InsufficientManaError):
     return _error_response(
         "INSUFFICIENT_MANA", "Not enough mana to play this card.", 422
     )
+
+
+def _invalid_field(field: str, message: str):
+    """400 envelope naming the offending field (08 §8.4)."""
+    error = {"code": "INVALID_FIELD", "field": field, "message": message}
+    return jsonify({"error": error}), 400
 
 
 def _error_response(code: str, message: str, status: int):

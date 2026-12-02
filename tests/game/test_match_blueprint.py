@@ -180,3 +180,20 @@ def test_game_be_004_4_s3_given_service_raises_not_your_turn_when_post_cards_the
     # THEN
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "NOT_YOUR_TURN"
+
+
+def test_game_be_004_4_s4_given_valid_jwt_when_post_cards_with_non_integer_card_index_then_400_naming_card_index(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": "two"}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 400
+    assert response.get_json()["error"]["field"] == "card_index"
+    match_service.play_card.assert_not_called()
