@@ -61,3 +61,19 @@ def test_game_be_002_1_s2_given_full_match_when_join_match_then_match_full_error
     with pytest.raises(MatchFullError):
         service.join_match(full_match.match_id, _CHARLIE_ID)
     repository.save.assert_not_called()
+
+
+def test_game_be_003_2_s1_given_service_with_memory_repository_when_create_pvc_match_then_saved_in_play_phase():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+
+    # WHEN
+    match = service.create_match(_ALICE_ID, "PvC")
+
+    # THEN
+    saved = repository.load(match.match_id)
+    alice = saved.players[0]
+    assert saved.phase == "PLAY"
+    assert alice.player_id == _ALICE_ID
+    assert alice.mana_slots == 1
+    assert len(alice.hand) == 4

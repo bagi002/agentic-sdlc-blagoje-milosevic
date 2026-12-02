@@ -9,6 +9,7 @@ from game.match import (
     seat_second_player,
 )
 from game.match_repository import MatchRepository
+from game.turn_engine import TurnEngine
 
 __all__ = ["MatchFullError", "MatchNotFoundError", "MatchService"]
 
@@ -23,6 +24,8 @@ class MatchService:
 
     def create_match(self, player_id: str, mode: str) -> Match:
         match = new_match(player_id, mode)
+        if mode == "PvC":
+            match = TurnEngine.begin_turn(match)
         self._repository.save(match)
         _log_info("match_created", match_id=match.match_id, mode=mode)
         return match
