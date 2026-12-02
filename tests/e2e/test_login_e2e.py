@@ -108,3 +108,35 @@ def test_identity_story_002_s2_given_alice_registered_when_wrong_password_then_4
     body = response.get_json()
     assert body["error"]["code"] == "INVALID_CREDENTIALS"
     assert "token" not in body
+
+
+# ---------------------------------------------------------------------------
+# IDENTITY-STORY-002-S3
+# Given: no account for "unknown_user"
+# When:  POST /auth/login with that username
+# Then:  401; identical structure to S2 (no username enumeration)
+# ---------------------------------------------------------------------------
+
+
+def test_identity_story_002_s3_given_unknown_user_when_login_then_401_same_structure(
+    client,
+):
+    # GIVEN
+    flask_client, _conn = client
+    # no registration — unknown_user does not exist
+
+    # WHEN
+    response = flask_client.post(
+        "/auth/login",
+        json={
+            "username": "unknown_user",
+            "password": "anything",  # pragma: allowlist secret
+        },
+    )
+
+    # THEN
+    assert response.status_code == 401
+    body = response.get_json()
+    # identical structure to S2 — no enumeration of valid usernames
+    assert body["error"]["code"] == "INVALID_CREDENTIALS"
+    assert "token" not in body
