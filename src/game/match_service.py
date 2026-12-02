@@ -1,13 +1,16 @@
 import json
 import logging
 
+from game.computer_ai import ComputerAI
 from game.match import (
+    COMPUTER_ID,
     Match,
     MatchFinishedError,
     MatchFullError,
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
+    active_and_opponent,
     new_match,
     seat_second_player,
     take_card_from_hand,
@@ -67,7 +70,9 @@ class MatchService:
             # Out-of-sequence request: WARNING without a stack trace (08 §8.3).
             _log_warning("not_your_turn", match_id=match_id)
             raise
-        match = _begin_turn(TurnEngine.end_turn(match))
+        match = _hand_over_turn(match)
+        if match.active_player_id == COMPUTER_ID:
+            match = _hand_over_turn(_play_computer_turn(match))
         self._repository.save(match)
         if match.status == "FINISHED":
             _log_info("game_won", match_id=match.match_id)
@@ -92,6 +97,23 @@ def _ensure_players_turn(match: Match, player_id: str) -> None:
     """Turn check (08 §8.1): only the active player may act."""
     if player_id != match.active_player_id:
         raise NotYourTurnError(match.match_id)
+
+
+def _hand_over_turn(match: Match) -> Match:
+    """End the active player's turn and start the opponent's (05 §5.3)."""
+    return _begin_turn(TurnEngine.end_turn(match))
+
+
+def _play_computer_turn(match: Match) -> Match:
+    """Greedy computer loop (ADR-006): play the ComputerAI's card until None."""
+    computer, _ = active_and_opponent(match)
+    card = ComputerAI.next_card(computer)
+    while card is not None:
+        match, card = take_card_from_hand(match, computer.hand.index(card))
+        match = TurnEngine.play_card(match, card)
+        computer, _ = active_and_opponent(match)
+        card = ComputerAI.next_card(computer)
+    return match
 
 
 def _begin_turn(match: Match) -> Match:

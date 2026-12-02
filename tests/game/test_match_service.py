@@ -1,4 +1,7 @@
-"""GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2, GAME-INFRA-009.2: MatchService."""
+"""MatchService tests.
+
+GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2, GAME-INFRA-009.2.
+"""
 
 import sqlite3
 from dataclasses import replace
@@ -7,7 +10,9 @@ from unittest.mock import MagicMock
 import pytest
 
 from game.match import (
+    COMPUTER_ID,
     Card,
+    CardPlayed,
     MatchFinishedError,
     NotParticipantError,
     NotYourTurnError,
@@ -224,3 +229,37 @@ def test_game_infra_009_2_s1_given_end_turn_finished_match_by_bleeding_out_when_
 
     # THEN
     assert loaded.status == "FINISHED"
+
+
+def _pvc_alice_turn_match(computer_hand_costs, computer_deck_costs, **computer_state):
+    """A PvC match in PLAY phase with alice active; the computer's state is set."""
+    match = new_match(_ALICE_ID, "PvC")
+    alice, computer = match.players
+    computer = replace(
+        computer,
+        hand=tuple(Card(mana_cost=cost) for cost in computer_hand_costs),
+        deck=tuple(Card(mana_cost=cost) for cost in computer_deck_costs),
+        **computer_state,
+    )
+    return replace(match, phase="PLAY", players=(alice, computer))
+
+
+def test_game_be_010_2_s1_given_pvc_computer_mana_5_hand_4_3_1_2_when_alice_ends_turn_then_computer_plays_4_then_1_and_alice_active_in_play():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _pvc_alice_turn_match((4, 3, 1), (2,), mana_slots=4)
+    repository.save(match)
+
+    # WHEN
+    result = service.end_turn(match.match_id, _ALICE_ID)
+
+    # THEN
+    computer_plays = [
+        event.mana_cost
+        for event in result.events
+        if isinstance(event, CardPlayed) and event.player_id == COMPUTER_ID
+    ]
+    assert computer_plays == [4, 1]
+    saved = repository.load(match.match_id)
+    assert saved.active_player_id == _ALICE_ID
+    assert saved.phase == "PLAY"
