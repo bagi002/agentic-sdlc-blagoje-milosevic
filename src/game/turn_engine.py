@@ -8,6 +8,7 @@ from dataclasses import replace
 from game.match import (
     BleedingOut,
     Card,
+    CardDiscarded,
     CardPlayed,
     GameWon,
     Match,
@@ -18,6 +19,7 @@ from game.match import (
 )
 
 MAX_MANA_SLOTS = 10
+MAX_HAND_SIZE = 5
 
 
 class InsufficientManaError(Exception):
@@ -32,8 +34,13 @@ class TurnEngine:
         """Phase 1 — start of turn for the active player (ADR-005)."""
         active, _ = active_and_opponent(match)
         bleeding_out = not active.deck
+        overload = len(active.hand) >= MAX_HAND_SIZE
         active = _start_turn(active)
         events = ()
+        if overload:
+            # Overload (QS-C3): the card drawn into a full hand is discarded.
+            active = replace(active, hand=active.hand[:MAX_HAND_SIZE])
+            events = (CardDiscarded(player_id=active.player_id),)
         if bleeding_out:
             # Bleeding Out (QS-C2): an empty deck costs 1 health instead of a draw.
             active = replace(active, health=active.health - 1)

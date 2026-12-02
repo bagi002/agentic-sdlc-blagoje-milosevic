@@ -79,6 +79,13 @@ class BleedingOut:
 
 
 @dataclass(frozen=True)
+class CardDiscarded:
+    """Domain event (08 §8.5) — a card drawn into a full hand was discarded."""
+
+    player_id: str
+
+
+@dataclass(frozen=True)
 class PlayerState:
     """Value object — one participant's state inside a match."""
 

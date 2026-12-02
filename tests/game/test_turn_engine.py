@@ -1,4 +1,4 @@
-"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1: TurnEngine begin_turn, play_card, end_turn."""
+"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1: TurnEngine turn rules."""
 
 from dataclasses import replace
 
@@ -7,6 +7,7 @@ import pytest
 from game.match import (
     BleedingOut,
     Card,
+    CardDiscarded,
     CardPlayed,
     GameWon,
     Match,
@@ -229,3 +230,19 @@ def test_game_be_006_1_s2_given_slots_4_mana_0_empty_deck_when_begin_turn_then_s
     active = result.players[0]
     assert active.mana_slots == 5
     assert active.mana == 5
+
+
+def test_game_be_007_1_s1_given_5_cards_in_hand_8_in_deck_when_begin_turn_then_hand_unchanged_deck_7_and_card_discarded():  # noqa: E501
+    # GIVEN
+    hand = _cards(0, 1, 2, 3, 4)
+    alice = _player(_ALICE_ID, hand=hand, deck=_cards(5, 5, 6, 6, 7, 8, 1, 2))
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    active = result.players[0]
+    assert active.hand == hand
+    assert len(active.deck) == 7
+    assert any(isinstance(event, CardDiscarded) for event in result.events)
