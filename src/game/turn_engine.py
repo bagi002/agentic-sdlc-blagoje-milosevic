@@ -7,6 +7,8 @@ from dataclasses import replace
 
 from game.match import Match, PlayerState
 
+MAX_MANA_SLOTS = 10
+
 
 class TurnEngine:
     """Applies the turn rules; every method returns a new Match."""
@@ -27,7 +29,7 @@ class TurnEngine:
 
 def _start_turn(player: PlayerState) -> PlayerState:
     """Gain a mana slot, refill mana and draw the top card of the deck."""
-    mana_slots = player.mana_slots + 1
+    mana_slots = min(player.mana_slots + 1, MAX_MANA_SLOTS)
     return replace(
         player,
         mana_slots=mana_slots,
