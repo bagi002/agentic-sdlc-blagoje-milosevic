@@ -64,6 +64,14 @@ def _is_non_negative_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+@match_bp.route("/matches/<match_id>/end-turn", methods=["POST"])
+@require_auth
+def end_turn(match_id: str):
+    match_service: MatchService = current_app.extensions[_EXT_KEY]
+    match = match_service.end_turn(match_id, g.player_id)
+    return jsonify(_match_view(match)), 200
+
+
 @match_bp.errorhandler(MatchNotFoundError)
 def _match_not_found(_error: MatchNotFoundError):
     return _error_response("MATCH_NOT_FOUND", "No match exists with this id.", 404)

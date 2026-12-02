@@ -1,4 +1,4 @@
-"""GAME-BE-001.4 / 002.2 / 004.4: Match Blueprint — create, join, play card."""
+"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3: Match Blueprint routes."""
 
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -12,6 +12,7 @@ from game.match import (
     MatchFullError,
     NotYourTurnError,
     PlayerDamaged,
+    TurnEnded,
     new_match,
     seat_second_player,
 )
@@ -215,3 +216,25 @@ def test_game_be_004_4_s5_given_service_raises_match_finished_when_post_cards_th
     # THEN
     assert response.status_code == 409
     assert response.get_json()["error"]["code"] == "MATCH_FINISHED"
+
+
+def test_game_be_005_3_s1_given_service_returns_match_with_turn_ended_when_post_end_turn_then_200_with_turn_ended(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match_service.end_turn.return_value = replace(
+        match,
+        phase="PLAY",
+        active_player_id=_BOB_ID,
+        events=(TurnEnded(player_id=_ALICE_ID),),
+    )
+
+    # WHEN
+    response = client.post("/matches/m-1/end-turn", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 200
+    match_service.end_turn.assert_called_once_with("m-1", _ALICE_ID)
+    assert [event["type"] for event in response.get_json()["events"]] == ["TurnEnded"]
