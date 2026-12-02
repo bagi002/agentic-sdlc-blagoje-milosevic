@@ -54,3 +54,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-004.5-S1..S4 covered by the Dockerfile build, the pip install layer, tests/conftest.py and docker run --rm kata-tests (docker-test hook and CI build-and-test job)
 - Verification: pytest 88 passed / 6 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-005 — End a Turn & Advance Active Player
+
+- Started: 2026-12-02 22:13, start commit 9eb5d24; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 10 committed: GAME-BE-005.1-S1 312bac0, GAME-BE-005.2-S1 766cc1f, GAME-BE-005.2-S2 d09a4e1, GAME-BE-005.3-S1 693b361, GAME-BE-005.3-S2 c91a53d, GAME-INFRA-005.3-S1 32c2f12, GAME-INFRA-005.4-S1 2cf295a, GAME-INFRA-005.1-S1 0db290f, GAME-STORY-005-S1 112cae4, GAME-STORY-005-S2 8aaa1a6
+- Covered / N/A: GAME-INFRA-005.5-S1 covered by the Dockerfile, the docker-test hook and the CI build-and-test job; GAME-INFRA-005.2 N/A (no scenario, no schema change); no FE sub-stories
+- Verification: pytest 97 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented

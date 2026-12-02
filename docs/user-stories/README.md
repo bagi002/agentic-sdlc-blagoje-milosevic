@@ -52,7 +52,7 @@ Listed in implementation (dependency) order.
 | GAME-STORY-002 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-003 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | **GAME-STORY-004** | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
-| GAME-STORY-005 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-005 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-006 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 | GAME-STORY-007 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 | GAME-STORY-008 | [game.md](game.md) | ✅ Done | ⏳ Not started |
@@ -60,7 +60,7 @@ Listed in implementation (dependency) order.
 | GAME-STORY-010 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 | GAME-STORY-011 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 
-**Implementation progress (Module 5, TDD/BDD):** 6/13 stories implemented end to end (IDENTITY-STORY-001, IDENTITY-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-003, GAME-STORY-004: INFRA, BE, FE and E2E scenarios, one commit per scenario).
+**Implementation progress (Module 5, TDD/BDD):** 7/13 stories implemented end to end (IDENTITY-STORY-001, IDENTITY-STORY-002, GAME-STORY-001, GAME-STORY-002, GAME-STORY-003, GAME-STORY-004, GAME-STORY-005: INFRA, BE, FE and E2E scenarios, one commit per scenario).
 
 ---
 
