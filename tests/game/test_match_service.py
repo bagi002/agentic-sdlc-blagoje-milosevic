@@ -8,6 +8,7 @@ import pytest
 
 from game.match import (
     Card,
+    MatchFinishedError,
     NotParticipantError,
     NotYourTurnError,
     new_match,
@@ -156,4 +157,16 @@ def test_game_be_004_3_s3_given_alice_turn_in_play_phase_when_bob_plays_card_the
     # WHEN / THEN
     with pytest.raises(NotYourTurnError):
         service.play_card(match.match_id, _BOB_ID, card_index=0)
+    repository.save.assert_not_called()
+
+
+def test_game_be_004_3_s4_given_finished_match_in_play_phase_when_alice_plays_card_then_match_finished_error_and_no_save():  # noqa: E501
+    # GIVEN
+    match = replace(_alice_turn_match(mana=3, hand_costs=(2,)), status="FINISHED")
+    assert match.phase == "PLAY"
+    repository, service = _service_with_mock_repository(match)
+
+    # WHEN / THEN
+    with pytest.raises(MatchFinishedError):
+        service.play_card(match.match_id, _ALICE_ID, card_index=0)
     repository.save.assert_not_called()

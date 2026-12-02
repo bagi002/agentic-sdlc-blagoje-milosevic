@@ -3,6 +3,7 @@ import logging
 
 from game.match import (
     Match,
+    MatchFinishedError,
     MatchFullError,
     MatchNotFoundError,
     NotParticipantError,
@@ -44,14 +45,21 @@ class MatchService:
     def play_card(self, match_id: str, player_id: str, card_index: int) -> Match:
         """Phase 2 — play the card at card_index from the active player's hand."""
         match = self._repository.load(match_id)
-        if player_id not in (player.player_id for player in match.players):
-            raise NotParticipantError(match_id)
-        if player_id != match.active_player_id:
-            raise NotYourTurnError(match_id)
+        _ensure_player_may_act(match, player_id)
         active, _ = active_and_opponent(match)
         match = TurnEngine.play_card(match, active.hand[card_index])
         self._repository.save(match)
         return match
+
+
+def _ensure_player_may_act(match: Match, player_id: str) -> None:
+    """Participant, finished and turn checks before a turn action (08 §8.1)."""
+    if player_id not in (player.player_id for player in match.players):
+        raise NotParticipantError(match.match_id)
+    if match.status == "FINISHED":
+        raise MatchFinishedError(match.match_id)
+    if player_id != match.active_player_id:
+        raise NotYourTurnError(match.match_id)
 
 
 def _begin_turn(match: Match) -> Match:

@@ -20,6 +20,10 @@ class MatchFullError(Exception):
     """The match already has two participants (GAME-STORY-002)."""
 
 
+class MatchFinishedError(Exception):
+    """The match is FINISHED; no further cards can be played (QS-C5)."""
+
+
 class NotParticipantError(Exception):
     """The player is not one of the two match participants (08 §8.1)."""
 
