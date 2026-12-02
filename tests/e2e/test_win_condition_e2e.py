@@ -104,3 +104,31 @@ def test_game_story_009_s1_given_bob_health_1_empty_deck_when_alice_ends_turn_th
     assert body["status"] == "FINISHED"
     event_types = [event["type"] for event in body["events"]]
     assert event_types[event_types.index("BleedingOut") + 1] == "GameWon"
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-009-S2
+# Given: a match with status=FINISHED
+# When:  a participant submits POST /matches/{id}/end-turn
+# Then:  409 Conflict with error code MATCH_FINISHED;
+#        the stored match state is unchanged
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_009_s2_given_finished_match_when_participant_ends_turn_then_409_match_finished_and_state_unchanged(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, alice_header, _ = _pvp_match_on_alices_turn_with_bob(flask_client, conn)
+    repository = MatchRepository(conn)
+    repository.save(replace(repository.load(match_id), status="FINISHED"))
+    stored_before = repository.load(match_id)
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_FINISHED"
+    assert repository.load(match_id) == stored_before
