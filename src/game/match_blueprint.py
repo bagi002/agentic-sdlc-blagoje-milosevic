@@ -1,5 +1,6 @@
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
+from game.match import Match, PlayerState
 from game.match_service import MatchService
 from identity.auth_blueprint import require_auth
 
@@ -35,4 +36,27 @@ def create_match():
             400,
         )
     match = match_service.create_match(g.player_id, mode)
-    return jsonify({"match_id": match.match_id}), 201
+    return jsonify(_match_view(match)), 201
+
+
+def _match_view(match: Match) -> dict:
+    """Serialise the match for the API; card values are not exposed yet."""
+    return {
+        "match_id": match.match_id,
+        "mode": match.mode,
+        "status": match.status,
+        "phase": match.phase,
+        "active_player_id": match.active_player_id,
+        "players": [_player_view(player) for player in match.players],
+    }
+
+
+def _player_view(player: PlayerState) -> dict:
+    return {
+        "player_id": player.player_id,
+        "health": player.health,
+        "mana_slots": player.mana_slots,
+        "mana": player.mana,
+        "hand_size": len(player.hand),
+        "deck_size": len(player.deck),
+    }
