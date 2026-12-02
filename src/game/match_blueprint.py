@@ -39,6 +39,14 @@ def create_match():
     return jsonify(_match_view(match)), 201
 
 
+@match_bp.route("/matches/<match_id>/join", methods=["POST"])
+@require_auth
+def join_match(match_id: str):
+    match_service: MatchService = current_app.extensions[_EXT_KEY]
+    match = match_service.join_match(match_id, g.player_id)
+    return jsonify(_match_view(match)), 200
+
+
 def _match_view(match: Match) -> dict:
     """Serialise the match for the API; card values are not exposed yet."""
     return {
