@@ -199,3 +199,25 @@ def test_game_infra_004_4_s1_given_production_env_when_card_played_successfully_
     ]
     assert played, f"No INFO card_played log in: {log_stream.getvalue()}"
     assert played[0]["match_id"] == match_id
+
+
+def test_game_infra_004_4_s2_given_production_env_when_card_play_rejected_for_insufficient_mana_then_warning_without_stack_trace(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    client, header, match_id = _alice_client_with_pvc_match()
+    client.post(f"/matches/{match_id}/cards", json={"card_index": 2}, headers=header)
+
+    # WHEN
+    response = client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 2}, headers=header
+    )
+
+    # THEN
+    assert response.status_code == 422
+    warnings = [
+        line for line in _json_log_lines(log_stream) if line.get("level") == "WARNING"
+    ]
+    assert warnings, f"No WARNING log in: {log_stream.getvalue()}"
+    assert warnings[0]["match_id"] == match_id
+    assert "Traceback" not in log_stream.getvalue()

@@ -13,7 +13,7 @@ from game.match import (
     seat_second_player,
 )
 from game.match_repository import MatchRepository
-from game.turn_engine import TurnEngine
+from game.turn_engine import InsufficientManaError, TurnEngine
 
 __all__ = ["MatchFullError", "MatchNotFoundError", "MatchService"]
 
@@ -47,7 +47,12 @@ class MatchService:
         match = self._repository.load(match_id)
         _ensure_player_may_act(match, player_id)
         active, _ = active_and_opponent(match)
-        match = TurnEngine.play_card(match, active.hand[card_index])
+        try:
+            match = TurnEngine.play_card(match, active.hand[card_index])
+        except InsufficientManaError:
+            # Business-rule violation: WARNING without a stack trace (08 §8.3).
+            _log_warning("insufficient_mana", match_id=match_id)
+            raise
         self._repository.save(match)
         _log_info("card_played", match_id=match.match_id)
         return match
@@ -73,3 +78,8 @@ def _begin_turn(match: Match) -> Match:
 def _log_info(event: str, **fields: str) -> None:
     """Emit a structured JSON log line at INFO (08 §8.3)."""
     _logger.info(json.dumps({"level": "INFO", "event": event, **fields}))
+
+
+def _log_warning(event: str, **fields: str) -> None:
+    """Emit a structured JSON log line at WARNING (08 §8.3)."""
+    _logger.warning(json.dumps({"level": "WARNING", "event": event, **fields}))
