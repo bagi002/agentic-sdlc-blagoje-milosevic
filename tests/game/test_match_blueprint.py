@@ -1,11 +1,18 @@
-"""GAME-BE-001.4 / GAME-BE-002.2: Match Blueprint — POST /matches and join."""
+"""GAME-BE-001.4 / 002.2 / 004.4: Match Blueprint — create, join, play card."""
 
+from dataclasses import replace
 from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
 
-from game.match import MatchFullError, new_match, seat_second_player
+from game.match import (
+    CardPlayed,
+    MatchFullError,
+    PlayerDamaged,
+    new_match,
+    seat_second_player,
+)
 from game.match_blueprint import register_match_blueprint
 from identity.auth_blueprint import create_app
 from identity.token_service import TokenService
@@ -103,3 +110,37 @@ def test_game_be_002_2_s2_given_service_raises_match_full_when_post_join_then_40
     # THEN
     assert response.status_code == 409
     assert response.get_json()["error"]["code"] == "MATCH_FULL"
+
+
+def test_game_be_004_4_s1_given_service_returns_match_with_events_when_post_cards_then_200_with_state_and_events(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    alice, bob = match.players
+    match_service.play_card.return_value = replace(
+        match,
+        phase="PLAY",
+        players=(replace(alice, mana=1), replace(bob, health=28)),
+        events=(
+            CardPlayed(player_id=_ALICE_ID, mana_cost=2),
+            PlayerDamaged(player_id=_BOB_ID, damage=2, health=28),
+        ),
+    )
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 200
+    match_service.play_card.assert_called_once_with("m-1", _ALICE_ID, 0)
+    body = response.get_json()
+    assert body["players"][0]["mana"] == 1
+    assert body["players"][1]["health"] == 28
+    assert [event["type"] for event in body["events"]] == [
+        "CardPlayed",
+        "PlayerDamaged",
+    ]

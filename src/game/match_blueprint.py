@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from game.match import Match, MatchFullError, MatchNotFoundError, PlayerState
@@ -47,6 +49,15 @@ def join_match(match_id: str):
     return jsonify(_match_view(match)), 200
 
 
+@match_bp.route("/matches/<match_id>/cards", methods=["POST"])
+@require_auth
+def play_card(match_id: str):
+    match_service: MatchService = current_app.extensions[_EXT_KEY]
+    body = request.get_json(silent=True) or {}
+    match = match_service.play_card(match_id, g.player_id, body.get("card_index"))
+    return jsonify(_match_view(match)), 200
+
+
 @match_bp.errorhandler(MatchNotFoundError)
 def _match_not_found(_error: MatchNotFoundError):
     return _error_response("MATCH_NOT_FOUND", "No match exists with this id.", 404)
@@ -70,7 +81,13 @@ def _match_view(match: Match) -> dict:
         "phase": match.phase,
         "active_player_id": match.active_player_id,
         "players": [_player_view(player) for player in match.players],
+        "events": [_event_view(event) for event in match.events],
     }
+
+
+def _event_view(event) -> dict:
+    """Domain events are returned in the response, never persisted (08 §8.5)."""
+    return {"type": type(event).__name__, **asdict(event)}
 
 
 def _player_view(player: PlayerState) -> dict:
