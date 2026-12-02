@@ -110,3 +110,34 @@ def test_game_story_008_s1_given_alice_mana_3_when_plays_card_costing_0_then_man
     event_types = [event["type"] for event in body["events"]]
     assert "CardPlayed" in event_types
     assert "PlayerDamaged" not in event_types
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-008-S2
+# Given: alice's turn in PLAY phase, alice mana=0 and a mana_cost=0 card at
+#        index 0
+# When:  alice submits POST /matches/{id}/cards { "card_index": 0 }
+# Then:  200 and alice mana 0
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_008_s2_given_alice_mana_0_when_plays_card_costing_0_then_200_and_mana_0(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, alice_id, alice_header = _pvc_match_on_alices_turn(
+        flask_client, conn, mana=0, hand_costs=(0,)
+    )
+
+    # WHEN
+    response = flask_client.post(
+        f"/matches/{match_id}/cards", json={"card_index": 0}, headers=alice_header
+    )
+
+    # THEN
+    assert response.status_code == 200
+    alice = next(
+        p for p in response.get_json()["players"] if p["player_id"] == alice_id
+    )
+    assert alice["mana"] == 0
