@@ -55,3 +55,21 @@ def test_game_be_004_2_s1_given_active_match_in_play_phase_when_save_then_load_t
     assert loaded.status == "ACTIVE"
     assert loaded.phase == "PLAY"
     assert loaded.players == match.players
+
+
+def test_game_be_004_2_s2_given_match_saved_with_health_30_when_mutated_and_saved_again_then_health_28_in_one_row():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    repository.save(match)
+
+    # WHEN
+    alice, bob = match.players
+    repository.save(replace(match, players=(alice, replace(bob, health=28))))
+
+    # THEN
+    assert repository.load(match.match_id).players[1].health == 28
+    count = conn.execute(
+        "SELECT COUNT(*) FROM matches WHERE match_id = ?", (match.match_id,)
+    ).fetchone()[0]
+    assert count == 1
