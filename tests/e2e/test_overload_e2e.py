@@ -107,3 +107,33 @@ def test_game_story_007_s1_given_bob_hand_5_deck_8_when_alice_ends_turn_then_bob
     assert bob_view["hand_size"] == 5
     assert bob_view["deck_size"] == 7
     assert "CardDiscarded" in [event["type"] for event in body["events"]]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-007-S2
+# Given: a PvP match where it is alice's turn;
+#        bob has 4 cards in hand and 8 cards in deck
+# When:  alice submits POST /matches/{id}/end-turn
+# Then:  bob has hand_size=5 and deck_size=7;
+#        the events list contains no CardDiscarded
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_007_s2_given_bob_hand_4_deck_8_when_alice_ends_turn_then_bob_hand_5_deck_7_and_no_card_discarded(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, alice_header, bob_id = _pvp_match_on_alices_turn_with_bob(
+        flask_client, conn, hand=_cards(4), deck=_cards(8)
+    )
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    body = response.get_json()
+    bob_view = next(p for p in body["players"] if p["player_id"] == bob_id)
+    assert bob_view["hand_size"] == 5
+    assert bob_view["deck_size"] == 7
+    assert "CardDiscarded" not in [event["type"] for event in body["events"]]
