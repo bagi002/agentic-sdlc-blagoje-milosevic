@@ -2,7 +2,7 @@ import json
 import sqlite3
 from dataclasses import asdict
 
-from game.match import Card, Match, PlayerState
+from game.match import Card, Match, MatchNotFoundError, PlayerState
 
 
 class MatchRepository:
@@ -19,12 +19,12 @@ class MatchRepository:
         )
         self._connection.commit()
 
-    def load(self, match_id: str) -> "Match | None":
+    def load(self, match_id: str) -> Match:
         row = self._connection.execute(
             "SELECT state FROM matches WHERE match_id = ?", (match_id,)
         ).fetchone()
         if row is None:
-            return None
+            raise MatchNotFoundError(match_id)
         state = json.loads(row[0])
         players = tuple(_player_from_dict(p) for p in state.pop("players"))
         return Match(**state, players=players)

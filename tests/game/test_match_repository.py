@@ -3,7 +3,9 @@
 import sqlite3
 from dataclasses import replace
 
-from game.match import new_match, seat_second_player
+import pytest
+
+from game.match import MatchNotFoundError, new_match, seat_second_player
 from game.match_repository import MatchRepository
 from game.migrations import run_migrations
 
@@ -73,3 +75,12 @@ def test_game_be_004_2_s2_given_match_saved_with_health_30_when_mutated_and_save
         "SELECT COUNT(*) FROM matches WHERE match_id = ?", (match.match_id,)
     ).fetchone()[0]
     assert count == 1
+
+
+def test_game_be_004_2_s3_given_no_row_for_match_id_when_load_then_match_not_found_error():  # noqa: E501
+    # GIVEN
+    _, repository = _repository_on_memory_db()
+
+    # WHEN / THEN
+    with pytest.raises(MatchNotFoundError):
+        repository.load("unknown-match-id")

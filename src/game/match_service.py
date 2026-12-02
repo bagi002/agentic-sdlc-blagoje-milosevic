@@ -31,10 +31,9 @@ class MatchService:
         return match
 
     def join_match(self, match_id: str, player_id: str) -> Match:
-        match = self._repository.load(match_id)
-        if match is None:
-            raise MatchNotFoundError(match_id)
-        match = _begin_turn(seat_second_player(match, player_id))
+        match = _begin_turn(
+            seat_second_player(self._repository.load(match_id), player_id)
+        )
         self._repository.save(match)
         _log_info("match_joined", match_id=match.match_id)
         return match
