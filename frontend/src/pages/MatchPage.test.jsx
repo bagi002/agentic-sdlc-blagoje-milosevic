@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -274,5 +274,38 @@ test(
         })
       )
     )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-011.2-S2
+// Given: in a PvC match the end-turn response shows the player with
+//        health=25, mana=3 and 5 cards in hand
+// When:  the response is received
+// Then:  the view shows health 25, mana 3 and 5 cards without a page reload
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_011_2_s2_given_end_turn_response_health_25_mana_3_and_5_cards_when_received_then_view_shows_them',
+  async () => {
+    // GIVEN
+    const afterComputerTurn = matchForAlice({ mana: 3, handCosts: [1, 2, 3, 4, 5] })
+    afterComputerTurn.mode = 'PvC'
+    afterComputerTurn.players[0].health = 25
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterComputerTurn))
+    renderMatchPage()
+    const heading = await screen.findByRole('heading', { name: 'Match' })
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByText('Health: 25')).toBeInTheDocument()
+    expect(screen.getByText('Mana: 3')).toBeInTheDocument()
+    const hand = screen.getByRole('list', { name: 'Your hand' })
+    expect(within(hand).getAllByRole('button')).toHaveLength(5)
+    expect(heading).toBeInTheDocument()
   }
 )

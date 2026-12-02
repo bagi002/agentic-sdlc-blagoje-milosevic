@@ -70,14 +70,20 @@ export default function MatchPage() {
     }
   }
 
-  function endTurn() {
-    fetch(`/api/matches/${id}/end-turn`, { method: 'POST', headers: authHeaders() })
+  // In PvC the returned state already contains the computer's turn (06 §6.4).
+  async function endTurn() {
+    const response = await fetch(`/api/matches/${id}/end-turn`, {
+      method: 'POST',
+      headers: authHeaders(),
+    })
+    if (response.ok) setMatch(await response.json())
   }
 
   return (
     <main>
       <h1>Match</h1>
       <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
+      <p>Health: {me.health}</p>
       <p>Mana: {me.mana}</p>
       <p>Mana slots: {me.mana_slots}</p>
       <p>Opponent health: {opponent.health}</p>
