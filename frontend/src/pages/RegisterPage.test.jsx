@@ -52,3 +52,37 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-001.1-S2
+// Given: on /register, API returns 409
+// When:  user submits the form
+// Then:  "Username already taken." shown, user stays on /register, "409" not shown
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_001_1_s2_given_register_page_api_409_when_submit_then_show_error_no_navigate',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        error: { code: 'USERNAME_TAKEN', message: 'Username already taken.' },
+      }),
+    })
+
+    renderRegisterPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }))
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByText('Username already taken.')).toBeInTheDocument()
+    )
+    expect(screen.queryByTestId('login-page')).not.toBeInTheDocument()
+    expect(screen.queryByText('409')).not.toBeInTheDocument()
+  }
+)

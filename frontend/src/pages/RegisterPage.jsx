@@ -5,9 +5,11 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
   async function handleSubmit(e) {
     e.preventDefault()
+    setError('')
     const response = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -15,6 +17,11 @@ export default function RegisterPage() {
     })
     if (response.status === 201) {
       navigate('/login')
+      return
+    }
+    const data = await response.json()
+    if (response.status === 409) {
+      setError(data.error?.message ?? 'Username already taken.')
     }
   }
 
@@ -39,6 +46,7 @@ export default function RegisterPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
+      {error && <p>{error}</p>}
       <button type="submit">Submit</button>
     </form>
   )
