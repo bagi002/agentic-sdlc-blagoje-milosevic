@@ -72,7 +72,9 @@ class MatchService:
             raise
         match = _hand_over_turn(match)
         if match.active_player_id == COMPUTER_ID:
-            match = _hand_over_turn(_play_computer_turn(match))
+            match = _play_computer_turn(match)
+            if match.status == "ACTIVE":
+                match = _hand_over_turn(match)
         self._repository.save(match)
         if match.status == "FINISHED":
             _log_info("game_won", match_id=match.match_id)
@@ -105,14 +107,15 @@ def _hand_over_turn(match: Match) -> Match:
 
 
 def _play_computer_turn(match: Match) -> Match:
-    """Greedy computer loop (ADR-006): play the ComputerAI's card until None."""
-    computer, _ = active_and_opponent(match)
-    card = ComputerAI.next_card(computer)
-    while card is not None:
-        match, card = take_card_from_hand(match, computer.hand.index(card))
-        match = TurnEngine.play_card(match, card)
+    """Greedy computer loop (ADR-006): play the ComputerAI's card until it
+    returns None or the match is FINISHED."""
+    while match.status == "ACTIVE":
         computer, _ = active_and_opponent(match)
         card = ComputerAI.next_card(computer)
+        if card is None:
+            break
+        match, card = take_card_from_hand(match, computer.hand.index(card))
+        match = TurnEngine.play_card(match, card)
     return match
 
 

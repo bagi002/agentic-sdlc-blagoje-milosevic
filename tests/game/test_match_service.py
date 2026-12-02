@@ -5,7 +5,7 @@ GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2, GAME-INFRA-009.2.
 
 import sqlite3
 from dataclasses import replace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -22,6 +22,7 @@ from game.match import (
 from game.match_repository import MatchRepository
 from game.match_service import MatchFullError, MatchService
 from game.migrations import run_migrations
+from game.turn_engine import TurnEngine
 
 _ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
@@ -263,3 +264,29 @@ def test_game_be_010_2_s1_given_pvc_computer_mana_5_hand_4_3_1_2_when_alice_ends
     saved = repository.load(match.match_id)
     assert saved.active_player_id == _ALICE_ID
     assert saved.phase == "PLAY"
+
+
+def test_game_be_010_2_s2_given_pvc_alice_health_3_computer_mana_5_hand_3_2_when_alice_ends_turn_then_finished_after_3_cost_card_and_no_alice_turn_start():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _pvc_alice_turn_match((3,), (2,), mana_slots=4)
+    alice, computer = match.players
+    match = replace(match, players=(replace(alice, health=3), computer))
+    repository.save(match)
+
+    # WHEN
+    with patch.object(
+        TurnEngine, "begin_turn", wraps=TurnEngine.begin_turn
+    ) as begin_turn:
+        result = service.end_turn(match.match_id, _ALICE_ID)
+
+    # THEN
+    assert repository.load(match.match_id).status == "FINISHED"
+    computer_plays = [
+        event.mana_cost
+        for event in result.events
+        if isinstance(event, CardPlayed) and event.player_id == COMPUTER_ID
+    ]
+    assert computer_plays == [3]
+    turn_starts = [call.args[0].active_player_id for call in begin_turn.call_args_list]
+    assert _ALICE_ID not in turn_starts
