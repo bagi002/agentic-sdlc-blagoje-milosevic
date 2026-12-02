@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4: structured match logging."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4: structured match logging."""
 
 import json
 import logging
@@ -215,6 +215,31 @@ def test_game_infra_004_4_s2_given_production_env_when_card_play_rejected_for_in
 
     # THEN
     assert response.status_code == 422
+    warnings = [
+        line for line in _json_log_lines(log_stream) if line.get("level") == "WARNING"
+    ]
+    assert warnings, f"No WARNING log in: {log_stream.getvalue()}"
+    assert warnings[0]["match_id"] == match_id
+    assert "Traceback" not in log_stream.getvalue()
+
+
+def test_game_infra_005_4_s1_given_production_env_when_end_turn_rejected_for_not_your_turn_then_warning_without_stack_trace(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    client, alice_header, _ = _alice_client_with_pvc_match()
+    bob_token = TokenService(secret=_JWT_SECRET).issue_token(UUID(_BOB_ID))
+    bob_header = {"Authorization": f"Bearer {bob_token}"}
+    match_id = client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+    client.post(f"/matches/{match_id}/join", headers=bob_header)
+
+    # WHEN
+    response = client.post(f"/matches/{match_id}/end-turn", headers=bob_header)
+
+    # THEN
+    assert response.status_code == 403
     warnings = [
         line for line in _json_log_lines(log_stream) if line.get("level") == "WARNING"
     ]
