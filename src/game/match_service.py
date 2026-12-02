@@ -60,6 +60,7 @@ class MatchService:
     def end_turn(self, match_id: str, player_id: str) -> Match:
         """End the active player's turn and start the opponent's (05 §5.3)."""
         match = self._repository.load(match_id)
+        _ensure_not_finished(match)
         try:
             _ensure_players_turn(match, player_id)
         except NotYourTurnError:
@@ -75,9 +76,14 @@ def _ensure_player_may_act(match: Match, player_id: str) -> None:
     """Participant, finished and turn checks before a turn action (08 §8.1)."""
     if player_id not in (player.player_id for player in match.players):
         raise NotParticipantError(match.match_id)
+    _ensure_not_finished(match)
+    _ensure_players_turn(match, player_id)
+
+
+def _ensure_not_finished(match: Match) -> None:
+    """Finished check (QS-C5): a FINISHED match accepts no further moves."""
     if match.status == "FINISHED":
         raise MatchFinishedError(match.match_id)
-    _ensure_players_turn(match, player_id)
 
 
 def _ensure_players_turn(match: Match, player_id: str) -> None:
