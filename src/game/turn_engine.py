@@ -10,6 +10,10 @@ from game.match import Card, CardPlayed, Match, PlayerDamaged, PlayerState
 MAX_MANA_SLOTS = 10
 
 
+class InsufficientManaError(Exception):
+    """The active player's mana is lower than the card's cost (QS-C4)."""
+
+
 class TurnEngine:
     """Applies the turn rules; every method returns a new Match."""
 
@@ -30,6 +34,8 @@ class TurnEngine:
     def play_card(match: Match, card: Card) -> Match:
         """Phase 2 — the active player spends mana to damage the opponent."""
         active, opponent = _active_and_opponent(match)
+        if active.mana < card.mana_cost:
+            raise InsufficientManaError(match.match_id)
         active = replace(active, mana=active.mana - card.mana_cost)
         opponent = replace(opponent, health=opponent.health - card.mana_cost)
         events = (
