@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from game.match import new_match, seat_second_player
+from game.match import MatchFullError, new_match, seat_second_player
 from game.match_blueprint import register_match_blueprint
 from identity.auth_blueprint import create_app
 from identity.token_service import TokenService
@@ -88,3 +88,18 @@ def test_game_be_002_2_s1_given_valid_jwt_for_bob_when_post_join_then_200_and_se
     # THEN
     assert response.status_code == 200
     match_service.join_match.assert_called_once_with("m-1", _BOB_ID)
+
+
+def test_game_be_002_2_s2_given_service_raises_match_full_when_post_join_then_409_match_full(  # noqa: E501
+    bob_client,
+):
+    # GIVEN
+    client, auth_header, match_service = bob_client
+    match_service.join_match.side_effect = MatchFullError("m-1")
+
+    # WHEN
+    response = client.post("/matches/m-1/join", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_FULL"

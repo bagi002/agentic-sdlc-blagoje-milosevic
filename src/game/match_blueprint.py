@@ -1,6 +1,6 @@
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
-from game.match import Match, PlayerState
+from game.match import Match, MatchFullError, PlayerState
 from game.match_service import MatchService
 from identity.auth_blueprint import require_auth
 
@@ -45,6 +45,15 @@ def join_match(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     match = match_service.join_match(match_id, g.player_id)
     return jsonify(_match_view(match)), 200
+
+
+@match_bp.errorhandler(MatchFullError)
+def _match_full(_error: MatchFullError):
+    return _error_response("MATCH_FULL", "The match already has two players.", 409)
+
+
+def _error_response(code: str, message: str, status: int):
+    return jsonify({"error": {"code": code, "message": message}}), status
 
 
 def _match_view(match: Match) -> dict:
