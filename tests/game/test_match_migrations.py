@@ -27,3 +27,18 @@ def test_game_infra_004_2_s1_given_db_with_only_players_table_when_migration_run
     assert {"match_id", "state"} <= columns
     players = conn.execute("SELECT player_id, username FROM players").fetchall()
     assert players == [(_ALICE_ID, "alice")]
+
+
+def test_game_infra_004_2_s2_given_matches_table_with_one_row_when_migration_runs_again_then_row_kept_and_no_error():  # noqa: E501
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    conn.execute("INSERT INTO matches (match_id, state) VALUES ('m-1', '{}')")
+    conn.commit()
+
+    # WHEN
+    run_migrations(conn)
+
+    # THEN
+    rows = conn.execute("SELECT match_id, state FROM matches").fetchall()
+    assert rows == [("m-1", "{}")]
