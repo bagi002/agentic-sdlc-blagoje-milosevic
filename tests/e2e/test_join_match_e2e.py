@@ -111,3 +111,23 @@ def test_game_story_002_s2_given_full_match_when_charlie_joins_then_409_and_part
     assert response.get_json()["error"]["code"] == "MATCH_FULL"
     stored = MatchRepository(conn).load(match_id)
     assert [p.player_id for p in stored.players] == [alice_id, bob_id]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-002-S3
+# Given: no match exists with id unknown-id
+# When:  bob submits POST /matches/unknown-id/join
+# Then:  404
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_002_s3_given_no_such_match_when_bob_joins_then_404(client):
+    # GIVEN
+    flask_client, conn = client
+    _bob_id, bob_header = _login(flask_client, conn, "bob")
+
+    # WHEN
+    response = flask_client.post("/matches/unknown-id/join", headers=bob_header)
+
+    # THEN
+    assert response.status_code == 404

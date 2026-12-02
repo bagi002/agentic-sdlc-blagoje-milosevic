@@ -1,6 +1,6 @@
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
-from game.match import Match, MatchFullError, PlayerState
+from game.match import Match, MatchFullError, MatchNotFoundError, PlayerState
 from game.match_service import MatchService
 from identity.auth_blueprint import require_auth
 
@@ -45,6 +45,11 @@ def join_match(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
     match = match_service.join_match(match_id, g.player_id)
     return jsonify(_match_view(match)), 200
+
+
+@match_bp.errorhandler(MatchNotFoundError)
+def _match_not_found(_error: MatchNotFoundError):
+    return _error_response("MATCH_NOT_FOUND", "No match exists with this id.", 404)
 
 
 @match_bp.errorhandler(MatchFullError)

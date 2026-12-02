@@ -1,10 +1,16 @@
 import json
 import logging
 
-from game.match import Match, MatchFullError, new_match, seat_second_player
+from game.match import (
+    Match,
+    MatchFullError,
+    MatchNotFoundError,
+    new_match,
+    seat_second_player,
+)
 from game.match_repository import MatchRepository
 
-__all__ = ["MatchFullError", "MatchService"]
+__all__ = ["MatchFullError", "MatchNotFoundError", "MatchService"]
 
 _logger = logging.getLogger(__name__)
 
@@ -22,7 +28,10 @@ class MatchService:
         return match
 
     def join_match(self, match_id: str, player_id: str) -> Match:
-        match = seat_second_player(self._repository.load(match_id), player_id)
+        match = self._repository.load(match_id)
+        if match is None:
+            raise MatchNotFoundError(match_id)
+        match = seat_second_player(match, player_id)
         self._repository.save(match)
         _log_info("match_joined", match_id=match.match_id)
         return match
