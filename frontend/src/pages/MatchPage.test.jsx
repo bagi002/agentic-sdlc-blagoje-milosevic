@@ -241,3 +241,38 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-011.2-S1
+// Given: it is the player's turn on /matches/m-1
+// When:  the player clicks End Turn
+// Then:  the SPA sends POST /api/matches/m-1/end-turn with header
+//        Authorization: Bearer <token>
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_011_2_s1_given_players_turn_when_click_end_turn_then_post_end_turn_with_bearer_token',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1] })))
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1] })))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/matches/m-1/end-turn',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            Authorization: 'Bearer header.payload.signature',
+          }),
+        })
+      )
+    )
+  }
+)

@@ -70,6 +70,10 @@ export default function MatchPage() {
     }
   }
 
+  function endTurn() {
+    fetch(`/api/matches/${id}/end-turn`, { method: 'POST', headers: authHeaders() })
+  }
+
   return (
     <main>
       <h1>Match</h1>
@@ -88,6 +92,11 @@ export default function MatchPage() {
           </li>
         ))}
       </ul>
+      {isMyTurn && (
+        <button type="button" onClick={endTurn}>
+          End Turn
+        </button>
+      )}
     </main>
   )
 }
