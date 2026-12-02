@@ -1,0 +1,54 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { vi } from 'vitest'
+import RegisterPage from './RegisterPage.jsx'
+
+function renderRegisterPage() {
+  return render(
+    <MemoryRouter initialEntries={['/register']}>
+      <Routes>
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/login" element={<div data-testid="login-page">Login Page</div>} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-001.1-S1
+// Given: on /register, API returns 201
+// When:  user enters alice/Secret123 and clicks Submit
+// Then:  POST /api/auth/register called with correct body, navigates to /login
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_001_1_s1_given_register_page_api_201_when_submit_then_navigate_to_login',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: async () => ({}),
+    })
+
+    renderRegisterPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }))
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/auth/register',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ username: 'alice', password: 'Secret123' }),
+      })
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('login-page')).toBeInTheDocument()
+    )
+  }
+)
