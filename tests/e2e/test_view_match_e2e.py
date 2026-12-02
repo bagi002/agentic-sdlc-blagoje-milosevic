@@ -99,3 +99,26 @@ def test_game_story_011_s1_given_active_match_and_bob_holds_3_cards_when_alice_g
     assert bob_view["health"] == bob.health
     assert bob_view["hand_size"] == 3
     assert "hand" not in bob_view
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-011-S2
+# Given: a match between alice and bob
+# When:  charlie submits GET /matches/{id} with his valid JWT
+# Then:  403 Forbidden
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_011_s2_given_match_of_alice_and_bob_when_charlie_gets_match_then_403(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    match_id, _, _, _ = _pvp_match_on_alices_turn(flask_client, conn)
+    _, charlie_header = _login(flask_client, conn, "charlie")
+
+    # WHEN
+    response = flask_client.get(f"/matches/{match_id}", headers=charlie_header)
+
+    # THEN
+    assert response.status_code == 403

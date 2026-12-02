@@ -7,6 +7,7 @@ from game.match import (
     MatchFinishedError,
     MatchFullError,
     MatchNotFoundError,
+    NotParticipantError,
     NotYourTurnError,
     PlayerState,
 )
@@ -93,6 +94,13 @@ def _match_full(_error: MatchFullError):
 @match_bp.errorhandler(MatchFinishedError)
 def _match_finished(_error: MatchFinishedError):
     return _error_response("MATCH_FINISHED", "The match is already finished.", 409)
+
+
+@match_bp.errorhandler(NotParticipantError)
+def _not_participant(_error: NotParticipantError):
+    return _error_response(
+        "NOT_PARTICIPANT", "You are not a participant of this match.", 403
+    )
 
 
 @match_bp.errorhandler(NotYourTurnError)
