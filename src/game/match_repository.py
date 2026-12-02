@@ -12,10 +12,12 @@ class MatchRepository:
         self._connection = connection
 
     def save(self, match: Match) -> None:
+        state = asdict(match)
+        del state["events"]  # domain events are transient (08 §8.5)
         self._connection.execute(
             "INSERT INTO matches (match_id, state) VALUES (?, ?) "
             "ON CONFLICT(match_id) DO UPDATE SET state = excluded.state",
-            (match.match_id, json.dumps(asdict(match))),
+            (match.match_id, json.dumps(state)),
         )
         self._connection.commit()
 
