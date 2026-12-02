@@ -6,10 +6,18 @@ export default function RegisterPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [usernameError, setUsernameError] = useState('')
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setUsernameError('')
+
+    if (!username) {
+      setUsernameError('Username is required')
+      return
+    }
+
     const response = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -36,6 +44,7 @@ export default function RegisterPage() {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
+        {usernameError && <span>{usernameError}</span>}
       </div>
       <div>
         <label htmlFor="password">Password</label>

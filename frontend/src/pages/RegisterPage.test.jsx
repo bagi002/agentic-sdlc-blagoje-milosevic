@@ -86,3 +86,29 @@ test(
     expect(screen.queryByText('409')).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-001.1-S3
+// Given: on /register
+// When:  user leaves username blank and clicks Submit
+// Then:  no fetch call, client-side validation message near username field
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_001_1_s3_given_register_page_when_empty_username_then_no_api_call_show_validation',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn()
+
+    renderRegisterPage()
+
+    // WHEN — leave username blank, fill password, click Submit
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }))
+
+    // THEN
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(
+      screen.getByText(/username.*required|required.*username|username is required/i)
+    ).toBeInTheDocument()
+  }
+)
