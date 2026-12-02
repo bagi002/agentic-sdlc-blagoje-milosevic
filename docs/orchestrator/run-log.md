@@ -63,3 +63,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-005.5-S1 covered by the Dockerfile, the docker-test hook and the CI build-and-test job; GAME-INFRA-005.2 N/A (no scenario, no schema change); no FE sub-stories
 - Verification: pytest 97 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-006 — Bleeding Out
+
+- Started: 2026-12-02 22:28, start commit 9d2fd5e; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 4 committed: GAME-BE-006.1-S1 d40d028, GAME-BE-006.1-S2 314ef82, GAME-STORY-006-S1 d910eea, GAME-STORY-006-S2 345e705
+- Covered / N/A: GAME-INFRA-006.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-006.1-006.4 N/A or shared (no scenarios); no FE sub-stories
+- Verification: pytest 101 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
