@@ -36,6 +36,12 @@ prioritization, Docker-based CI/CD and strict TDD/BDD.
    user-stories/identity
    user-stories/game
 
+.. toctree::
+   :maxdepth: 1
+   :caption: Story Orchestrator:
+
+   orchestrator/run-log
+
 Indices and tables
 ==================
 
