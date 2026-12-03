@@ -1,5 +1,6 @@
-"""GAME-INFRA-001.2 / GAME-BE-004.2: matches table and MatchRepository."""
+"""GAME-INFRA-001.2 / GAME-BE-004.2 / 014.1: matches table and MatchRepository."""
 
+import json
 import sqlite3
 from dataclasses import replace
 
@@ -84,3 +85,24 @@ def test_game_be_004_2_s3_given_no_row_for_match_id_when_load_then_match_not_fou
     # WHEN / THEN
     with pytest.raises(MatchNotFoundError):
         repository.load("unknown-match-id")
+
+
+def test_game_be_014_1_s5_given_finished_match_with_winner_alice_when_save_then_load_then_winner_round_trips():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match = replace(match, status="FINISHED", winner_id=_ALICE_ID)
+
+    # WHEN
+    repository.save(match)
+    loaded = repository.load(match.match_id)
+
+    # THEN
+    assert loaded.status == "FINISHED"
+    assert loaded.winner_id == _ALICE_ID
+    (state_json,) = conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match.match_id,)
+    ).fetchone()
+    state = json.loads(state_json)
+    assert "winner_id" in state
+    assert "events" not in state
