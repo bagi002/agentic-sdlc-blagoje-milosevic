@@ -125,3 +125,31 @@ test(
     expect(global.fetch.mock.calls[0][0]).toBe('/api/matches/unknown-id/join')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-012-S3
+// Given: charlie is signed in and on /matches;
+//        POST /api/matches/m-1/join returns 409 MATCH_FULL
+// When:  charlie enters m-1 and clicks Join
+// Then:  the alert "This match already has two players." is shown and
+//        charlie stays on /matches
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_012_s3_given_charlie_on_matches_and_join_returns_409_match_full_when_join_m1_then_two_players_alert_and_stays_on_matches',
+  async () => {
+    // GIVEN
+    setSession('header.payload.signature', 'charlie')
+    global.fetch = vi.fn().mockResolvedValueOnce(errorResponse(409, 'MATCH_FULL'))
+    renderApp('/matches')
+
+    // WHEN
+    await joinFromMatchesPage('m-1')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This match already has two players.'
+    )
+    expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/matches$/)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/matches/m-1/join')
+  }
+)
