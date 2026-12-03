@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { readFileSync } from 'node:fs'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -245,5 +246,45 @@ test(
       'aria-valuenow',
       '23'
     )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-013-S4
+// Given: window.matchMedia('(prefers-reduced-motion: reduce)') matches; the
+//        play-card response of GAME-STORY-013-S2
+// When:  alice clicks "Play card, 3 mana"
+// Then:  the same tiles, meters, texts and play-area card as in S2 are shown
+//        (QS-U8); the global stylesheet switches animations and transitions
+//        off in a @media (prefers-reduced-motion: reduce) block
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_013_s4_given_reduced_motion_when_click_play_card_3_mana_then_same_state_and_stylesheet_disables_motion',
+  async () => {
+    // GIVEN
+    window.matchMedia = vi.fn((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 3, manaSlots: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, afterPlayingThree()))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+
+    // THEN
+    await screen.findByText('Opponent health: 24')
+    expectStateAfterPlayingThree()
+    // Vitest runs from the frontend root (WORKDIR of the spa build stage).
+    const css = readFileSync('src/styles.css', 'utf8')
+    const reducedMotion = css.slice(css.search(/@media\s*\(prefers-reduced-motion:\s*reduce\)/))
+    expect(reducedMotion).toMatch(/^@media \(prefers-reduced-motion: reduce\) \{/)
+    expect(reducedMotion).toMatch(/animation:\s*none/)
+    expect(reducedMotion).toMatch(/transition:\s*none/)
   }
 )
