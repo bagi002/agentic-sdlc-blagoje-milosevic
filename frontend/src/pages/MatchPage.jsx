@@ -194,7 +194,7 @@ export default function MatchPage() {
           <>
             <PlayerHand
               hand={me.hand}
-              disabled={finished || !isMyTurn}
+              disabled={finished || waiting || !isMyTurn}
               onPlay={playCard}
               cardDrawn={cardDrawn}
             />
@@ -207,7 +207,7 @@ export default function MatchPage() {
               />
               <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
               {(isMyTurn || finished) && (
-                <button type="button" className="end-turn" onClick={endTurn} disabled={finished}>
+                <button type="button" className="end-turn" onClick={endTurn} disabled={finished || waiting}>
                   End Turn
                 </button>
               )}

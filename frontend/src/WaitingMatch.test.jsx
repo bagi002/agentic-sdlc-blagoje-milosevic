@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -75,5 +75,32 @@ test(
     expect(await screen.findByText('Waiting for an opponent')).toBeInTheDocument()
     expect(screen.getByText('m-1')).toBeInTheDocument()
     expect(screen.queryByText('Your turn')).not.toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-018.2-S2
+// Given: the waiting match of GAME-FE-018.2-S1
+// When:  alice opens /matches/m-1
+// Then:  every card in "Your hand" and the button "End Turn" are disabled
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_018_2_s2_given_waiting_match_when_open_match_then_cards_and_end_turn_disabled',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValue(jsonResponse(200, WAITING_MATCH))
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    const cards = within(await screen.findByRole('list', { name: 'Your hand' })).getAllByRole(
+      'button'
+    )
+    expect(cards).toHaveLength(3)
+    for (const card of cards) {
+      expect(card).toBeDisabled()
+    }
+    expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
   }
 )
