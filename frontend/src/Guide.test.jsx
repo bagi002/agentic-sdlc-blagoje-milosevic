@@ -432,3 +432,22 @@ test(
     expect(getToken()).toBe(TOKEN)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-016-S4
+// Given: the visitor is on /guide
+// When:  the visitor reads the sections "Bleeding Out", "Overload" and "Dud"
+// Then:  each contains its sentence and its illustrations: "Empty deck"; five
+//        "Card in hand" and one "Discarded card"; "Card, 0 mana" showing
+//        "0 damage"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_016_s4_given_visitor_on_guide_when_special_rules_read_then_explained_with_illustrations',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN / THEN
+    expectSpecialRulesExplained()
+  }
+)
