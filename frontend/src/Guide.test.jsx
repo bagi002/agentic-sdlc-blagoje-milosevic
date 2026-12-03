@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession, setSession } from './auth.js'
+import { clearSession, getToken, setSession } from './auth.js'
 import Card, { CardBack } from './components/Card.jsx'
 
 // GAME-STORY-016 (Rules Guide), verified as App-level integration tests:
@@ -396,5 +396,39 @@ test(
 
     // THEN
     expectKataDeckTiles(deck)
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-016-S3
+// Given: alice is signed in and on /menu
+// When:  alice clicks the menu link "Guide", then the link "Back to main menu"
+// Then:  after the first click the heading "How to play" is shown, without a
+//        "Logout" button and without a fetch call; after the second click the
+//        route is /menu and the heading "Main menu" is shown; the session is
+//        unchanged
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_016_s3_given_alice_on_menu_when_open_guide_and_go_back_then_menu_shown_and_session_unchanged',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Guide' }))
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'How to play' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Back to main menu' }))
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    expect(getToken()).toBe(TOKEN)
   }
 )
