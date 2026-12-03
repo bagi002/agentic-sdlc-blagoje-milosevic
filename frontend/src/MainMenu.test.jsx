@@ -48,3 +48,24 @@ test(
     expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.1-S2
+// Given: the session holds no token
+// When:  <App> is rendered at /
+// Then:  the current route is /login and the login form is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_1_s2_given_no_token_when_render_root_then_route_is_login_and_login_form_shown',
+  () => {
+    // GIVEN
+    clearSession()
+
+    // WHEN
+    renderApp('/')
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
