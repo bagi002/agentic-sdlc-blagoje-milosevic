@@ -309,3 +309,35 @@ test(
     expect(heading).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.1-S1
+// Given: it is the viewer's turn with hand mana costs [3, 1]; the play-card
+//        response has status=FINISHED and winner_id equal to the viewer
+// When:  the response is received
+// Then:  the status element shows "You won", the remaining card button and
+//        End Turn are disabled, "Your turn" is no longer shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_1_s1_given_viewers_turn_and_finished_response_with_viewer_as_winner_when_received_then_you_won_and_controls_disabled',
+  async () => {
+    // GIVEN
+    const won = cardPlayedResponse({ mana: 0, handSize: 1, opponentHealth: 0 })
+    won.status = 'FINISHED'
+    won.winner_id = ALICE_ID
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 3, handCosts: [3, 1] })))
+      .mockResolvedValueOnce(jsonResponse(200, won))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You won')
+    expect(screen.getByRole('button', { name: '1 mana' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
+    expect(screen.queryByText('Your turn')).not.toBeInTheDocument()
+  }
+)

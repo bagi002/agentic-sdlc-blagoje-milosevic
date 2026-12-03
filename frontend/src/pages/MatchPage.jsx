@@ -35,6 +35,7 @@ export default function MatchPage() {
   const me = match?.players.find((player) => Array.isArray(player.hand))
   const loaded = match !== null
   const isMyTurn = match?.active_player_id === me?.player_id
+  const finished = match?.status === 'FINISHED'
 
   useEffect(() => {
     if (!loaded || isMyTurn) return undefined
@@ -72,7 +73,11 @@ export default function MatchPage() {
   return (
     <main>
       <h1>Match</h1>
-      <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
+      {finished ? (
+        <p role="status">You won</p>
+      ) : (
+        <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
+      )}
       <p>Health: {me.health}</p>
       <p>Mana: {me.mana}</p>
       <p>Mana slots: {me.mana_slots}</p>
@@ -82,14 +87,14 @@ export default function MatchPage() {
       <ul aria-label="Your hand">
         {me.hand.map((card, index) => (
           <li key={index}>
-            <button type="button" onClick={() => playCard(index)}>
+            <button type="button" onClick={() => playCard(index)} disabled={finished}>
               {card.mana_cost} mana
             </button>
           </li>
         ))}
       </ul>
-      {isMyTurn && (
-        <button type="button" onClick={endTurn}>
+      {(isMyTurn || finished) && (
+        <button type="button" onClick={endTurn} disabled={finished}>
           End Turn
         </button>
       )}
