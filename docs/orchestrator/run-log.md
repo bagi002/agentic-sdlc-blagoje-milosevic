@@ -161,3 +161,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Scenarios withdrawn (tests removed): GAME-FE-014.2-S1, GAME-FE-014.2-S2, GAME-FE-014.2-S3, GAME-FE-014.2-S4. GAME-STORY-014-S1, GAME-STORY-014-S2 and GAME-FE-014.1-S3 now assert that no event log is shown.
 - Verification: FE 88/88 passed.
 - Docs: architecture (QS-U5 withdrawn, §5.4, §6.5, §8.6, ADR-008, TD-07, glossary, SPA component diagram) and user stories (GAME-STORY-014 retitled "Match Outcome & Error Messages", GAME-FE-014.2 marked withdrawn) updated. GAME-STORY-014 stays implemented.
+
+## GAME-STORY-015 — Main Menu
+
+- Started: 2026-12-03 21:41, start commit 93fa4c2; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 21 committed: GAME-INFRA-015.1-S1 1ced004, GAME-FE-015.1-S1 9416710, GAME-FE-015.1-S2 bd4af95, GAME-FE-015.1-S3 323bb3d, GAME-FE-015.1-S4 1534705, GAME-FE-015.1-S5 83c11eb, GAME-FE-015.2-S1 6694180, GAME-FE-015.2-S2 0af21a6, GAME-FE-015.2-S3 29b256d, GAME-FE-015.2-S4 38e7e11, GAME-FE-015.2-S5 29256ce, GAME-FE-015.2-S6 a48603a, GAME-FE-015.3-S1 84af7c8, GAME-FE-015.3-S2 85ec06f, GAME-FE-015.3-S3 187fbc4, GAME-STORY-015-S1 afdec78, GAME-STORY-015-S2 ac91654, GAME-STORY-015-S3 afe7c09, GAME-STORY-015-S4 8d4e903, GAME-STORY-015-S5 f6cefee, GAME-STORY-015-S6 8036e6c
+- Covered / N/A: GAME-INFRA-015.5-S1 covered by the spa image build (Dockerfile RUN npm test); GAME-INFRA-015.2/015.3/015.4 N/A per the bundle. Plus refactor commit e834476 (shared logout hook). The subagent was interrupted once by a usage limit and resumed from its last GREEN commit (83c11eb).
+- Verification: pytest 143 passed / 10 skipped, FE 110 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
