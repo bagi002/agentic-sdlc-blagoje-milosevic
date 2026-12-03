@@ -98,6 +98,7 @@ export default function MatchPage() {
           End Turn
         </button>
       )}
+      <ol aria-label="Event log"></ol>
     </main>
   )
 }

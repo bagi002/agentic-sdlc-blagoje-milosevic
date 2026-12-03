@@ -376,3 +376,52 @@ test(
     expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
   }
 )
+
+// Finished match as GET /api/matches/m-1 returns it after a reload: no events.
+function finishedMatchForAlice(winnerId) {
+  const match = matchForAlice({ mana: 1, handCosts: [1, 2] })
+  match.status = 'FINISHED'
+  match.winner_id = winnerId
+  return match
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.1-S3
+// Given: GET /api/matches/m-1 returns status=FINISHED, events: [] and
+//        winner_id equal to the opponent's player_id
+// When:  the viewer opens (or reloads) /matches/m-1
+// Then:  "You lost" and all controls disabled; with winner_id of the viewer
+//        it shows "You won"; the event log is empty (no GameWon line invented)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_1_s3_given_get_returns_finished_without_events_when_open_match_then_banner_from_winner_id_and_empty_log',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, finishedMatchForAlice(BOB_ID)))
+      .mockResolvedValueOnce(jsonResponse(200, finishedMatchForAlice(ALICE_ID)))
+
+    // WHEN
+    const { unmount } = renderMatchPage()
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You lost')
+    const hand = screen.getByRole('list', { name: 'Your hand' })
+    for (const card of within(hand).getAllByRole('button')) {
+      expect(card).toBeDisabled()
+    }
+    expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
+    const log = screen.getByRole('list', { name: 'Event log' })
+    expect(within(log).queryAllByRole('listitem')).toHaveLength(0)
+
+    // WHEN (reload with the viewer as winner)
+    unmount()
+    renderMatchPage()
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You won')
+    expect(within(screen.getByRole('list', { name: 'Event log' })).queryAllByRole('listitem'))
+      .toHaveLength(0)
+  }
+)
