@@ -714,3 +714,27 @@ test(
     expect(await screen.findByRole('alert')).toHaveTextContent('It is not your turn.')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S3
+// Given: GET /api/matches/m-1 returns 403 with code NOT_PARTICIPANT
+// When:  the player opens /matches/m-1
+// Then:  the alert shows "You are not a player in this match.";
+//        "Loading match…" is no longer shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s3_given_get_returns_403_not_participant_when_open_match_then_alert_replaces_loading_text',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(errorResponse(403, 'NOT_PARTICIPANT'))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You are not a player in this match.'
+    )
+    expect(screen.queryByText('Loading match…')).not.toBeInTheDocument()
+  }
+)

@@ -56,7 +56,7 @@ export default function MatchPage() {
   const [eventLog, setEventLog] = useState([])
 
   useEffect(() => {
-    loadMatch(id).then(setMatch, () => {})
+    loadMatch(id).then(setMatch, (apiError) => setError(apiError.message))
   }, [id])
 
   const me = match?.players.find((player) => Array.isArray(player.hand))
@@ -71,7 +71,8 @@ export default function MatchPage() {
     return () => clearInterval(timer)
   }, [id, loaded, isMyTurn, finished])
 
-  if (!match) return <p>Loading match…</p>
+  // A failed initial load replaces the loading text, so the page never hangs.
+  if (!match) return error ? <p role="alert">{error}</p> : <p>Loading match…</p>
 
   const opponent = match.players.find((player) => player !== me)
 
