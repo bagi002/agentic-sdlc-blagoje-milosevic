@@ -168,3 +168,30 @@ test(
     ).toEqual(['Play card, 0 mana'])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.2-S4
+// Given: it is the viewer's turn with hand [1, 3, 2]
+// When:  the viewer clicks "Play card, 3 mana"
+// Then:  POST /api/matches/m-1/cards with { "card_index": 1 }
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_2_s4_given_viewers_turn_with_hand_1_3_2_when_click_play_card_3_mana_then_post_card_index_1',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 3, 2], mana: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 2], mana: 0 })))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+
+    // THEN
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      '/api/matches/m-1/cards',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ card_index: 1 }) })
+    )
+  }
+)
