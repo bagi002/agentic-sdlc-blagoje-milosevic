@@ -64,11 +64,11 @@ Listed in implementation (dependency) order.
 | GAME-STORY-010 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-011 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | IDENTITY-STORY-004 | [identity.md](identity.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
-| GAME-STORY-012 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-012 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-014 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 | GAME-STORY-013 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 
-**Implementation progress:** 14/17 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario); not started yet: GAME-STORY-012, GAME-STORY-014, GAME-STORY-013.
+**Implementation progress:** 15/17 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario); not started yet: GAME-STORY-014, GAME-STORY-013.
 
 The frontend stories follow their dependency order: IDENTITY-STORY-004 provides the route guard, session module and shared API client with the error-message table that the others use; GAME-STORY-012 (join) only extends the Matches page; GAME-STORY-014 fixes the functional gaps of the match view (finished matches, events, errors, TD-07) before GAME-STORY-013 restyles the same view as a game board, whose tests rely on the labels and roles that are already in place (QS-T4).
 
@@ -86,4 +86,4 @@ The frontend stories follow their dependency order: IDENTITY-STORY-004 provides 
 📊 **Pareto Progress**: 3/3 core stories written (100% of core stories)
 🎯 **Core functionality coverage**: ~80% of 80% target  _(formula: 3/3 × 80%)_
 
-Supporting stories: 14/14 written, 11/14 implemented. The 4 new frontend stories are Supporting and add no core story, so the core coverage stays at 3/3.
+Supporting stories: 14/14 written, 12/14 implemented. The 4 new frontend stories are Supporting and add no core story, so the core coverage stays at 3/3.

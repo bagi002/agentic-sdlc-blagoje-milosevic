@@ -126,3 +126,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: IDENTITY-INFRA-004.5-S1 covered by the spa Dockerfile build stage (npm ci, npm test, npm run build); IDENTITY-INFRA-004.5-S2 covered by the Dockerfile RUN npm test step (a failing test stops the build, checked by a temporary failing test that was reverted); IDENTITY-INFRA-004.2/004.3/004.4 N/A per the bundle. Note: FE-004.5-S6 was committed before FE-004.5-S5 because the S5 test can only be RED once LoginPage uses the client (stated in both commit bodies). INFRA-004.1-S1 smoke test starts only the spa image on port 8084.
 - Verification: pytest 127 passed / 9 skipped, FE 39 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-012 — Join a PvP Match from the UI
+
+- Started: 2026-12-03 20:06, start commit 55fd5a6; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 16 committed: GAME-BE-012.1-S1 fb6ef7b, GAME-BE-012.1-S2 3e29600, GAME-BE-012.1-S3 1a5b4cc, GAME-BE-012.1-S4 eaf50b6, GAME-BE-012.1-S5 043fb9e, GAME-FE-012.1-S1 93fb575, GAME-FE-012.1-S2 37fcbf5, GAME-FE-012.1-S3 64055dc, GAME-FE-012.2-S1 ef7099f, GAME-FE-012.2-S2 14b1c04, GAME-FE-012.2-S3 a95f551, GAME-FE-012.2-S4 2216117, GAME-STORY-012-S1 a714b8c, GAME-STORY-012-S2 f1cf55d, GAME-STORY-012-S3 c69a1b5, GAME-STORY-012-S4 b7d3f5f
+- Covered / N/A: GAME-INFRA-012.5-S1 covered by the spa image build (Dockerfile runs npm test); GAME-INFRA-012.5-S2 covered by the kata-tests image and the docker-test hook / CI; GAME-INFRA-012.1-012.4 have no scenarios (shared or N/A per the bundle).
+- Verification: pytest 133 passed / 9 skipped, FE 50 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
