@@ -1,4 +1,4 @@
-import { getToken, getUsername, setSession } from './auth.js'
+import { clearSession, getToken, getUsername, setSession } from './auth.js'
 
 // ---------------------------------------------------------------------------
 // IDENTITY-FE-004.1-S1
@@ -10,7 +10,7 @@ test(
   'test_identity_fe_004_1_s1_given_empty_session_when_set_session_then_token_and_username_kept',
   () => {
     // GIVEN
-    setSession(null, null)
+    clearSession()
 
     // WHEN
     setSession('header.payload.signature', 'alice')
@@ -18,5 +18,26 @@ test(
     // THEN
     expect(getToken()).toBe('header.payload.signature')
     expect(getUsername()).toBe('alice')
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.1-S2
+// Given: the session holds a token and the username alice
+// When:  clearSession() is called
+// Then:  getToken() and getUsername() both return null
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_1_s2_given_session_with_token_and_alice_when_clear_session_then_both_null',
+  () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+
+    // WHEN
+    clearSession()
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(getUsername()).toBeNull()
   }
 )

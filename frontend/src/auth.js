@@ -19,3 +19,7 @@ export function setSession(newToken, newUsername) {
   token = newToken
   username = newUsername
 }
+
+export function clearSession() {
+  setSession(null, null)
+}
