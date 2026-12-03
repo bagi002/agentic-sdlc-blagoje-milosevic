@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
 
 // While it is not the player's turn the view polls the match (12 Polling).
@@ -120,6 +121,7 @@ export default function MatchPage() {
       <p>Mana slots: {me.mana_slots}</p>
       <p>Opponent health: {opponent.health}</p>
       <p>Opponent hand size: {opponent.hand_size}</p>
+      <OpponentHand handSize={opponent.hand_size} />
       <ErrorMessage message={error} />
       <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
       {(isMyTurn || finished) && (

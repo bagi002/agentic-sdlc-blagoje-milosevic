@@ -195,3 +195,30 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.3-S1
+// Given: the opponent has hand_size=4
+// When:  the match view renders
+// Then:  the list "Opponent's hand" contains exactly 4 items named
+//        "Face-down card"; "Opponent hand size: 4" is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_3_s1_given_opponent_hand_size_4_when_view_renders_then_four_face_down_cards',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ opponentHandSize: 4 })))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    const opponentHand = await screen.findByRole('list', { name: "Opponent's hand" })
+    const items = within(opponentHand).getAllByRole('listitem')
+    expect(items).toHaveLength(4)
+    expect(within(opponentHand).getAllByRole('img', { name: 'Face-down card' })).toHaveLength(4)
+    expect(screen.getByText('Opponent hand size: 4')).toBeInTheDocument()
+  }
+)

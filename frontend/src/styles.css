@@ -392,6 +392,40 @@ button.card {
   white-space: nowrap;
 }
 
+/* Card back (glossary Card Back): patterned, no value. */
+.card--back {
+  background:
+    radial-gradient(circle at 50% 50%, var(--color-card-back-trim) 0 7px, transparent 8px),
+    radial-gradient(circle at 50% 50%, transparent 0 15px, rgba(226, 176, 74, 0.7) 16px 17px, transparent 18px),
+    repeating-linear-gradient(45deg, var(--color-card-back-pattern) 0 6px, var(--color-card-back) 6px 12px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 0 6px, transparent 6px 12px);
+  background-blend-mode: normal, normal, normal, multiply;
+  border: 3px solid var(--color-card-back-trim);
+  outline: 2px solid #2a0d14;
+  outline-offset: -6px;
+}
+
+/* ── Opponent hand: a compact, overlapping row of card backs ─────────── */
+
+.opponent-hand {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--card-height) * 0.72);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponent-hand__slot {
+  margin: 0 -14px;
+  transform: rotate(180deg);
+}
+
+.opponent-hand .card {
+  --card-width: 66px;
+  --card-height: 92px;
+}
+
 /* ── Player hand: fanned, slightly overlapping tiles ─────────────────── */
 
 .hand {
