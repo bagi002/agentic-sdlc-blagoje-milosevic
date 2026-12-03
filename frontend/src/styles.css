@@ -794,6 +794,12 @@ a.menu__entry:hover {
   border-radius: var(--radius-md);
 }
 
+/* Keeps its line while empty, so the board does not jump after copying. */
+.invite__result {
+  min-height: 1.5em;
+  color: var(--color-success);
+}
+
 /* Played, revealed and discarded cards on the table. */
 .play-area__cards {
   display: flex;

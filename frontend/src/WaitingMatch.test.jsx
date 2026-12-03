@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -63,6 +64,10 @@ const JOINED_MATCH = {
   ],
 }
 
+function stubClipboard(clipboard) {
+  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true })
+}
+
 beforeEach(() => {
   setSession('header.payload.signature', 'alice')
 })
@@ -70,6 +75,7 @@ beforeEach(() => {
 afterEach(() => {
   clearSession()
   vi.useRealTimers()
+  delete navigator.clipboard
 })
 
 // ---------------------------------------------------------------------------
@@ -157,5 +163,30 @@ test(
       'GET /api/matches/m-1',
     ])
     expect(screen.getByText('Your turn')).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-018.2-S4
+// Given: alice is on the waiting match m-1 and navigator.clipboard.writeText
+//        is a spy that resolves
+// When:  alice clicks Copy match ID
+// Then:  the spy was called with m-1 and "Match ID copied." is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_018_2_s4_given_waiting_match_and_clipboard_when_click_copy_match_id_then_id_copied',
+  async () => {
+    // GIVEN
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    stubClipboard({ writeText })
+    global.fetch = vi.fn().mockResolvedValue(jsonResponse(200, WAITING_MATCH))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy match ID' }))
+
+    // THEN
+    expect(writeText).toHaveBeenCalledWith('m-1')
+    expect(await screen.findByText('Match ID copied.')).toBeInTheDocument()
   }
 )
