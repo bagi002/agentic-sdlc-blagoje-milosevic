@@ -11,18 +11,6 @@ function loadMatch(id) {
   return request('GET', `/matches/${id}`)
 }
 
-// The card-play response carries no card values, so the played card is
-// removed from the hand that is already on screen.
-function withPlayedCardRemoved(updated, me, cardIndex) {
-  const hand = me.hand.filter((_, index) => index !== cardIndex)
-  return {
-    ...updated,
-    players: updated.players.map((player) =>
-      player.player_id === me.player_id ? { ...player, hand } : player
-    ),
-  }
-}
-
 // Event log line per domain event (§8.6 Domain events in the UI); the
 // player never sees a raw event type name (QS-U5).
 function describeEvent(event, viewerId, mode) {
@@ -92,7 +80,8 @@ export default function MatchPage() {
     try {
       const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
       setError(null)
-      setMatch(withPlayedCardRemoved(updated, me, cardIndex))
+      // The hand returned by the API replaces the hand on screen (TD-07).
+      setMatch(updated)
       logEvents(updated)
     } catch (apiError) {
       // The 422 message uses the mana values on screen (GAME-FE-004.1-S3).

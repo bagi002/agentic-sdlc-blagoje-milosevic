@@ -89,11 +89,9 @@ test(
   }
 )
 
-// Card-play response as the backend returns it: no hand values, only sizes.
-function cardPlayedResponse({ mana, handSize, opponentHealth }) {
-  const match = matchForAlice({ mana, handCosts: [], opponentHealth })
-  delete match.players[0].hand
-  match.players[0].hand_size = handSize
+// Card-play response as the backend returns it: the viewer's updated hand.
+function cardPlayedResponse({ mana, handCosts, opponentHealth }) {
+  const match = matchForAlice({ mana, handCosts, opponentHealth })
   match.events = [
     { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
     { type: 'PlayerDamaged', player_id: BOB_ID, damage: 3, health: opponentHealth },
@@ -117,7 +115,7 @@ test(
       .fn()
       .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 3, handCosts: [3, 1] })))
       .mockResolvedValueOnce(
-        jsonResponse(200, cardPlayedResponse({ mana: 0, handSize: 1, opponentHealth: 27 }))
+        jsonResponse(200, cardPlayedResponse({ mana: 0, handCosts: [1], opponentHealth: 27 }))
       )
     renderMatchPage()
     const heading = await screen.findByRole('heading', { name: 'Match' })
@@ -322,7 +320,7 @@ test(
   'test_game_fe_014_1_s1_given_viewers_turn_and_finished_response_with_viewer_as_winner_when_received_then_you_won_and_controls_disabled',
   async () => {
     // GIVEN
-    const won = cardPlayedResponse({ mana: 0, handSize: 1, opponentHealth: 0 })
+    const won = cardPlayedResponse({ mana: 0, handCosts: [1], opponentHealth: 0 })
     won.status = 'FINISHED'
     won.winner_id = ALICE_ID
     global.fetch = vi
@@ -625,8 +623,8 @@ test(
       { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: cost },
       { type: 'PlayerDamaged', player_id: 'computer', damage: cost, health },
     ]
-    const afterFirstPlay = pvcMatchForAlice({ mana: 1, handCosts: [], events: played(3, 27) })
-    const afterSecondPlay = pvcMatchForAlice({ mana: 0, handCosts: [], events: played(1, 26) })
+    const afterFirstPlay = pvcMatchForAlice({ mana: 1, handCosts: [1, 2], events: played(3, 27) })
+    const afterSecondPlay = pvcMatchForAlice({ mana: 0, handCosts: [2], events: played(1, 26) })
     // The second response hands the turn over so that the view polls once.
     afterSecondPlay.active_player_id = 'computer'
     const polled = pvcMatchForAlice({ mana: 0, handCosts: [2] })

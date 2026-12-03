@@ -136,3 +136,35 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(1)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.2-S3
+// Given: the hand on screen is [1, 3, 0]; the play-card response for
+//        card_index=1 returns the viewer's hand [0] (different from the
+//        on-screen hand minus the played card)
+// When:  the response is received
+// Then:  "Your hand" contains exactly one tile, "Play card, 0 mana" (TD-07)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_2_s3_given_hand_1_3_0_and_response_hand_0_when_response_received_then_hand_from_api_shown',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 3, 0], mana: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [0], mana: 0 })))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await screen.findByText('Mana: 0')
+
+    // THEN
+    const hand = screen.getByRole('list', { name: 'Your hand' })
+    expect(
+      within(hand)
+        .getAllByRole('button')
+        .map((tile) => tile.getAttribute('aria-label'))
+    ).toEqual(['Play card, 0 mana'])
+  }
+)
