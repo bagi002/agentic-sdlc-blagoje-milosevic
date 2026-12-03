@@ -1,0 +1,311 @@
+/* Global stylesheet (GAME-FE-013.1, 08 §8.6 Visual design).
+   Plain CSS with design tokens on :root; no UI framework (ADR-007). */
+
+:root {
+  /* Colours */
+  --color-bg: #0d1117;
+  --color-bg-deep: #070a0f;
+  --color-surface: #161d29;
+  --color-surface-raised: #1f2938;
+  --color-border: #2e3a4d;
+  --color-text: #e8ecf3;
+  --color-text-muted: #98a4b8;
+  --color-accent: #e2b04a;
+  --color-accent-strong: #f5c862;
+  --color-accent-text: #1b1405;
+  --color-felt: #12382c;
+  --color-felt-dark: #0a2219;
+  --color-felt-edge: #3b2a17;
+  --color-health: #e0484f;
+  --color-health-dark: #8f1d24;
+  --color-mana: #3d8bfd;
+  --color-mana-dark: #1b4fa8;
+  --color-slots: #7a5cf0;
+  --color-damage: #ff6b6b;
+  --color-success: #4cc38a;
+  --color-danger: #ff7a7a;
+  --color-danger-bg: rgba(224, 72, 79, 0.14);
+  --color-card-face: #f6ecd6;
+  --color-card-face-edge: #d9c49b;
+  --color-card-ink: #2a2116;
+  --color-card-back: #5a1d2b;
+  --color-card-back-pattern: #7b2a3c;
+  --color-card-back-trim: #e2b04a;
+  --color-focus: #8fc1ff;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Typography and depth */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
+
+  /* Card size */
+  --card-width: 92px;
+  --card-height: 128px;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background:
+    radial-gradient(ellipse at top, rgba(226, 176, 74, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+h1 {
+  font-size: 1.75rem;
+  color: var(--color-accent-strong);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+
+button {
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-accent-text);
+  background: linear-gradient(180deg, var(--color-accent-strong), var(--color-accent));
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-5);
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.8) brightness(0.7);
+  box-shadow: none;
+}
+
+.button-secondary {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+/* ── Forms ───────────────────────────────────────────────────────────── */
+
+label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-1);
+}
+
+input[type='text'],
+input[type='password'] {
+  width: 100%;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg-deep);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input[type='text']:focus,
+input[type='password']:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(226, 176, 74, 0.25);
+}
+
+input[type='radio'] {
+  accent-color: var(--color-accent);
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+/* ── Page panels (Login, Register, Matches) ──────────────────────────── */
+
+.page {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-4);
+}
+
+.panel {
+  width: 100%;
+  max-width: 400px;
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-5);
+  box-shadow: var(--shadow-lg);
+}
+
+.panel h1,
+.panel h2 {
+  text-align: center;
+}
+
+.panel > div {
+  margin-bottom: var(--space-4);
+}
+
+.panel button[type='submit'] {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.panel > p:last-child {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-deep);
+}
+
+.choice label {
+  margin: 0;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.field-error {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+/* ── App header ──────────────────────────────────────────────────────── */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(7, 10, 15, 0.85);
+  border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(6px);
+}
+
+.app-header p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.app-header button {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4);
+}
+
+/* ── Alerts ──────────────────────────────────────────────────────────── */
+
+.error-message {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-health);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-weight: 600;
+}
