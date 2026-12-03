@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getToken } from '../auth.js'
+import { request } from '../api.js'
 
 export default function MatchesPage() {
   const navigate = useNavigate()
@@ -8,17 +8,11 @@ export default function MatchesPage() {
 
   async function handleCreate(e) {
     e.preventDefault()
-    const response = await fetch('/api/matches', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${getToken()}`,
-      },
-      body: JSON.stringify({ mode }),
-    })
-    if (response.status === 201) {
-      const data = await response.json()
+    try {
+      const data = await request('POST', '/matches', { mode })
       navigate(`/matches/${data.match_id}`)
+    } catch {
+      // Create errors are not shown on this page yet (unchanged behaviour).
     }
   }
 

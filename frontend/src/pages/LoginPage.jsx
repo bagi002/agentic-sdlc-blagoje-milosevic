@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { request } from '../api.js'
 import { setSession } from '../auth.js'
 
 export default function LoginPage() {
@@ -20,19 +21,13 @@ export default function LoginPage() {
       return
     }
 
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    if (response.status === 200) {
-      const data = await response.json()
+    try {
+      const data = await request('POST', '/auth/login', { username, password })
       setSession(data.token, username)
       navigate(location.state?.from?.pathname ?? '/matches')
-      return
-    }
-    if (response.status === 401) {
-      setError('Invalid username or password.')
+    } catch (apiError) {
+      // Same message for a wrong password and an unknown username.
+      setError(apiError.status === 401 ? 'Invalid username or password.' : apiError.message)
     }
   }
 

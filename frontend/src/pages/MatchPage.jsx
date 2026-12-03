@@ -1,24 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
-import { getToken } from '../auth.js'
 
 // While it is not the player's turn the view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
 
-function authHeaders() {
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${getToken()}`,
-  }
-}
-
-// The card-play response carries no card values, so the played card is
-// removed from the hand that is already on screen.
 function loadMatch(id) {
   return request('GET', `/matches/${id}`)
 }
 
+// The card-play response carries no card values, so the played card is
+// removed from the hand that is already on screen.
 function withPlayedCardRemoved(updated, me, cardIndex) {
   const hand = me.hand.filter((_, index) => index !== cardIndex)
   return {
@@ -55,27 +47,26 @@ export default function MatchPage() {
   const opponent = match.players.find((player) => player !== me)
 
   async function playCard(cardIndex) {
-    const response = await fetch(`/api/matches/${id}/cards`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ card_index: cardIndex }),
-    })
-    if (response.ok) {
+    try {
+      const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
       setError(null)
-      setMatch(withPlayedCardRemoved(await response.json(), me, cardIndex))
-    } else if (response.status === 422) {
-      const cost = me.hand[cardIndex].mana_cost
-      setError(`Card costs ${cost} mana but you only have ${me.mana}.`)
+      setMatch(withPlayedCardRemoved(updated, me, cardIndex))
+    } catch (apiError) {
+      // The 422 message uses the mana values on screen (GAME-FE-004.1-S3).
+      if (apiError.status === 422) {
+        const cost = me.hand[cardIndex].mana_cost
+        setError(`Card costs ${cost} mana but you only have ${me.mana}.`)
+      }
     }
   }
 
   // In PvC the returned state already contains the computer's turn (06 §6.4).
   async function endTurn() {
-    const response = await fetch(`/api/matches/${id}/end-turn`, {
-      method: 'POST',
-      headers: authHeaders(),
-    })
-    if (response.ok) setMatch(await response.json())
+    try {
+      setMatch(await request('POST', `/matches/${id}/end-turn`))
+    } catch {
+      // End-turn errors are not shown yet (unchanged behaviour).
+    }
   }
 
   return (

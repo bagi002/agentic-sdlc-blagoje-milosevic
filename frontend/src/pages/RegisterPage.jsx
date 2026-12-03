@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { request } from '../api.js'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -18,18 +19,11 @@ export default function RegisterPage() {
       return
     }
 
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    if (response.status === 201) {
+    try {
+      await request('POST', '/auth/register', { username, password })
       navigate('/login')
-      return
-    }
-    const data = await response.json()
-    if (response.status === 409) {
-      setError('Username already taken.')
+    } catch (apiError) {
+      setError(apiError.message)
     }
   }
 

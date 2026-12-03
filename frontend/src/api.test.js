@@ -104,3 +104,32 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.5-S6
+// Given: RegisterPage, LoginPage, MatchesPage and MatchPage call the API
+//        client instead of fetch directly
+// When:  npm test runs
+// Then:  the existing scenario tests of the pages pass unchanged (their own
+//        test files) and no source file under src/pages/ calls fetch directly
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_5_s6_given_pages_migrated_to_client_when_npm_test_then_no_page_calls_fetch_directly',
+  () => {
+    // GIVEN
+    const pageSources = import.meta.glob('./pages/*Page.jsx', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+
+    // WHEN
+    const pagesCallingFetch = Object.keys(pageSources).filter((file) =>
+      /\bfetch\(/.test(pageSources[file])
+    )
+
+    // THEN
+    expect(Object.keys(pageSources)).toHaveLength(4)
+    expect(pagesCallingFetch).toEqual([])
+  }
+)
