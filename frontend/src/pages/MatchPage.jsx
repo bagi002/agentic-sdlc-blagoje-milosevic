@@ -125,7 +125,13 @@ export default function MatchPage() {
   }, [id, loaded, isMyTurn, finished])
 
   // A failed initial load replaces the loading text, so the page never hangs.
-  if (!match) return error ? <ErrorMessage message={error} /> : <p>Loading match…</p>
+  if (!match) {
+    return (
+      <main className="match-page">
+        {error ? <ErrorMessage message={error} /> : <p>Loading match…</p>}
+      </main>
+    )
+  }
 
   const opponent = match.players.find((player) => player !== me)
 
