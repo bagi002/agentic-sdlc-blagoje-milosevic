@@ -214,3 +214,42 @@ test(
     expect(screen.getByText('m-1')).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-018-S3
+// Given: alice is signed in and on /matches; she created the PvP match m-1 and
+//        sees "Waiting for an opponent"; bob has joined meanwhile, so the next
+//        GET returns alice active in PLAY phase with mana 1 and hand [0,3,5,1]
+// When:  2 seconds elapse and alice clicks "Play card, 1 mana"
+// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 3 } was
+//        sent, without a reload (QS-U12)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_018_s3_given_alice_waits_and_bob_joined_when_2_seconds_elapse_and_play_1_mana_card_then_one_post_card_index_3',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, WAITING_MATCH))
+      .mockResolvedValueOnce(jsonResponse(200, WAITING_MATCH))
+      .mockResolvedValue(jsonResponse(200, JOINED_MATCH))
+    renderApp('/matches')
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }), { delay: null })
+    expect(await screen.findByText('Waiting for an opponent')).toBeInTheDocument()
+
+    // WHEN
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }), {
+      delay: null,
+    })
+
+    // THEN
+    const posts = global.fetch.mock.calls.filter(
+      ([url, { method }]) => method === 'POST' && url !== '/api/matches'
+    )
+    expect(posts).toHaveLength(1)
+    expect(posts[0][0]).toBe('/api/matches/m-1/cards')
+    expect(JSON.parse(posts[0][1].body)).toEqual({ card_index: 3 })
+  }
+)
