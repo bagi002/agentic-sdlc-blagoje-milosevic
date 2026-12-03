@@ -103,3 +103,36 @@ test(
     expect(within(tiles[1]).getByText('0 damage')).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.2-S2
+// Given: the viewer's hand has mana costs [1, 2] and active_player_id is the
+//        opponent
+// When:  the match view renders
+// Then:  both tiles have the disabled attribute and clicking them sends no
+//        request
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_2_s2_given_hand_1_2_on_opponents_turn_when_view_renders_then_tiles_disabled_and_click_sends_nothing',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, boardMatch({ handCosts: [1, 2], activePlayerId: BOB_ID }))
+      )
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    const hand = await screen.findByRole('list', { name: 'Your hand' })
+    const tiles = within(hand).getAllByRole('button')
+    expect(tiles).toHaveLength(2)
+    for (const tile of tiles) {
+      expect(tile).toBeDisabled()
+      await userEvent.click(tile)
+    }
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)

@@ -132,7 +132,7 @@ export default function MatchPage() {
       <p>Opponent health: {opponent.health}</p>
       <p>Opponent hand size: {opponent.hand_size}</p>
       <ErrorMessage message={error} />
-      <PlayerHand hand={me.hand} disabled={finished} onPlay={playCard} />
+      <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
       {(isMyTurn || finished) && (
         <button type="button" onClick={endTurn} disabled={finished}>
           End Turn
