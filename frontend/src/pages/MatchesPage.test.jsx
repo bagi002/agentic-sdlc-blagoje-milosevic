@@ -123,3 +123,29 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.1-S2
+// Given: POST /api/matches/m-1/join returns 200 OK with the match state
+// When:  the response is received
+// Then:  the browser navigates to /matches/m-1
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_1_s2_given_join_returns_200_with_match_state_when_response_received_then_navigate_to_match_view',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ match_id: 'm-1', mode: 'PvP', status: 'ACTIVE' }),
+    })
+    renderMatchesPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText('Match ID'), 'm-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+
+    // THEN
+    expect(await screen.findByTestId('match-view')).toBeInTheDocument()
+  }
+)

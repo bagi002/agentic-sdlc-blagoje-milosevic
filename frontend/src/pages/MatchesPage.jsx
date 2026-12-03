@@ -19,7 +19,9 @@ export default function MatchesPage() {
 
   async function handleJoin(e) {
     e.preventDefault()
-    await request('POST', `/matches/${matchId.trim()}/join`)
+    const id = matchId.trim()
+    await request('POST', `/matches/${id}/join`)
+    navigate(`/matches/${id}`)
   }
 
   return (
