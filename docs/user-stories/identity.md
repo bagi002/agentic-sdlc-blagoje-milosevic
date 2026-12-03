@@ -870,6 +870,8 @@ Implement a React login form with `username` and `password` fields and a submit 
 * the returned token is stored in memory (not in localStorage or a cookie)
 * the browser navigates to the page where the player can create or join a match (GAME-STORY-001 / GAME-STORY-002)
 
+> **Change (GAME-STORY-015, GAME-FE-015.1-S3):** when GAME-STORY-015 is implemented, the last THEN line reads "the browser navigates to `/menu`" (the main menu, whose entry `Play vs Player` leads to the create/join page). The test of this scenario is updated in the same commit.
+
 #### SCENARIO 2: Invalid credentials show an inline error
 
 **Scenario ID**: IDENTITY-FE-002.1-S2
@@ -950,6 +952,8 @@ SO THAT I never see broken match pages and always know which account I am playin
 * before the click the header shows `Signed in as alice`
 * after the click the session module holds no token and no username
 * the login page is shown, and opening `/matches` again redirects to `/login`
+
+> **Change (GAME-STORY-015):** after the login alice lands on `/menu`, not on `/matches`; the test therefore opens `/matches` first (e.g. through the menu entry `Play vs Player`). The expectations about the header and Logout are unchanged.
 
 ---
 
@@ -1187,6 +1191,8 @@ Extend `src/auth.js`: next to `getToken()` / `setToken()` it keeps the username 
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Route guard); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U3; `docs/architecture/11-risks-and-technical-debts.md` — R-06, TD-06
 
 One wrapper route in `App.jsx` encloses `/matches` and `/matches/:id`. If `getToken()` is `null` it renders `<Navigate to="/login" replace />` and passes the requested location in the navigation state; otherwise it renders the page (inside the App Header, IDENTITY-FE-004.4). After a successful login, `LoginPage` navigates to that requested location, or to `/matches` when there is none. The guard is a navigation aid; the API still rejects unauthenticated requests (§8.1).
+
+> **Change (GAME-STORY-015, GAME-FE-015.1):** the guard also wraps `/menu`, and without a requested location `LoginPage` navigates to `/menu` instead of `/matches`. IDENTITY-FE-004.3-S1 to S4 keep their expectations.
 
 #### SCENARIO 1: `/matches` without a token redirects to login
 

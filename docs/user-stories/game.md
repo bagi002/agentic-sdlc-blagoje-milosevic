@@ -4233,3 +4233,1704 @@ All requests of `MatchPage` (`GET` on load and while polling, play-card, end-tur
 
 **THEN**
 * the alert shows `Something went wrong. Please try again.` and the displayed state is unchanged
+
+---
+
+# GAME-STORY-015: Main Menu
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, App Header, LoginPage, MenuPage, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 1, 2 and 6; §6.5 Frontend: From Login to Game Over (React SPA), steps 1–3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3; `docs/architecture/12-glossary.md` — Main Menu, App Header, Route Guard
+**Pareto**: Supporting
+
+```
+AS A logged-in player
+I WANT a main menu as my starting point, from which I can start a game against the computer with one click, go to the Player vs Player page, open the rules guide or log out, and which I can reach again from every page
+SO THAT I always know where to start and never have to type a URL to find my way around the app
+```
+
+> **Scope note:** today a successful login without a requested route lands on `/matches`, `/` always redirects to `/login`, and the App Header has no way back to a start page. This story adds the guarded route `/menu` with `MenuPage`, makes it the default target after login and the target of `/` with a session, and adds the **Main menu** link to the App Header. It depends on IDENTITY-STORY-004 (route guard, session module, API client, App Header). Play vs Computer uses the existing `POST /matches` endpoint (GAME-BE-001.4), so there is no BE sub-story. The menu entry **Guide** only links to `/guide`; the page itself is GAME-STORY-016.
+>
+> **Changes to existing scenarios** (the expectations change when this story is implemented; the affected tests are updated in the same commit as the scenario that changes them):
+> * IDENTITY-FE-002.1-S1 — after a successful login the browser navigates to `/menu` instead of `/matches` (the menu entry **Play vs Player** leads to the create/join page). Changed by GAME-FE-015.1-S3.
+> * IDENTITY-FE-004.3 (description) — after login `LoginPage` navigates to the requested location, otherwise to `/menu` (was `/matches`). IDENTITY-FE-004.3-S4 is unchanged: a requested route such as `/matches/m-1` still wins.
+> * IDENTITY-STORY-004-S2 — "alice has logged in and is on `/matches`": after the login she lands on `/menu`, so the test first opens `/matches` (e.g. through **Play vs Player**); the expectations about the header and Logout are unchanged.
+> * The unnumbered App test "root URL shows the login page" stays valid only for the case without a session; GAME-FE-015.1-S1/S2 specify both cases.
+> * IDENTITY-FE-004.4-S1 stays valid; the header now additionally contains the link `Main menu` (GAME-FE-015.3).
+>
+> **Test note:** all scenarios of this story are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with the `_match_view` responses of GAME-BE-001.4 and GAME-BE-011.2 and the error envelope of §8.2). The API side of `POST /matches {mode: "PvC"}` is already covered by the pytest E2E test of GAME-STORY-001-S1.
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: After login the player lands on the main menu
+
+**Scenario ID**: GAME-STORY-015-S1
+
+**GIVEN**
+* the SPA holds no session and the player opens `/login` directly (no requested route kept by the guard)
+* `POST /api/auth/login` returns `200 OK` with `{ "token": "<jwt>" }`
+
+**WHEN**
+* the player logs in as `alice` with a valid password
+
+**THEN**
+* the browser is on `/menu`
+* the heading `Main menu` is shown with the entries `Play vs Computer` (button), `Play vs Player` (link), `Guide` (link) and `Log out` (button), in this order
+* the `banner` landmark shows `Signed in as alice` and a link `Main menu`
+
+---
+
+### SCENARIO 2: Play vs Computer starts a PvC match with one click
+
+**Scenario ID**: GAME-STORY-015-S2
+
+**GIVEN**
+* alice is signed in and on `/menu`
+* `POST /api/matches` returns `201 Created` with the PvC match view of `m-1`, where alice is the active player in `PLAY` phase
+* `GET /api/matches/m-1` returns the same state
+
+**WHEN**
+* alice clicks `Play vs Computer`
+
+**THEN**
+* exactly one `POST /api/matches` with body `{ "mode": "PvC" }` was sent (QS-U9)
+* the browser is on `/matches/m-1` and the match view shows `Your turn`
+
+---
+
+### SCENARIO 3: Play vs Player and Guide lead to their pages
+
+**Scenario ID**: GAME-STORY-015-S3
+
+**GIVEN**
+* alice is signed in and on `/menu`
+
+**WHEN**
+* alice clicks `Play vs Player`
+
+**THEN**
+* the browser is on `/matches` and shows the create form (button `Create`) and the join form (field `Match ID`)
+* no request was sent by the click
+* back on `/menu`, the link `Guide` points to `/guide`
+
+---
+
+### SCENARIO 4: Log out from the menu ends the session
+
+**Scenario ID**: GAME-STORY-015-S4
+
+**GIVEN**
+* alice is signed in and on `/menu`
+
+**WHEN**
+* alice clicks `Log out`
+
+**THEN**
+* `getToken()` and `getUsername()` return `null`
+* the login form is shown
+* opening `/menu` again shows the login form (guarded route)
+
+---
+
+### SCENARIO 5: The root URL follows the session
+
+**Scenario ID**: GAME-STORY-015-S5
+
+**GIVEN**
+* the session holds a token for `alice` in the first case and no token in the second case
+
+**WHEN**
+* `<App>` is rendered at `/`
+
+**THEN**
+* with a token the main menu (heading `Main menu`) is shown and the route is `/menu`
+* without a token the login form is shown and the route is `/login`
+* in neither case is `fetch` called
+
+---
+
+### SCENARIO 6: The header brings the player back to the menu from a match
+
+**Scenario ID**: GAME-STORY-015-S6
+
+**GIVEN**
+* alice is signed in and on `/matches/m-1`, an `ACTIVE` match where it is her turn
+
+**WHEN**
+* alice clicks the link `Main menu` in the header
+
+**THEN**
+* the browser is on `/menu` and the heading `Main menu` is shown
+* no request to `/api/matches/m-1` is sent after the click (the match view is unmounted)
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-015.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery)
+
+No new container. `MenuPage` ships in the existing `spa` bundle; the existing nginx fallback (`try_files ... /index.html`) serves the new deep link `/menu`, so a reload of `/menu` loads the SPA, whose guard then sends the player to `/login` (the session is in memory only, R-06).
+
+#### SCENARIO 1: The `/menu` deep link is served by the SPA
+
+**Scenario ID**: GAME-INFRA-015.1-S1
+
+**GIVEN**
+* both containers are running (per IDENTITY-INFRA-001.1)
+
+**WHEN**
+* `GET http://localhost:80/menu` is requested directly (as on a browser reload)
+
+**THEN**
+* the response status is `200 OK` and the body is the SPA's `index.html`, not an nginx `404`
+
+---
+
+### GAME-INFRA-015.2: Data store — not applicable
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Session token in memory); `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (MatchRepository)
+
+The menu stores nothing; the session stays in memory (IDENTITY-INFRA-004.2). Play vs Computer creates a row in the existing `matches` table through the unchanged `POST /matches` (GAME-INFRA-001.2); no schema change.
+
+---
+
+### GAME-INFRA-015.3: Domain events — not applicable
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
+
+Navigation raises no domain events; the menu ignores the `events` of the `POST /matches` response (match creation raises none).
+
+---
+
+### GAME-INFRA-015.4: Monitoring — shared with GAME-INFRA-001.4
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+A match started with Play vs Computer is logged by the API as `match_created` (GAME-INFRA-001.4-S1) and `turn_started`; the SPA adds no logging.
+
+---
+
+### GAME-INFRA-015.5: Docker build and frontend test execution — shared with IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new npm or Python dependency (React Router is already installed, ADR-007); the `spa` image build of IDENTITY-INFRA-004.5 runs the new frontend tests. The backend `kata-tests` image is unchanged.
+
+#### SCENARIO 1: Menu tests pass in the spa image build
+
+**Scenario ID**: GAME-INFRA-015.5-S1
+
+**GIVEN**
+* the GAME-STORY-015 Vitest tests exist under `frontend/src/` and the updated tests of IDENTITY-FE-002.1-S1 and IDENTITY-STORY-004-S2 expect `/menu`
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-015 tests and every earlier frontend test as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+None — Play vs Computer uses the existing `POST /matches` (GAME-BE-001.4) with `{ "mode": "PvC" }`, which already creates the match with the computer in the second seat and runs the player's start of turn (§6.4), and the match view is loaded with the existing `GET /matches/{id}` (GAME-BE-011.2).
+
+---
+
+## FE Stories
+
+### GAME-FE-015.1: Routes — guarded `/menu`, `/` by session, `/menu` as default after login
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, LoginPage); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 1; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3
+
+`App.jsx` adds the route `/menu` (rendering `MenuPage`) inside the existing `RequireSession` guard, next to `/matches` and `/matches/:id`, so it gets the App Header and the redirect to `/login` with the requested location kept. The `/` route redirects (with `replace`) to `/menu` when `getToken()` returns a token, otherwise to `/login`. `LoginPage` navigates after a `200` to the location kept by the guard, otherwise to `/menu` (was `/matches`). `/login`, `/register` and (GAME-STORY-016) `/guide` stay outside the guard.
+
+#### SCENARIO 1: `/` with a session redirects to the menu
+
+**Scenario ID**: GAME-FE-015.1-S1
+
+**GIVEN**
+* the session holds a token for `alice`
+
+**WHEN**
+* `<App>` is rendered at `/`
+
+**THEN**
+* the current route is `/menu` and the heading `Main menu` is shown
+
+#### SCENARIO 2: `/` without a session still redirects to login
+
+**Scenario ID**: GAME-FE-015.1-S2
+
+**GIVEN**
+* the session holds no token
+
+**WHEN**
+* `<App>` is rendered at `/`
+
+**THEN**
+* the current route is `/login` and the login form is shown
+
+#### SCENARIO 3: Login without a requested route lands on `/menu`
+
+**Scenario ID**: GAME-FE-015.1-S3
+
+**GIVEN**
+* the visitor opened `/login` directly
+* `POST /api/auth/login` returns `200 OK` with a token
+
+**WHEN**
+* the visitor submits valid credentials
+
+**THEN**
+* the current route is `/menu` (not `/matches`)
+
+#### SCENARIO 4: A requested route still wins over the menu
+
+**Scenario ID**: GAME-FE-015.1-S4
+
+**GIVEN**
+* the session holds no token and `<App>` was rendered at `/matches/m-1`, so the login form is shown
+* `POST /api/auth/login` returns `200 OK` with a token
+
+**WHEN**
+* the player submits valid credentials
+
+**THEN**
+* the current route is `/matches/m-1` (not `/menu`)
+
+#### SCENARIO 5: `/menu` without a session redirects to login and back
+
+**Scenario ID**: GAME-FE-015.1-S5
+
+**GIVEN**
+* the session holds no token
+
+**WHEN**
+* `<App>` is rendered at `/menu`, and the player then logs in with valid credentials
+
+**THEN**
+* the login form is shown on the first render and `fetch` was not called before the login
+* after the login the current route is `/menu`
+
+---
+
+### GAME-FE-015.2: MenuPage with Play vs Computer, Play vs Player, Guide and Log out
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MenuPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 2; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U6
+
+New page `src/pages/MenuPage.jsx` in the styled page layout of the shared stylesheet (menu styles added to `src/styles.css`, no new dependency). It shows the heading `Main menu` (`<h1>`) and four entries in this order:
+
+| Entry | Element | Action |
+|---|---|---|
+| `Play vs Computer` | `<button>` | `POST /matches {mode: "PvC"}` through the API client; `201` → navigate to `/matches/{match_id}`. The button is `disabled` while the request is pending, so a double click sends one request. An error shows the API client's message in the `role="alert"` element, the player stays on `/menu` and the button is enabled again; a `401` ends the session (IDENTITY-FE-004.5-S3) |
+| `Play vs Player` | link (`<Link to="/matches">`) | Opens the existing create / join page (GAME-FE-001.1, GAME-FE-012.1) |
+| `Guide` | link (`<Link to="/guide">`) | Opens the rules guide (GAME-STORY-016) |
+| `Log out` | `<button>` | `clearSession()` and navigate to `/login` with `replace` (same behaviour as the header's `Logout`, IDENTITY-FE-004.4) |
+
+The page passes the new match to `MatchPage` only through the URL (§5.4 Dependency rules).
+
+#### SCENARIO 1: The menu shows its four entries
+
+**Scenario ID**: GAME-FE-015.2-S1
+
+**GIVEN**
+* the session holds a token for `alice`
+
+**WHEN**
+* `<App>` is rendered at `/menu`
+
+**THEN**
+* the heading `Main menu` is shown
+* the entries are, in this order, the button `Play vs Computer`, the link `Play vs Player` (`href` `/matches`), the link `Guide` (`href` `/guide`) and the button `Log out`
+* `fetch` was not called on render
+
+#### SCENARIO 2: Play vs Computer sends one PvC create request
+
+**Scenario ID**: GAME-FE-015.2-S2
+
+**GIVEN**
+* alice is on `/menu`
+* `POST /api/matches` stays pending until the test resolves it
+
+**WHEN**
+* alice clicks `Play vs Computer` twice
+
+**THEN**
+* `fetch` was called exactly once, with `POST /api/matches`, header `Authorization: Bearer <token>` and body `{ "mode": "PvC" }`
+* while the request is pending the button `Play vs Computer` has the `disabled` attribute
+
+#### SCENARIO 3: A created PvC match opens the match view
+
+**Scenario ID**: GAME-FE-015.2-S3
+
+**GIVEN**
+* `POST /api/matches` returns `201 Created` with `match_id` `m-7`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the current route is `/matches/m-7`
+
+#### SCENARIO 4: A failed create shows a readable message and stays on the menu
+
+**Scenario ID**: GAME-FE-015.2-S4
+
+**GIVEN**
+* `POST /api/matches` returns `500` (or the network request fails)
+
+**WHEN**
+* alice clicks `Play vs Computer`
+
+**THEN**
+* the alert shows `Something went wrong. Please try again.`
+* the current route is still `/menu` and the button `Play vs Computer` is enabled again
+* the text `500` is not shown
+
+#### SCENARIO 5: Play vs Player opens the Matches page without a request
+
+**Scenario ID**: GAME-FE-015.2-S5
+
+**GIVEN**
+* alice is on `/menu`
+
+**WHEN**
+* alice clicks the link `Play vs Player`
+
+**THEN**
+* the current route is `/matches` and the button `Create` and the field `Match ID` are shown
+* `fetch` was not called
+
+#### SCENARIO 6: Log out clears the session
+
+**Scenario ID**: GAME-FE-015.2-S6
+
+**GIVEN**
+* alice is on `/menu` with a session
+
+**WHEN**
+* alice clicks `Log out`
+
+**THEN**
+* `getToken()` and `getUsername()` return `null`
+* the current route is `/login` and no `banner` with `Signed in as` is present
+
+---
+
+### GAME-FE-015.3: App Header — Main menu link
+
+**Parent**: GAME-STORY-015
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App Header); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 1 and 6; `docs/architecture/12-glossary.md` — App Header
+
+`AppHeader` gets a link `Main menu` (`<Link to="/menu">`, a real `<a>` element) next to `Signed in as <username>` and the `Logout` button. Because the route guard renders the header above every guarded page, the link appears on `/menu`, `/matches` and `/matches/:id`. Public pages still show no header (IDENTITY-FE-004.4-S3).
+
+#### SCENARIO 1: The header contains the Main menu link on every guarded page
+
+**Scenario ID**: GAME-FE-015.3-S1
+
+**GIVEN**
+* the session holds a token and the username `alice`
+
+**WHEN**
+* `<App>` is rendered at `/menu`, at `/matches` and at `/matches/m-1` (each separately)
+
+**THEN**
+* on each page the `banner` landmark contains a link named `Main menu` with `href` `/menu`, the text `Signed in as alice` and the button `Logout`
+
+#### SCENARIO 2: The Main menu link opens the menu
+
+**Scenario ID**: GAME-FE-015.3-S2
+
+**GIVEN**
+* alice is on `/matches`
+
+**WHEN**
+* alice clicks the header link `Main menu`
+
+**THEN**
+* the current route is `/menu` and the heading `Main menu` is shown
+* the session is unchanged (`getToken()` still returns the token)
+
+#### SCENARIO 3: Public pages still have no header link
+
+**Scenario ID**: GAME-FE-015.3-S3
+
+**GIVEN**
+* the session holds no token
+
+**WHEN**
+* `<App>` is rendered at `/login`, and separately at `/register`
+
+**THEN**
+* no link named `Main menu` and no button named `Logout` are present
+
+---
+
+# GAME-STORY-016: Rules Guide
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage, Card (card tile) / CardBack, LoginPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, Accessibility and testability, Visual design, Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10, QS-U8, QS-T4; `docs/architecture/12-glossary.md` — Guide, Card Tile, Card Back, Reduced Motion
+**Pareto**: Supporting
+
+```
+AS A visitor or player who does not know the game yet
+I WANT an illustrated page that explains every rule of the game — the goal, the deck, the start, a turn, playing cards, Bleeding Out, Overload, Dud, winning and the two game modes — with the same card tiles as on the board
+SO THAT I understand what happens in a match before I play, without an account and without reading the kata text
+```
+
+> **Scope note:** the guide is a public, static page (`/guide`, outside the route guard): no API request, no session needed. It is linked from the main menu (GAME-STORY-015, entry `Guide`) and from the login page. Its illustrations reuse the shared `Card` and `CardBack` components of GAME-STORY-013 as static images (`role="img"`), so the guide shows exactly the tiles the player later sees on the board. The page depends on GAME-STORY-015 only for the back link target `/menu`. The rule texts describe the behaviour implemented by `TurnEngine`, `ComputerAI` and the match factory (`src/game/`); the guide never states a rule the backend does not enforce.
+>
+> **Test note:** jsdom does not run CSS animations, so the scenarios check headings, regions, texts, roles and accessible names (QS-T4); the reduced-motion rule is checked by reading the stylesheet in a Vitest test, as in GAME-STORY-013. All scenarios are App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` replaced by a spy that must not be called).
+
+Content of the guide (each row is one `<section>` with an `<h2>` heading, exposed as a `region` named by its heading; the texts are the exact sentences the scenarios check):
+
+| Section heading | Text (exact sentences) | Illustration (shared components) |
+|---|---|---|
+| `Goal` | `Both players start with 30 health.` `Bring your opponent's health to 0 to win.` | — |
+| `Your deck` | `Each player has a deck of 20 cards.` `A card's mana cost is also the damage it deals.` | A list `Deck of 20 cards` with 20 `Card` tiles named `Card, <N> mana` for the costs 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8 in this order |
+| `The start` | `Each player starts with 3 cards in hand and 0 mana slots.` | 3 `CardBack` tiles named `Starting card` |
+| `Each turn` | `You get one more mana slot, up to 10.` `Your mana is refilled to your number of mana slots.` `You draw one card from your deck.` | 1 `CardBack` tile named `Drawn card` |
+| `Playing cards` | `Play a card by paying its mana cost; it deals that much damage to your opponent.` `Play as many cards as your mana allows, then end your turn.` | 1 `Card` tile named `Card, 3 mana` (its face shows `3 damage`) |
+| `Bleeding Out` | `If your deck is empty when you have to draw, you take 1 damage instead.` | 1 empty card slot `role="img"` named `Empty deck` |
+| `Overload` | `If you already hold 5 cards, the card you draw is discarded.` | 5 `CardBack` tiles named `Card in hand` and 1 `CardBack` named `Discarded card` |
+| `Dud` | `A 0-mana card costs nothing and deals no damage.` | 1 `Card` tile named `Card, 0 mana` (its face shows `0 damage`) |
+| `Winning` | `When a player's health drops to 0 or below, the other player wins the match.` | — |
+| `Player vs Computer and Player vs Player` | `Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.` `Player vs Player: create a match and share its match ID, or join a friend's match with its ID.` | — |
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: A visitor without an account reads the guide from the login page
+
+**Scenario ID**: GAME-STORY-016-S1
+
+**GIVEN**
+* the SPA holds no session and the visitor is on `/login`
+
+**WHEN**
+* the visitor clicks the link `Guide`
+
+**THEN**
+* the current route is `/guide` (no redirect to `/login`) and the heading `How to play` is shown
+* the regions `Goal`, `Your deck`, `The start`, `Each turn`, `Playing cards`, `Bleeding Out`, `Overload`, `Dud`, `Winning` and `Player vs Computer and Player vs Player` are shown in this order (QS-U10)
+* `fetch` was not called
+* the link `Back to login` is shown
+
+---
+
+### SCENARIO 2: The deck section shows the 20 kata cards as card tiles
+
+**Scenario ID**: GAME-STORY-016-S2
+
+**GIVEN**
+* the visitor is on `/guide`
+
+**WHEN**
+* the visitor reads the section `Your deck`
+
+**THEN**
+* the list `Deck of 20 cards` contains exactly 20 images, named `Card, 0 mana`, `Card, 0 mana`, `Card, 1 mana`, `Card, 1 mana`, `Card, 2 mana`, `Card, 2 mana`, `Card, 2 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 4 mana`, `Card, 4 mana`, `Card, 4 mana`, `Card, 5 mana`, `Card, 5 mana`, `Card, 6 mana`, `Card, 6 mana`, `Card, 7 mana`, `Card, 8 mana` in this order
+* each tile shows its damage on the face (e.g. the `Card, 8 mana` tile contains `8 damage`)
+
+---
+
+### SCENARIO 3: A signed-in player opens the guide from the menu and returns
+
+**Scenario ID**: GAME-STORY-016-S3
+
+**GIVEN**
+* alice is signed in and on `/menu`
+
+**WHEN**
+* alice clicks the menu link `Guide`, then the link `Back to main menu`
+
+**THEN**
+* after the first click the heading `How to play` is shown, without a `Logout` button (the guide is outside the guard) and without a `fetch` call
+* after the second click the current route is `/menu` and the heading `Main menu` is shown
+* the session is unchanged (`getToken()` still returns the token)
+
+---
+
+### SCENARIO 4: The special rules are explained with illustrations
+
+**Scenario ID**: GAME-STORY-016-S4
+
+**GIVEN**
+* the visitor is on `/guide`
+
+**WHEN**
+* the visitor reads the sections `Bleeding Out`, `Overload` and `Dud`
+
+**THEN**
+* `Bleeding Out` contains `If your deck is empty when you have to draw, you take 1 damage instead.` and the image `Empty deck`
+* `Overload` contains `If you already hold 5 cards, the card you draw is discarded.`, five images `Card in hand` and one image `Discarded card`
+* `Dud` contains `A 0-mana card costs nothing and deals no damage.` and the image `Card, 0 mana` showing `0 damage`
+
+---
+
+### SCENARIO 5: With reduced motion the same guide is shown
+
+**Scenario ID**: GAME-STORY-016-S5
+
+**GIVEN**
+* `window.matchMedia('(prefers-reduced-motion: reduce)')` matches
+
+**WHEN**
+* the visitor opens `/guide`
+
+**THEN**
+* the same headings, regions, texts and images as in GAME-STORY-016-S1 and S2 are shown (QS-U8)
+* the global stylesheet's `@media (prefers-reduced-motion: reduce)` block sets `animation: none` and `transition: none` for the guide's animated elements (`.guide` and its card tiles)
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-016.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery)
+
+No new container. `GuidePage` and its styles ship in the existing `spa` bundle; the guide has no images or fonts of its own (the card tiles are CSS), so no new static asset is served. The nginx fallback serves the deep link `/guide`.
+
+#### SCENARIO 1: The `/guide` deep link is served by the SPA
+
+**Scenario ID**: GAME-INFRA-016.1-S1
+
+**GIVEN**
+* both containers are running (per IDENTITY-INFRA-001.1)
+
+**WHEN**
+* `GET http://localhost:80/guide` is requested directly (as on a browser reload)
+
+**THEN**
+* the response status is `200 OK` and the body is the SPA's `index.html`, not an nginx `404`
+
+---
+
+### GAME-INFRA-016.2: Data store — not applicable
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage, Dependency rules)
+
+The guide is static content in the bundle; it reads no data from the API, the browser storage or the session (except `getToken()` to choose the back link) and no table changes.
+
+---
+
+### GAME-INFRA-016.3: Domain events — not applicable
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
+
+The guide describes the rules behind the events (Bleeding Out, Overload, Dud) in text, but it receives and raises no events.
+
+---
+
+### GAME-INFRA-016.4: Monitoring — not applicable
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+The guide sends no request, so nothing is logged by the API; the SPA adds no logging.
+
+---
+
+### GAME-INFRA-016.5: Docker build and frontend test execution — shared with IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No UI framework, icon set, image or animation library is added (ADR-007); `package.json` keeps its current dependencies.
+
+#### SCENARIO 1: Guide tests pass in the spa image build without new dependencies
+
+**Scenario ID**: GAME-INFRA-016.5-S1
+
+**GIVEN**
+* the GAME-STORY-016 Vitest tests exist under `frontend/src/`
+* `package.json` lists only `react`, `react-dom` and `react-router-dom` as runtime dependencies
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-016 tests as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+None — the guide is static and calls no endpoint (QS-U10: `fetch` is not called).
+
+---
+
+## FE Stories
+
+### GAME-FE-016.1: Public `/guide` route, GuidePage frame and links
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, GuidePage, LoginPage, Dependency rules); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 3; §6.5 Frontend: From Login to Game Over (React SPA), step 2; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10
+
+`App.jsx` adds the route `/guide` (rendering `GuidePage`) outside the `RequireSession` guard, so it renders with and without a session and without the App Header. New page `src/pages/GuidePage.jsx` with the heading `How to play` (`<h1>`) above the sections of GAME-FE-016.2. It imports neither the API client nor anything that sends a request; it reads `getToken()` only to choose its back link: with a token the link `Back to main menu` (`/menu`), otherwise the link `Back to login` (`/login`). `LoginPage` gets a link `Guide` to `/guide` below the existing `Register` link (IDENTITY-FE-004.2 keeps passing).
+
+#### SCENARIO 1: `/guide` renders without a session and without a request
+
+**Scenario ID**: GAME-FE-016.1-S1
+
+**GIVEN**
+* the session holds no token and `fetch` is a spy
+
+**WHEN**
+* `<App>` is rendered at `/guide`
+
+**THEN**
+* the heading `How to play` is shown and the current route is still `/guide`
+* `fetch` was not called
+* no button named `Logout` is present
+
+#### SCENARIO 2: The back link depends on the session
+
+**Scenario ID**: GAME-FE-016.1-S2
+
+**GIVEN**
+* the session holds no token in the first case and a token for `alice` in the second case
+
+**WHEN**
+* `<App>` is rendered at `/guide`
+
+**THEN**
+* without a token the link `Back to login` with `href` `/login` is shown and no link `Back to main menu`
+* with a token the link `Back to main menu` with `href` `/menu` is shown and no link `Back to login`
+
+#### SCENARIO 3: The login page links to the guide
+
+**Scenario ID**: GAME-FE-016.1-S3
+
+**GIVEN**
+* the visitor is on `/login`
+
+**WHEN**
+* the visitor clicks the link `Guide`
+
+**THEN**
+* the heading `How to play` is shown
+* the links `Register` (IDENTITY-FE-004.2-S1) and `Guide` are both present on the login page before the click
+
+---
+
+### GAME-FE-016.2: Rule sections with card-tile illustrations
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage, Card (card tile) / CardBack); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Accessibility and testability, Visual design); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10, QS-T4; `docs/architecture/12-glossary.md` — Guide, Card Tile, Card Back
+
+`GuidePage` renders the ten sections of the content table above in that order, each a `<section aria-labelledby>` with an `<h2>`, so tests find it as a `region` by name. The illustrations use the shared `Card` component without `onClick` (it then renders a static `role="img"` with the given accessible name and shows `<N> damage` on its face) and `CardBack` with a label; the deck tiles are items of a `<ul aria-label="Deck of 20 cards">`. The only new illustration element is the `Empty deck` slot (`role="img"`, a dashed card outline). No card value is hard-coded twice: the deck section maps the kata's 20 mana costs (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8) to tiles.
+
+#### SCENARIO 1: All ten sections are present in order
+
+**Scenario ID**: GAME-FE-016.2-S1
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the regions of the page are queried by role
+
+**THEN**
+* the regions are `Goal`, `Your deck`, `The start`, `Each turn`, `Playing cards`, `Bleeding Out`, `Overload`, `Dud`, `Winning`, `Player vs Computer and Player vs Player`, in this order, each with an `<h2>` of the same name
+
+#### SCENARIO 2: Goal, start and turn texts state the numbers of the kata
+
+**Scenario ID**: GAME-FE-016.2-S2
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the sections `Goal`, `The start` and `Each turn` are read
+
+**THEN**
+* `Goal` contains `Both players start with 30 health.` and `Bring your opponent's health to 0 to win.`
+* `The start` contains `Each player starts with 3 cards in hand and 0 mana slots.` and exactly 3 images named `Starting card`
+* `Each turn` contains `You get one more mana slot, up to 10.`, `Your mana is refilled to your number of mana slots.`, `You draw one card from your deck.` and one image `Drawn card`
+
+#### SCENARIO 3: The deck list has the 20 kata mana costs
+
+**Scenario ID**: GAME-FE-016.2-S3
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the list `Deck of 20 cards` is read
+
+**THEN**
+* it has 20 list items; their images are named `Card, <N> mana` with N = 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8 in this order
+* the section contains `Each player has a deck of 20 cards.` and `A card's mana cost is also the damage it deals.`
+
+#### SCENARIO 4: Playing cards and winning are explained
+
+**Scenario ID**: GAME-FE-016.2-S4
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the sections `Playing cards` and `Winning` are read
+
+**THEN**
+* `Playing cards` contains `Play a card by paying its mana cost; it deals that much damage to your opponent.`, `Play as many cards as your mana allows, then end your turn.` and the image `Card, 3 mana` containing `3 damage`
+* `Winning` contains `When a player's health drops to 0 or below, the other player wins the match.`
+
+#### SCENARIO 5: Bleeding Out, Overload and Dud have their illustrations
+
+**Scenario ID**: GAME-FE-016.2-S5
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the sections `Bleeding Out`, `Overload` and `Dud` are read
+
+**THEN**
+* `Bleeding Out` contains its sentence from the content table and one image `Empty deck`
+* `Overload` contains its sentence, exactly 5 images `Card in hand` and 1 image `Discarded card`
+* `Dud` contains its sentence and one image `Card, 0 mana` containing `0 damage`
+* no element in the guide is a button (the tiles are images, not playable cards)
+
+#### SCENARIO 6: The two game modes are described
+
+**Scenario ID**: GAME-FE-016.2-S6
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the section `Player vs Computer and Player vs Player` is read
+
+**THEN**
+* it contains `Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.`
+* it contains `Player vs Player: create a match and share its match ID, or join a friend's match with its ID.`
+
+---
+
+### GAME-FE-016.3: Guide layout, styles and reduced motion
+
+**Parent**: GAME-STORY-016
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Shared UI components + global stylesheet); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Visual design, Game board and animations); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U8
+
+The guide layout lives in the global stylesheet `src/styles.css` under the class `guide` and uses only the existing `:root` tokens (colours, spacing, radius) and the existing card classes (`card`, `card--face`, `card--back`), so the illustrations look exactly like the board's tiles. Sections are laid out as cards on a table (a step number or rule badge per section, the deck as a fanned row of tiles that wraps on narrow screens). A light entrance animation (the deck tiles are dealt one after another with `@keyframes guide-deal`) is allowed; it is switched off under `@media (prefers-reduced-motion: reduce)` and the content is complete without it.
+
+#### SCENARIO 1: The guide styles use the shared tokens and card classes
+
+**Scenario ID**: GAME-FE-016.3-S1
+
+**GIVEN**
+* the global stylesheet `src/styles.css`
+
+**WHEN**
+* a Vitest test reads the file
+
+**THEN**
+* it contains rules for the class `guide`
+* the `guide` rules use `var(--...)` tokens declared on `:root` and declare no new colour literal outside `:root`
+
+#### SCENARIO 2: Reduced motion switches the guide animation off
+
+**Scenario ID**: GAME-FE-016.3-S2
+
+**GIVEN**
+* the global stylesheet `src/styles.css`
+
+**WHEN**
+* a Vitest test reads its `@media (prefers-reduced-motion: reduce)` block
+
+**THEN**
+* the block sets `animation: none` and `transition: none` for `.guide` and its card tiles (in addition to the board rules of GAME-FE-013.1)
+
+#### SCENARIO 3: The illustrations are the shared card tiles
+
+**Scenario ID**: GAME-FE-016.3-S3
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the image `Card, 3 mana` in `Playing cards` and the image `Drawn card` in `Each turn` are inspected
+
+**THEN**
+* `Card, 3 mana` is rendered by the shared `Card` component (it shows `3 damage` and has the same accessible structure as the play-area cards of GAME-STORY-013)
+* `Drawn card` is rendered by the shared `CardBack` component and shows no mana value
+
+---
+
+# GAME-STORY-017: Rematch
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), Match, MatchService, MatchRepository, Match Blueprint, Match view (response body)); §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, API client); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 4–6 and error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7, QS-U11; `docs/architecture/12-glossary.md` — Rematch, rematch_id, Game-Over Banner
+**Pareto**: Supporting
+
+```
+AS A player whose match has just ended
+I WANT to start a new game against the same opponent with one click — against the computer at once, and in Player vs Player in the same new match as my opponent — or go back to the main menu
+SO THAT I can keep playing without creating and sharing a new match ID
+```
+
+> **Scope note:** today a finished match is a dead end: the game-over banner (GAME-STORY-014) disables every control and the player has to go back through the header. ADR-009 chooses a rematch as a **new match linked from the finished one**: `POST /matches/{id}/rematch` creates a match with the same mode and the same two players already seated (the requester first and active) and stores its ID as `rematch_id` on the finished match; asking again returns the linked match (`200`), so both PvP players meet in it without a join step. The finished match is not changed except for the link. This story adds the backend (GAME-BE-017.1 to 017.4) and the game-over actions **Rematch** / **Join rematch** and **Main menu** in the match view (GAME-FE-017.1 to 017.3). It depends on GAME-STORY-014 (`winner_id`, banner) and GAME-STORY-015 (`/menu`).
+>
+> **Test note:** GAME-STORY-017-S1 to S4 are API-level pytest E2E tests in `tests/e2e/` (real Flask app, real Identity and Game services, temporary SQLite database, no mocks; finished matches are prepared through the real `MatchRepository` as in `tests/e2e/test_match_outcome_e2e.py`). GAME-STORY-017-S5 to S7 are App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, fake timers for polling, `fetch` stubbed with `_match_view` responses that include `winner_id` and `rematch_id`).
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: A PvC rematch starts a new game against the computer (API)
+
+**Scenario ID**: GAME-STORY-017-S1
+
+**GIVEN**
+* alice is registered and logged in and holds a valid JWT
+* alice's PvC match `m-1` is `FINISHED` with `winner_id` = `computer` and has no `rematch_id`
+
+**WHEN**
+* alice submits `POST /matches/m-1/rematch` without a body
+
+**THEN**
+* the response status is `201 Created` and the body is the match view of a new match `m-2` (`match_id` ≠ `m-1`) with `mode` = `PvC`, `status` = `ACTIVE`, `phase` = `PLAY`, `active_player_id` = alice, `winner_id` = `null`, `rematch_id` = `null` and `events` = `[]`
+* in `m-2` alice has `health` 30, `mana_slots` 1, `mana` 1, 4 cards in `hand` and `deck_size` 16; the `computer` has `health` 30, `mana_slots` 0, `hand_size` 3 and `deck_size` 17 (QS-C8)
+* a following `GET /matches/m-1` returns `status` = `FINISHED`, `winner_id` = `computer`, unchanged players and `rematch_id` = `m-2`
+
+---
+
+### SCENARIO 2: Both PvP players end up in the same rematch (API)
+
+**Scenario ID**: GAME-STORY-017-S2
+
+**GIVEN**
+* alice and bob are registered and logged in and played the PvP match `m-1`, which is `FINISHED` with `winner_id` = alice and no `rematch_id`
+* the `matches` table holds N rows
+
+**WHEN**
+* bob submits `POST /matches/m-1/rematch`
+* then alice submits `POST /matches/m-1/rematch`
+
+**THEN**
+* bob's response is `201 Created` with a new match `m-2` where bob sits in the first seat and is the active player in `PLAY` phase and alice sits in the second seat (no join step)
+* alice's response is `200 OK` with the same `match_id` `m-2`, built for alice (her `hand` is present, bob's is reduced to `hand_size`) (QS-C9)
+* the `matches` table holds N + 1 rows
+* `GET /matches/m-1` returns `rematch_id` = `m-2` for both players, and a third `POST /matches/m-1/rematch` by bob returns `200` with `m-2` again
+
+---
+
+### SCENARIO 3: A rematch of a match that is still running is rejected (API)
+
+**Scenario ID**: GAME-STORY-017-S3
+
+**GIVEN**
+* alice and bob play the PvP match `m-1`, which is still `ACTIVE`
+* the `matches` table holds N rows
+
+**WHEN**
+* alice submits `POST /matches/m-1/rematch`
+
+**THEN**
+* the response status is `409 Conflict` and the body matches `{ "error": { "code": "MATCH_NOT_FINISHED", ... } }` (QS-C10)
+* the `matches` table still holds N rows and `GET /matches/m-1` returns `rematch_id` = `null` and the unchanged state
+
+---
+
+### SCENARIO 4: A non-participant gets 403 whatever the match status (API)
+
+**Scenario ID**: GAME-STORY-017-S4
+
+**GIVEN**
+* alice and bob have the `FINISHED` PvP match `m-1` and the `ACTIVE` PvP match `m-3`
+* charlie is registered and logged in but plays in neither match
+* no match exists with id `unknown-id`
+
+**WHEN**
+* charlie submits `POST /matches/m-1/rematch`, `POST /matches/m-3/rematch` and `POST /matches/unknown-id/rematch`
+
+**THEN**
+* both `m-1` and `m-3` answer `403 Forbidden` with code `NOT_PARTICIPANT` (the status check is not reached, so the response does not reveal whether the match is finished, QS-S7)
+* `unknown-id` answers `404 Not Found` with code `MATCH_NOT_FOUND`
+* no match row is created and `m-1` still has `rematch_id` = `null`
+
+---
+
+### SCENARIO 5: Rematch against the computer from the game-over banner
+
+**Scenario ID**: GAME-STORY-017-S5
+
+**GIVEN**
+* alice is signed in and on `/matches/m-1`, a PvC match that is `FINISHED` with `winner_id` = alice (banner `You won`)
+* `POST /api/matches/m-1/rematch` returns `201 Created` with the PvC match view of `m-2`, where alice is active in `PLAY` phase with `health` 30
+* `GET /api/matches/m-2` returns the same state
+
+**WHEN**
+* alice clicks `Rematch`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/rematch` was sent
+* the current route is `/matches/m-2`, the view shows `Your turn` and `Health: 30`, and neither the banner `You won` nor the button `Rematch` is shown
+
+---
+
+### SCENARIO 6: The PvP opponent sees the rematch and joins it
+
+**Scenario ID**: GAME-STORY-017-S6
+
+**GIVEN**
+* bob is signed in and on `/matches/m-1`, a PvP match that is `FINISHED` with `winner_id` = alice and `rematch_id` = `null` (banner `You lost`)
+* alice has meanwhile requested the rematch `m-2`, so the next `GET /api/matches/m-1` returns `rematch_id` = `m-2`
+* `POST /api/matches/m-1/rematch` returns `200 OK` with the match view of `m-2` for bob, where alice is the active player; `GET /api/matches/m-2` returns the same state
+
+**WHEN**
+* the 5-second rematch poll interval elapses (fake timers)
+* bob clicks `Join rematch`
+
+**THEN**
+* after the poll the text `Your opponent wants a rematch` and the button `Join rematch` are shown, and no button named `Rematch`
+* after further 5-second intervals no further `GET /api/matches/m-1` is sent (polling stopped, QS-U11)
+* after the click the current route is `/matches/m-2` and the view shows `Opponent's turn`
+
+---
+
+### SCENARIO 7: Main menu leaves the finished match
+
+**Scenario ID**: GAME-STORY-017-S7
+
+**GIVEN**
+* alice is signed in and on `/matches/m-1`, a finished PvP match with `rematch_id` = `null`, so the view polls every 5 s
+
+**WHEN**
+* alice clicks the button `Main menu` under the banner
+
+**THEN**
+* the current route is `/menu` and the heading `Main menu` is shown
+* no request was sent by the click, and after further 5-second intervals no `GET /api/matches/m-1` is sent
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-017.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
+
+No new container. The new route `POST /matches/{id}/rematch` is part of the existing `api` container and reached by the SPA through the existing nginx proxy (`/api/` → `http://api:5000/`).
+
+#### SCENARIO 1: The rematch route is reachable through the proxy
+
+**Scenario ID**: GAME-INFRA-017.1-S1
+
+**GIVEN**
+* both containers are running (per IDENTITY-INFRA-001.1)
+
+**WHEN**
+* `POST http://localhost:80/api/matches/unknown-id/rematch` is sent without a JWT
+
+**THEN**
+* the response status is `401 Unauthorized` with the §8.2 envelope from the Flask API (the route exists behind the proxy; not an nginx `404` or `405`)
+
+---
+
+### GAME-INFRA-017.2: Data store — `rematch_id` in the stored aggregate, no migration
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-009 (Consequences); `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (MatchRepository); `docs/architecture/02-constraints.md` — CV-05 Explicit migrations
+
+`rematch_id` is stored inside the JSON of `matches.state`, like `winner_id`; there is **no new SQL column** and **no data migration**: rows written before this change have no `rematch_id`, which loads as `null`, the correct value for every existing match (GAME-BE-017.1-S3). The conditional link of GAME-BE-017.2 uses SQLite's `json_extract(state, '$.rematch_id') IS NULL` inside one transaction, so the SQLite build of the images must include the JSON functions.
+
+#### SCENARIO 1: The JSON condition works in the kata-tests image
+
+**Scenario ID**: GAME-INFRA-017.2-S1
+
+**GIVEN**
+* the `kata-tests` image (GAME-INFRA-004.5) has been built with the GAME-BE-017.2 tests
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the GAME-BE-017.2 tests, which run `json_extract` against a real SQLite database, pass and the container exits with code 0
+
+#### SCENARIO 2: Existing migrations leave the rows unchanged
+
+**Scenario ID**: GAME-INFRA-017.2-S2
+
+**GIVEN**
+* a database with `FINISHED` and `ACTIVE` rows written before this change (no `rematch_id` key)
+
+**WHEN**
+* `run_migrations(connection)` of `src/game/migrations.py` is executed (container start)
+
+**THEN**
+* no row's `state` gains or loses a `rematch_id` key and the schema of `matches` is unchanged (`match_id`, `state`)
+
+---
+
+### GAME-INFRA-017.3: Domain events — not applicable
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/09-architecture-decisions.md` — ADR-009
+
+§8.5 defines no rematch event and ADR-009 adds none. The start of turn of the new match runs on fresh decks and hands, so it raises no `BleedingOut` or `CardDiscarded`; the rematch response therefore has `events` = `[]` (GAME-STORY-017-S1).
+
+---
+
+### GAME-INFRA-017.4: Monitoring — rematch logging
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+§8.3 logs match lifecycle events at `INFO` and requests out of sequence at `WARNING`. A created rematch is logged as `rematch_created` with the finished `match_id`, the new `rematch_id` and the `mode`, followed by the existing `turn_started`; a rejected rematch of a running match is logged as `match_not_finished` at `WARNING` without a stack trace. JWT tokens are never written to the log.
+
+#### SCENARIO 1: A created rematch emits an INFO log line
+
+**Scenario ID**: GAME-INFRA-017.4-S1
+
+**GIVEN**
+* the `api` container is running with `FLASK_ENV=production`
+
+**WHEN**
+* a `POST /matches/{id}/rematch` request is answered with `201`
+
+**THEN**
+* stdout contains a JSON log line at level `INFO` with the event `rematch_created`, the finished `match_id`, the `rematch_id` and the `mode`
+* a `200` answer (rematch already linked) adds no `rematch_created` line
+* no log line contains the JWT
+
+#### SCENARIO 2: A rejected rematch emits a WARNING without a stack trace
+
+**Scenario ID**: GAME-INFRA-017.4-S2
+
+**GIVEN**
+* the `api` container is running
+
+**WHEN**
+* a `POST /matches/{id}/rematch` request for an `ACTIVE` match is answered with `409 MATCH_NOT_FINISHED`
+
+**THEN**
+* stdout contains a JSON log line at level `WARNING` with the event `match_not_finished` and the `match_id`, and no stack trace
+
+---
+
+### GAME-INFRA-017.5: Docker build and test execution — shared with GAME-INFRA-004.5 and IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new npm or Python dependency; the `kata-tests` image of GAME-INFRA-004.5 runs the new backend tests and the `spa` image build of IDENTITY-INFRA-004.5 runs the new frontend tests.
+
+#### SCENARIO 1: Rematch backend tests pass inside the kata-tests container
+
+**Scenario ID**: GAME-INFRA-017.5-S1
+
+**GIVEN**
+* the `kata-tests` image has been built with the GAME-BE-017.1 to GAME-BE-017.4 tests and the `tests/e2e/` tests for GAME-STORY-017-S1 to S4
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0 and the output lists these tests and every earlier backend test as passed
+
+#### SCENARIO 2: Rematch frontend tests pass in the spa image build
+
+**Scenario ID**: GAME-INFRA-017.5-S2
+
+**GIVEN**
+* the GAME-STORY-017 Vitest tests exist under `frontend/src/`
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-017 tests as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+### GAME-BE-017.1: `rematch_id` on the Match aggregate, in storage and in the match view
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body)); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/12-glossary.md` — rematch_id
+
+Add `rematch_id: str | None = None` to the `Match` aggregate; every new match (`new_match`, and therefore every rematch) starts with `None`. Only `MatchRepository.link_rematch` (GAME-BE-017.2) ever sets it, and only on a `FINISHED` match. `MatchRepository.save` stores it in the JSON `state`; `load` treats a missing `rematch_id` as `None` (no data migration, ADR-009). `_match_view` includes `rematch_id` in the response of every match endpoint (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`, `POST /matches/{id}/rematch`). Existing scenarios keep passing; responses only gain the field.
+
+#### SCENARIO 1: A new match has no rematch
+
+**Scenario ID**: GAME-BE-017.1-S1
+
+**GIVEN**
+* the match factory
+
+**WHEN**
+* `new_match(alice_id, "PvP")` and `new_match(alice_id, "PvC")` are called
+
+**THEN**
+* both matches have `rematch_id=None`
+
+#### SCENARIO 2: The repository round-trips `rematch_id`
+
+**Scenario ID**: GAME-BE-017.1-S2
+
+**GIVEN**
+* a `FINISHED` match with `winner_id=alice_id` and `rematch_id="m-2"`
+
+**WHEN**
+* `MatchRepository.save(match)` and then `MatchRepository.load(match_id)` are called
+
+**THEN**
+* the loaded match has `rematch_id="m-2"`, `status="FINISHED"` and `winner_id=alice_id`
+* the stored JSON in `matches.state` contains `"rematch_id": "m-2"`
+
+#### SCENARIO 3: Loading a row without `rematch_id` yields `None`
+
+**Scenario ID**: GAME-BE-017.1-S3
+
+**GIVEN**
+* a `matches` row whose `state` JSON was written before this change and has no `rematch_id` key (one `FINISHED`, one `ACTIVE`)
+
+**WHEN**
+* `MatchRepository.load(match_id)` is called for each
+
+**THEN**
+* no error is raised and both loaded matches have `rematch_id=None`
+
+#### SCENARIO 4: Every match response contains `rematch_id`
+
+**Scenario ID**: GAME-BE-017.1-S4
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice
+* `MatchService.get_match` returns a `FINISHED` match with `rematch_id="m-2"`, and `MatchService.play_card` returns an `ACTIVE` match
+
+**WHEN**
+* `GET /matches/m-1` and `POST /matches/m-3/cards` are called
+
+**THEN**
+* the `GET` response contains `"rematch_id": "m-2"`
+* the `POST` response contains `"rematch_id": null`
+
+---
+
+### GAME-BE-017.2: `MatchRepository.link_rematch` — insert and link in one conditional transaction
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), step 7; MatchRepository); `docs/architecture/09-architecture-decisions.md` — ADR-009 (Decision, Consequences); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9
+
+New method `MatchRepository.link_rematch(finished_match_id, rematch: Match) -> str`. In **one SQLite transaction** it sets `rematch_id` on the finished row **only if** `json_extract(state, '$.rematch_id') IS NULL` (a missing key counts as `NULL`) and inserts the new match row. If the conditional update changed a row, the transaction is committed and `rematch.match_id` is returned. If it changed no row (another request linked a rematch first), the transaction is rolled back — the new match is **not** inserted — and the stored `rematch_id` is returned. Any error inside the transaction rolls back both writes. The finished row's other fields are not rewritten.
+
+#### SCENARIO 1: Linking an unlinked finished match inserts the rematch and sets the link
+
+**Scenario ID**: GAME-BE-017.2-S1
+
+**GIVEN**
+* a saved `FINISHED` match `m-1` with `rematch_id=None` in a real SQLite database
+* a new, unsaved match `m-2`
+
+**WHEN**
+* `link_rematch("m-1", m-2)` is called
+
+**THEN**
+* it returns `"m-2"`
+* `load("m-2")` returns the new match and `load("m-1")` has `rematch_id="m-2"` with unchanged `status`, `players` and `winner_id`
+
+#### SCENARIO 2: A finished match linked meanwhile keeps its link and no row is added
+
+**Scenario ID**: GAME-BE-017.2-S2
+
+**GIVEN**
+* `m-1` is stored with `rematch_id="m-2"` (the caller's loaded copy is stale)
+* the `matches` table holds N rows
+* a new, unsaved match `m-9`
+
+**WHEN**
+* `link_rematch("m-1", m-9)` is called
+
+**THEN**
+* it returns `"m-2"`
+* the table still holds N rows, `load("m-9")` raises `MatchNotFoundError`, and `m-1` still has `rematch_id="m-2"` (the link never changes once set, QS-C9)
+
+#### SCENARIO 3: A row without the `rematch_id` key can be linked
+
+**Scenario ID**: GAME-BE-017.2-S3
+
+**GIVEN**
+* a `FINISHED` row `m-1` whose `state` JSON has no `rematch_id` key (written before this change)
+
+**WHEN**
+* `link_rematch("m-1", m-2)` is called
+
+**THEN**
+* it returns `"m-2"` and `load("m-1")` has `rematch_id="m-2"`
+
+#### SCENARIO 4: A failing insert rolls back the link
+
+**Scenario ID**: GAME-BE-017.2-S4
+
+**GIVEN**
+* a saved `FINISHED` match `m-1` with `rematch_id=None`
+* a match whose `match_id` already exists in the table, so its insert fails with `sqlite3.IntegrityError`
+
+**WHEN**
+* `link_rematch("m-1", that_match)` is called
+
+**THEN**
+* the error is raised
+* `load("m-1")` still has `rematch_id=None` (both writes rolled back)
+
+---
+
+### GAME-BE-017.3: `MatchService.rematch` — checks, new match with both players seated, idempotency
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), steps 2–6; MatchService; Turn execution flow); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7
+
+Add a domain exception `MatchNotFinishedError`. `MatchService.rematch(match_id, player_id) -> tuple[Match, bool]` returns the rematch and whether it was created by this call. Check order (§5.3 Rematch flow): load the match (unknown → `MatchNotFoundError`); requester not a participant → `NotParticipantError`, before any status check (QS-S7); status not `FINISHED` → `MatchNotFinishedError` (nothing created, nothing saved); `rematch_id` already set → load and return that match unchanged with `created=False`. Otherwise build the new match from the existing building blocks: `new_match(player_id, match.mode)` (requester in the first seat and active; fresh decks, opening hands, health and mana), in PvP `seat_second_player(new, opponent_id)` with the other participant (in PvC the computer already sits in the second seat), then `TurnEngine.begin_turn` for the requester, so the new match is `ACTIVE` in `PLAY` phase. Store it with `MatchRepository.link_rematch(match_id, new)`; if the returned ID is the new match's ID, return `(new, True)`, otherwise (lost race) load and return the linked match with `False`. The finished match's `status`, players and `winner_id` are never changed.
+
+#### SCENARIO 1: An unknown match raises `MatchNotFoundError`
+
+**Scenario ID**: GAME-BE-017.3-S1
+
+**GIVEN**
+* no match exists with id `unknown-id`
+
+**WHEN**
+* `MatchService.rematch("unknown-id", alice_id)` is called
+
+**THEN**
+* `MatchNotFoundError` is raised and `link_rematch` is not called
+
+#### SCENARIO 2: A non-participant is rejected before the status check
+
+**Scenario ID**: GAME-BE-017.3-S2
+
+**GIVEN**
+* a saved `FINISHED` match and a saved `ACTIVE` match, both between alice and bob
+
+**WHEN**
+* `MatchService.rematch(match_id, charlie_id)` is called for each
+
+**THEN**
+* `NotParticipantError` is raised in both cases (not `MatchNotFinishedError` for the active one)
+* `link_rematch` and `save` are not called
+
+#### SCENARIO 3: A running match raises `MatchNotFinishedError`
+
+**Scenario ID**: GAME-BE-017.3-S3
+
+**GIVEN**
+* a saved `ACTIVE` PvP match between alice and bob
+
+**WHEN**
+* `MatchService.rematch(match_id, alice_id)` is called
+
+**THEN**
+* `MatchNotFinishedError` is raised
+* `link_rematch` and `save` are not called; the stored match is unchanged
+
+#### SCENARIO 4: A PvC rematch seats the requester first and the computer second
+
+**Scenario ID**: GAME-BE-017.3-S4
+
+**GIVEN**
+* a saved `FINISHED` PvC match `m-1` of alice with `winner_id="computer"` and `rematch_id=None`
+
+**WHEN**
+* `MatchService.rematch("m-1", alice_id)` is called
+
+**THEN**
+* it returns `(new_match, True)` where `new_match.match_id` ≠ `"m-1"`, `mode="PvC"`, `status="ACTIVE"`, `phase="PLAY"`, `active_player_id=alice_id`, `winner_id=None`, `rematch_id=None`
+* the first seat is alice with `health=30`, `mana_slots=1`, `mana=1`, 4 cards in hand and 16 in the deck; the second seat is `computer` with `health=30`, `mana_slots=0`, 3 cards in hand and 17 in the deck (QS-C8)
+* `link_rematch` was called once with `"m-1"` and the new match
+
+#### SCENARIO 5: A PvP rematch seats the requester first, even if they sat second before
+
+**Scenario ID**: GAME-BE-017.3-S5
+
+**GIVEN**
+* a saved `FINISHED` PvP match created by alice (first seat) and joined by bob (second seat), with `rematch_id=None`
+
+**WHEN**
+* `MatchService.rematch(match_id, bob_id)` is called
+
+**THEN**
+* the new match has `mode="PvP"`, bob in the first seat as `active_player_id` with `mana_slots=1` and 4 cards in hand, and alice in the second seat with `mana_slots=0` and 3 cards in hand
+* `created` is `True`
+
+#### SCENARIO 6: An already linked rematch is returned unchanged
+
+**Scenario ID**: GAME-BE-017.3-S6
+
+**GIVEN**
+* a saved `FINISHED` PvP match `m-1` with `rematch_id="m-2"` and the saved match `m-2`
+
+**WHEN**
+* `MatchService.rematch("m-1", alice_id)` is called
+
+**THEN**
+* it returns `(m-2 as loaded, False)`
+* `link_rematch` and `save` are not called, so no new match is created and `m-2` is unchanged
+
+#### SCENARIO 7: A lost race returns the rematch created by the other request
+
+**Scenario ID**: GAME-BE-017.3-S7
+
+**GIVEN**
+* `m-1` was loaded with `rematch_id=None`, but `link_rematch` returns `"m-2"` because another request linked `m-2` first
+
+**WHEN**
+* `MatchService.rematch("m-1", alice_id)` completes
+
+**THEN**
+* it returns the loaded match `m-2` with `created=False`
+* the match built by this call is not stored
+
+#### SCENARIO 8: The finished match keeps its outcome
+
+**Scenario ID**: GAME-BE-017.3-S8
+
+**GIVEN**
+* a saved `FINISHED` PvP match `m-1` with `winner_id=alice_id`, bob's `health=-2` and `rematch_id=None`
+
+**WHEN**
+* `MatchService.rematch("m-1", bob_id)` is called and `m-1` is loaded again
+
+**THEN**
+* `m-1` has the same `status`, `phase`, `active_player_id`, players and `winner_id` as before; only `rematch_id` is now the new match's ID
+
+---
+
+### GAME-BE-017.4: `Match Blueprint` — `POST /matches/{id}/rematch` endpoint
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match Blueprint, Rematch flow (planned), steps 1 and 8; Match view (response body)); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Request authentication); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9, QS-C10, QS-S7
+
+New route `POST /matches/<match_id>/rematch` with `require_auth`; the request body is ignored. It calls `MatchService.rematch(match_id, g.player_id)` and answers `201 Created` when the rematch was created, `200 OK` when an existing rematch was returned, each with `_match_view(rematch, g.player_id)`. A new error handler maps `MatchNotFinishedError` to `409` with code `MATCH_NOT_FINISHED` in the §8.2 envelope; `MatchNotFoundError` (`404`) and `NotParticipantError` (`403`) use the existing handlers.
+
+#### SCENARIO 1: A created rematch returns `201` with the match view for the requester
+
+**Scenario ID**: GAME-BE-017.4-S1
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice
+* `MatchService.rematch` returns `(new_match, True)`
+
+**WHEN**
+* `POST /matches/m-1/rematch` is called without a body
+
+**THEN**
+* the response status is `201 Created`
+* the body is the match view of the new match built for alice (her `hand` present, the opponent's only as `hand_size`) and contains `winner_id` and `rematch_id`
+* `MatchService.rematch` was called with `("m-1", alice_id)`
+
+#### SCENARIO 2: An existing rematch returns `200`
+
+**Scenario ID**: GAME-BE-017.4-S2
+
+**GIVEN**
+* the Flask test client holds a valid JWT for bob
+* `MatchService.rematch` returns `(existing_match, False)`
+
+**WHEN**
+* `POST /matches/m-1/rematch` is called
+
+**THEN**
+* the response status is `200 OK` with the match view of the existing match built for bob
+
+#### SCENARIO 3: `MatchNotFinishedError` maps to `409 MATCH_NOT_FINISHED`
+
+**Scenario ID**: GAME-BE-017.4-S3
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice
+* `MatchService.rematch` raises `MatchNotFinishedError`
+
+**WHEN**
+* `POST /matches/m-1/rematch` is called
+
+**THEN**
+* the response status is `409 Conflict`
+* the body matches `{ "error": { "code": "MATCH_NOT_FINISHED", "message": ... } }`
+
+#### SCENARIO 4: Not-participant and not-found errors use the existing envelopes
+
+**Scenario ID**: GAME-BE-017.4-S4
+
+**GIVEN**
+* the Flask test client holds a valid JWT for charlie
+* `MatchService.rematch` raises `NotParticipantError` for `m-1` and `MatchNotFoundError` for `unknown-id`
+
+**WHEN**
+* `POST /matches/m-1/rematch` and `POST /matches/unknown-id/rematch` are called
+
+**THEN**
+* the first response is `403 Forbidden` with code `NOT_PARTICIPANT`
+* the second response is `404 Not Found` with code `MATCH_NOT_FOUND`
+
+#### SCENARIO 5: A request without a JWT is rejected
+
+**Scenario ID**: GAME-BE-017.4-S5
+
+**GIVEN**
+* the Flask test client sends no `Authorization` header
+
+**WHEN**
+* `POST /matches/m-1/rematch` is called
+
+**THEN**
+* the response status is `401 Unauthorized` and `MatchService.rematch` is not called
+
+---
+
+## FE Stories
+
+### GAME-FE-017.1: API client message for `MATCH_NOT_FINISHED`
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (API client); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6
+
+The message table of `src/api.js` gets the entry `MATCH_NOT_FINISHED` → `This match is not finished yet.`. The other entries are unchanged.
+
+#### SCENARIO 1: `409 MATCH_NOT_FINISHED` maps to a readable message
+
+**Scenario ID**: GAME-FE-017.1-S1
+
+**GIVEN**
+* `fetch` returns `409` with `{ "error": { "code": "MATCH_NOT_FINISHED", "message": "..." } }`
+
+**WHEN**
+* `request('POST', '/matches/m-1/rematch')` is called
+
+**THEN**
+* it rejects with an `ApiError` whose `status` is `409` and whose `message` is `This match is not finished yet.`
+
+---
+
+### GAME-FE-017.2: Game-over actions — Rematch and Main menu
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, GameBoard, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 4 and 6, error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11, QS-U6
+
+When the match is `FINISHED`, `MatchPage` shows under the banner, in the play area, a group (`role="group"`, accessible name `Game over actions`) with two `<button>`s: `Rematch` and `Main menu`. The banner (`role="status"`) keeps exactly `You won` / `You lost` (GAME-FE-014.1 keeps passing). The group is the same in PvC and PvP and is not shown while the match is `ACTIVE`. **Rematch** sends `POST /matches/{id}/rematch` through the API client and is `disabled` while the request is pending; on `201` or `200` the page navigates to `/matches/{match_id of the response}`. Because React Router keeps the `MatchPage` instance when only `:id` changes, the page resets its state for the new ID (loaded match, error, play-area cards, drawn-card marker, rematch state) and loads the new match with `GET`, so nothing of the finished match is shown in the new one. An error shows the API client's message in the `role="alert"` element, the player stays on the finished match and the button is enabled again (`409 MATCH_NOT_FINISHED` → `This match is not finished yet.`, `403` → `You are not a player in this match.`, `404` → `Match not found. Check the match ID.`, other → `Something went wrong. Please try again.`; `401` ends the session). **Main menu** navigates to `/menu` without a request; the page unmounts, so every timer of the finished match is cleared. The header link `Main menu` (GAME-FE-015.3) is a link, these are buttons, so both can be found unambiguously by role.
+
+#### SCENARIO 1: A finished match shows Rematch and Main menu in PvC and PvP
+
+**Scenario ID**: GAME-FE-017.2-S1
+
+**GIVEN**
+* `GET /api/matches/m-1` returns a `FINISHED` match with `rematch_id` = `null`, once as PvC with `winner_id` = viewer and once as PvP with `winner_id` = opponent
+
+**WHEN**
+* the viewer opens `/matches/m-1` in each case
+
+**THEN**
+* the group `Game over actions` contains the buttons `Rematch` and `Main menu`, both enabled
+* the `status` element shows exactly `You won` (PvC case) and `You lost` (PvP case)
+* the text `Your opponent wants a rematch` is not shown
+
+#### SCENARIO 2: An active match has no game-over actions
+
+**Scenario ID**: GAME-FE-017.2-S2
+
+**GIVEN**
+* `GET /api/matches/m-1` returns an `ACTIVE` match where it is the viewer's turn
+
+**WHEN**
+* the viewer opens `/matches/m-1`
+
+**THEN**
+* no group `Game over actions` and no buttons `Rematch` or `Main menu` are shown (the header link `Main menu` is still present)
+
+#### SCENARIO 3: Rematch sends one request and opens the returned match
+
+**Scenario ID**: GAME-FE-017.2-S3
+
+**GIVEN**
+* the viewer is on the finished PvC match `m-1`
+* `POST /api/matches/m-1/rematch` stays pending until the test resolves it with `201` and `match_id` `m-2`
+* `GET /api/matches/m-2` returns an `ACTIVE` match where it is the viewer's turn
+
+**WHEN**
+* the viewer clicks `Rematch` twice, then the request is resolved
+
+**THEN**
+* exactly one `POST /api/matches/m-1/rematch` with header `Authorization: Bearer <token>` was sent, and the button was `disabled` while it was pending
+* the current route is `/matches/m-2`, `GET /api/matches/m-2` was sent, and the view shows `Your turn`
+
+#### SCENARIO 4: The new match shows nothing of the finished one
+
+**Scenario ID**: GAME-FE-017.2-S4
+
+**GIVEN**
+* the viewer was on the finished match `m-1` with the banner `You won` and an alert from an earlier error
+* the rematch navigated to `/matches/m-2`, whose `GET` returns an `ACTIVE` match with `events` = `[]`
+
+**WHEN**
+* the `GET /api/matches/m-2` response is received
+
+**THEN**
+* no `status` banner `You won`, no group `Game over actions` and no alert are shown
+* the play area contains no played card
+* no card tile has the class `card--drawn`
+
+#### SCENARIO 5: A `200` with the existing rematch also opens it
+
+**Scenario ID**: GAME-FE-017.2-S5
+
+**GIVEN**
+* the viewer is on the finished PvC match `m-1`, which already has `rematch_id` = `m-2` (e.g. opened again with the browser's back button)
+* `POST /api/matches/m-1/rematch` returns `200 OK` with `match_id` `m-2`
+
+**WHEN**
+* the viewer clicks `Rematch`
+
+**THEN**
+* the current route is `/matches/m-2`
+
+#### SCENARIO 6: A rejected rematch shows a readable message
+
+**Scenario ID**: GAME-FE-017.2-S6
+
+**GIVEN**
+* the viewer is on the finished match `m-1`
+* `POST /api/matches/m-1/rematch` returns `409` with code `MATCH_NOT_FINISHED`
+
+**WHEN**
+* the viewer clicks `Rematch`
+
+**THEN**
+* the alert shows `This match is not finished yet.` and the text `409` is not shown
+* the current route is still `/matches/m-1` and `Rematch` is enabled again
+* with a `500` response instead, the alert shows `Something went wrong. Please try again.`
+
+#### SCENARIO 7: Main menu opens the menu without a request
+
+**Scenario ID**: GAME-FE-017.2-S7
+
+**GIVEN**
+* the viewer is on the finished match `m-1`
+
+**WHEN**
+* the viewer clicks the button `Main menu`
+
+**THEN**
+* the current route is `/menu` and the heading `Main menu` is shown
+* `fetch` was not called by the click
+
+---
+
+### GAME-FE-017.3: PvP rematch polling and Join rematch
+
+**Parent**: GAME-STORY-017
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 5; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11
+
+A finished **PvP** match view whose `rematch_id` is `null` polls `GET /matches/{id}` every **5 seconds** (`REMATCH_POLL_INTERVAL_MS = 5000`), separate from the 2-second turn polling, which stays stopped on a finished match (GAME-FE-014.1-S4). A finished **PvC** view never polls. Poll errors are ignored as in the turn polling, except `401`, which ends the session. As soon as the view's `rematch_id` is set — from a poll or already on load — the polling stops, the group `Game over actions` shows the text `Your opponent wants a rematch` (in an element with `aria-live="polite"`) and the button `Rematch` is replaced by `Join rematch`. **Join rematch** sends the same `POST /matches/{id}/rematch` (answered `200` with the existing match) and navigates like **Rematch** (GAME-FE-017.2). The interval is cleared when `rematch_id` is set, when the page unmounts (e.g. **Main menu**) and when the route changes to the new match, so there is never more than one timer.
+
+#### SCENARIO 1: A finished PvP view polls every 5 seconds while there is no rematch
+
+**Scenario ID**: GAME-FE-017.3-S1
+
+**GIVEN**
+* fake timers; `GET /api/matches/m-1` returns a `FINISHED` PvP match with `rematch_id` = `null` on load and on every poll
+
+**WHEN**
+* the viewer opens `/matches/m-1` and 4.9 s, then 0.1 s more, then 5 s more elapse
+
+**THEN**
+* no poll is sent within the first 4.9 s
+* exactly one `GET /api/matches/m-1` poll is sent at 5 s and a second one at 10 s
+* the button `Rematch` stays shown
+
+#### SCENARIO 2: A finished PvC view does not poll
+
+**Scenario ID**: GAME-FE-017.3-S2
+
+**GIVEN**
+* fake timers; `GET /api/matches/m-1` returns a `FINISHED` PvC match with `rematch_id` = `null`
+
+**WHEN**
+* the viewer opens `/matches/m-1` and three intervals of 5 s elapse
+
+**THEN**
+* `fetch` was called only once (the initial load)
+
+#### SCENARIO 3: A poll that reports a rematch shows Join rematch and stops polling
+
+**Scenario ID**: GAME-FE-017.3-S3
+
+**GIVEN**
+* fake timers; the viewer is on the finished PvP match `m-1` with `rematch_id` = `null`
+* the next poll returns the same match with `rematch_id` = `m-2`
+
+**WHEN**
+* 5 s elapse, then three more intervals of 5 s
+
+**THEN**
+* after the first poll the text `Your opponent wants a rematch` and the button `Join rematch` are shown, and no button named `Rematch`
+* the banner still shows exactly `You won` or `You lost`
+* no further `GET /api/matches/m-1` is sent after the poll that returned `rematch_id`
+
+#### SCENARIO 4: A view loaded with a rematch shows Join rematch at once and does not poll
+
+**Scenario ID**: GAME-FE-017.3-S4
+
+**GIVEN**
+* fake timers; `GET /api/matches/m-1` returns a `FINISHED` PvP match with `rematch_id` = `m-2` (e.g. the page was reopened)
+
+**WHEN**
+* the viewer opens `/matches/m-1` and three intervals of 5 s elapse
+
+**THEN**
+* `Your opponent wants a rematch` and `Join rematch` are shown on the first render of the match
+* `fetch` was called only once (the initial load)
+
+#### SCENARIO 5: Join rematch opens the shared match
+
+**Scenario ID**: GAME-FE-017.3-S5
+
+**GIVEN**
+* the viewer is on the finished PvP match `m-1` showing `Join rematch`
+* `POST /api/matches/m-1/rematch` returns `200 OK` with `match_id` `m-2`; `GET /api/matches/m-2` returns an `ACTIVE` match where the opponent is active
+
+**WHEN**
+* the viewer clicks `Join rematch`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/rematch` was sent
+* the current route is `/matches/m-2` and the view shows `Opponent's turn` (the 2-second turn polling of `m-2` takes over)
+
+#### SCENARIO 6: Leaving the finished match stops the rematch polling
+
+**Scenario ID**: GAME-FE-017.3-S6
+
+**GIVEN**
+* fake timers; the viewer is on the finished PvP match `m-1` with `rematch_id` = `null`, so the view polls every 5 s
+
+**WHEN**
+* the viewer clicks `Main menu`, then three intervals of 5 s elapse
+
+**THEN**
+* no `GET /api/matches/m-1` is sent after the click
+
+#### SCENARIO 7: A `401` during rematch polling ends the session
+
+**Scenario ID**: GAME-FE-017.3-S7
+
+**GIVEN**
+* fake timers; the viewer is on the finished PvP match `m-1` with `rematch_id` = `null`
+* the next poll returns `401` with code `UNAUTHORIZED`
+
+**WHEN**
+* 5 s elapse, then three more intervals of 5 s
+
+**THEN**
+* `getToken()` returns `null` and the login form is shown
+* no further `GET /api/matches/m-1` is sent (no retry loop, QS-S4)
