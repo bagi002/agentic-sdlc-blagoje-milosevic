@@ -77,3 +77,35 @@ def test_game_story_018_s1_given_reversing_shuffle_when_alice_creates_pvc_match_
         p for p in response.get_json()["players"] if p["player_id"] == alice_id
     )
     assert [card["mana_cost"] for card in alice["hand"]] == [8, 7, 6, 6]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-018-S2
+# Given: alice created a PvP match that nobody has joined; her
+#        POST /matches/{id}/end-turn was rejected with 409 WAITING_FOR_OPPONENT
+# When:  bob joins the match and alice ends her turn again
+# Then:  200; bob is the active player (QS-C12)
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_018_s2_given_end_turn_rejected_while_waiting_when_bob_joins_and_alice_ends_turn_then_bob_active(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    _, alice_header = _login(flask_client, conn, "alice")
+    bob_id, bob_header = _login(flask_client, conn, "bob")
+    match_id = flask_client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+    rejected = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+    assert rejected.status_code == 409
+    assert rejected.get_json()["error"]["code"] == "WAITING_FOR_OPPONENT"
+
+    # WHEN
+    flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+    response = flask_client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 200
+    assert response.get_json()["active_player_id"] == bob_id
