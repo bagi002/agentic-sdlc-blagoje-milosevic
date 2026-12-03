@@ -1,5 +1,6 @@
 """
-End-to-end tests for GAME-STORY-002: Join a Match.
+End-to-end tests for GAME-STORY-002: Join a Match, and GAME-STORY-012-S4
+(the creator cannot join their own match).
 
 Real Flask app wired to the real Identity and Game services on a temporary
 SQLite database. No mocks.
@@ -131,3 +132,34 @@ def test_game_story_002_s3_given_no_such_match_when_bob_joins_then_404(client):
 
     # THEN
     assert response.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-012-S4
+# Given: alice is logged in and created the PvP match m-1 with no second
+#        participant
+# When:  alice submits POST /matches/m-1/join with her own JWT
+# Then:  409 CANNOT_JOIN_OWN_MATCH; m-1 still has alice as the only
+#        participant and an empty second seat; a later join by bob is 200
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_012_s4_given_alice_created_open_pvp_match_when_alice_joins_then_409_cannot_join_own_match_and_bob_can_still_join(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    match_id = _create_pvp_match(flask_client, alice_header)
+
+    # WHEN
+    response = flask_client.post(f"/matches/{match_id}/join", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "CANNOT_JOIN_OWN_MATCH"
+    stored = MatchRepository(conn).load(match_id)
+    assert [p.player_id for p in stored.players] == [alice_id, None]
+    _bob_id, bob_header = _login(flask_client, conn, "bob")
+    later = flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+    assert later.status_code == 200
