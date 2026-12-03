@@ -25,7 +25,7 @@ export default function LoginPage() {
     try {
       const data = await request('POST', '/auth/login', { username, password })
       setSession(data.token, username)
-      navigate(location.state?.from?.pathname ?? '/matches')
+      navigate(location.state?.from?.pathname ?? '/menu')
     } catch (apiError) {
       // Same message for a wrong password and an unknown username.
       setError(apiError.status === 401 ? 'Invalid username or password.' : apiError.message)

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -21,6 +22,16 @@ function renderApp(path) {
       <CurrentPath />
     </MemoryRouter>
   )
+}
+
+function jsonResponse(status, body) {
+  return { ok: status < 400, status, json: async () => body }
+}
+
+async function logInAsAlice() {
+  await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+  await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+  await userEvent.click(screen.getByRole('button', { name: 'Login' }))
 }
 
 beforeEach(() => {
@@ -67,5 +78,30 @@ test(
     // THEN
     expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.1-S3
+// Given: the visitor opened /login directly; POST /api/auth/login returns 200
+//        with a token
+// When:  the visitor submits valid credentials
+// Then:  the current route is /menu (not /matches)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_1_s3_given_login_opened_directly_when_valid_credentials_submitted_then_route_is_menu',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, { token: TOKEN }))
+    renderApp('/login')
+
+    // WHEN
+    await logInAsAlice()
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    )
+    expect(screen.getByTestId('current-path')).not.toHaveTextContent('/matches')
   }
 )

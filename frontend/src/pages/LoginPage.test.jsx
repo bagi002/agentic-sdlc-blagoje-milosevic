@@ -11,7 +11,7 @@ function renderLoginPage() {
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/matches" element={<div data-testid="matches-page">Matches Page</div>} />
+        <Route path="/menu" element={<div data-testid="menu-page">Main menu</div>} />
       </Routes>
     </MemoryRouter>
   )
@@ -27,10 +27,10 @@ beforeEach(() => {
 // Given: on /login, API returns 200 with { token }
 // When:  user enters alice/Secret123 and clicks Login
 // Then:  POST /api/auth/login called with correct body, token kept in memory
-//        (not localStorage, not a cookie), navigates to /matches
+//        (not localStorage, not a cookie), navigates to /menu (GAME-FE-015.1-S3)
 // ---------------------------------------------------------------------------
 test(
-  'test_identity_fe_002_1_s1_given_login_page_api_200_when_login_then_token_in_memory_and_navigate_to_matches',
+  'test_identity_fe_002_1_s1_given_login_page_api_200_when_login_then_token_in_memory_and_navigate_to_menu',
   async () => {
     // GIVEN
     global.fetch = vi.fn().mockResolvedValueOnce({
@@ -56,7 +56,7 @@ test(
       })
     )
     await waitFor(() =>
-      expect(screen.getByTestId('matches-page')).toBeInTheDocument()
+      expect(screen.getByTestId('menu-page')).toBeInTheDocument()
     )
     expect(getToken()).toBe('header.payload.signature')
     expect(localStorage.length).toBe(0)
@@ -94,7 +94,7 @@ test(
     await waitFor(() =>
       expect(screen.getByText('Invalid username or password.')).toBeInTheDocument()
     )
-    expect(screen.queryByTestId('matches-page')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('menu-page')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument()
     expect(screen.queryByText(/wrong password|unknown username|user not found/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/401/)).not.toBeInTheDocument()
@@ -186,7 +186,7 @@ test(
 
     // THEN
     expect(await screen.findByText('Invalid username or password.')).toBeInTheDocument()
-    expect(screen.queryByTestId('matches-page')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('menu-page')).not.toBeInTheDocument()
     expect(sessionEndedNavigation).not.toHaveBeenCalled()
   }
 )

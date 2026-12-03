@@ -89,9 +89,14 @@ test(
       .mockResolvedValueOnce(jsonResponse(200, { token: 'header.payload.signature' }))
     renderApp('/login')
     await logInAsAlice()
+    // After the login alice lands on /menu (GAME-FE-015.1-S3); she then opens
+    // /matches with the session kept in memory.
     await waitFor(() =>
-      expect(screen.getByTestId('current-path')).toHaveTextContent('/matches')
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
     )
+    cleanup()
+    renderApp('/matches')
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches')
 
     // WHEN
     const banner = screen.getByRole('banner')
