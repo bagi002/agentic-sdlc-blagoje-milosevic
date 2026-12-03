@@ -38,10 +38,11 @@ export default function MatchPage() {
   const finished = match?.status === 'FINISHED'
 
   useEffect(() => {
-    if (!loaded || isMyTurn) return undefined
+    // A finished match never changes again, so polling stops (QS-U4).
+    if (!loaded || isMyTurn || finished) return undefined
     const timer = setInterval(() => loadMatch(id).then(setMatch, () => {}), POLL_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [id, loaded, isMyTurn])
+  }, [id, loaded, isMyTurn, finished])
 
   if (!match) return <p>Loading match…</p>
 

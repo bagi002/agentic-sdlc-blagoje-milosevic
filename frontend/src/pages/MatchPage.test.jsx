@@ -425,3 +425,37 @@ test(
       .toHaveLength(0)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.1-S4
+// Given: the view polls because it is the opponent's turn (fake timers); the
+//        next poll returns status=FINISHED and winner_id of the opponent
+// When:  three more poll intervals (3 x 2 s) elapse
+// Then:  fetch was called exactly once for the poll that returned FINISHED
+//        and not again afterwards
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_1_s4_given_polling_on_opponents_turn_and_poll_returns_finished_when_three_more_intervals_elapse_then_no_further_fetch',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const opponentsTurn = matchForAlice({ mana: 0, handCosts: [1] })
+    opponentsTurn.active_player_id = BOB_ID
+    const finished = { ...opponentsTurn, status: 'FINISHED', winner_id: BOB_ID }
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, opponentsTurn))
+      .mockResolvedValue(jsonResponse(200, finished))
+    renderMatchPage()
+    expect(await screen.findByText("Opponent's turn")).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await screen.findByRole('status')).toHaveTextContent('You lost')
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+
+    // WHEN
+    await vi.advanceTimersByTimeAsync(3 * 2000)
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+  }
+)
