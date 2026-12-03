@@ -144,3 +144,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-014.3-S1 covered by docker run --rm kata-tests (test_match_events.py and tests/e2e); GAME-INFRA-014.5-S1 covered by the spa image build npm test step; GAME-INFRA-014.5-S2 covered by the kata-tests container run (GAME-BE-014.1 and GAME-STORY-014-S5 tests); GAME-INFRA-014.1/014.2/014.4 have no scenarios (014.2 migration tested in GAME-BE-014.1-S6..S8). Known gap: errors during background polling are not shown (no scenario covers it).
 - Verification: pytest 143 passed / 9 skipped, FE 69 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-013 — Game Board
+
+- Started: 2026-12-03 20:44, start commit 75c8b1d; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 23 committed: GAME-FE-013.1-S1 98062bf, GAME-FE-013.1-S2 3853b66, GAME-FE-013.1-S3 5ac373b, GAME-FE-013.2-S1 0ad3d1a, GAME-FE-013.2-S2 afc399e, GAME-FE-013.2-S3 93f27e3, GAME-FE-013.2-S4 e9ef98f, GAME-FE-013.3-S1 48a2500, GAME-FE-013.3-S2 70a88fa, GAME-FE-013.3-S3 ddc79a6, GAME-FE-013.4-S1 64b83ac, GAME-FE-013.4-S2 39b06fc, GAME-FE-013.4-S3 d41635e, GAME-FE-013.5-S1 6aff32e, GAME-FE-013.5-S2 02fad9a, GAME-FE-013.5-S3 c1c2735, GAME-FE-013.5-S4 3a266ad, GAME-FE-013.5-S5 a4d522b, GAME-FE-013.5-S6 e16d888, GAME-STORY-013-S1 22d003f, GAME-STORY-013-S2 675ad9e, GAME-STORY-013-S3 e8eb38b, GAME-STORY-013-S4 4e6fa04
+- Covered / N/A: GAME-INFRA-013.1-S1 covered by the frontend Dockerfile build (npm run build emits the stylesheet, checked with docker build); GAME-INFRA-013.5-S1 covered by the Dockerfile RUN npm test step and the docker-test hook (92/92, no new npm dependency); GAME-INFRA-013.2/013.3/013.4 N/A per the bundle. Plus 2 refactor commits (159a804, ca26131) that style the other pages with the shared stylesheet.
+- Verification: pytest 143 passed / 9 skipped, FE 92 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
