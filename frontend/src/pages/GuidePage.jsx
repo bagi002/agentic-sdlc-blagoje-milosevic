@@ -131,7 +131,7 @@ export default function GuidePage() {
         <div className="guide__picture guide__picture--fan">
           <CardBacks count={3} label="Starting card" />
         </div>
-        <p>Each player starts with 3 cards in hand and 0 mana slots.</p>
+        <p>Each player starts with 3 random cards in hand and 0 mana slots.</p>
       </Section>
 
       <Section title="Each turn" variant="two-thirds">
@@ -154,7 +154,7 @@ export default function GuidePage() {
             <div className="guide__picture">
               <CardBack label="Drawn card" />
             </div>
-            <p>You draw one card from your deck.</p>
+            <p>You draw one random card from your deck.</p>
           </li>
         </ol>
       </Section>

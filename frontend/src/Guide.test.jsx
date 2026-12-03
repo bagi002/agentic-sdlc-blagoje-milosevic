@@ -209,11 +209,13 @@ test(
     // THEN
     expect(goal).toHaveTextContent('Both players start with 30 health.')
     expect(goal).toHaveTextContent("Bring your opponent's health to 0 to win.")
-    expect(start).toHaveTextContent('Each player starts with 3 cards in hand and 0 mana slots.')
+    expect(start).toHaveTextContent(
+      'Each player starts with 3 random cards in hand and 0 mana slots.'
+    )
     expect(within(start).getAllByRole('img', { name: 'Starting card' })).toHaveLength(3)
     expect(turn).toHaveTextContent('You get one more mana slot, up to 10.')
     expect(turn).toHaveTextContent('Your mana is refilled to your number of mana slots.')
-    expect(turn).toHaveTextContent('You draw one card from your deck.')
+    expect(turn).toHaveTextContent('You draw one random card from your deck.')
     expect(within(turn).getAllByRole('img', { name: 'Drawn card' })).toHaveLength(1)
   }
 )
@@ -484,5 +486,29 @@ test(
     expectSectionsInOrder(screen.getAllByRole('region'))
     expectKataDeckTiles(screen.getByRole('list', { name: 'Deck of 20 cards' }))
     expectGuideMotionOff(reducedMotionBlock(readSource('./styles.css')))
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-018.3-S1
+// Given: <App> is rendered at /guide
+// When:  the sections "The start" and "Each turn" are read
+// Then:  both say that the cards are random
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_018_3_s1_given_guide_when_read_start_and_turn_then_cards_are_random',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const start = section('The start')
+    const turn = section('Each turn')
+
+    // THEN
+    expect(start).toHaveTextContent(
+      'Each player starts with 3 random cards in hand and 0 mana slots.'
+    )
+    expect(turn).toHaveTextContent('You draw one random card from your deck.')
   }
 )
