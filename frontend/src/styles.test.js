@@ -33,3 +33,50 @@ test(
     expect(main.match(/import\s+['"]\.\/styles\.css['"]/g)).toHaveLength(1)
   }
 )
+
+// Body of the first @media (prefers-reduced-motion: reduce) block.
+function reducedMotionBlock(css) {
+  const start = css.search(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{/)
+  if (start === -1) return null
+  let depth = 0
+  for (let index = css.indexOf('{', start); index < css.length; index += 1) {
+    if (css[index] === '{') depth += 1
+    if (css[index] === '}') depth -= 1
+    if (depth === 0) return css.slice(start, index + 1)
+  }
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.1-S2
+// Given: the global stylesheet file
+// When:  a Vitest test reads its content
+// Then:  it defines card--played, damage-indicator, card--drawn,
+//        card--discarded and card--revealed; a @media (prefers-reduced-motion:
+//        reduce) block sets animation: none and transition: none (QS-U8)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_1_s2_given_global_stylesheet_when_read_then_animation_classes_defined_and_disabled_under_reduced_motion',
+  () => {
+    // GIVEN
+    const stylesheetPath = './styles.css'
+
+    // WHEN
+    const css = readSource(stylesheetPath)
+
+    // THEN
+    for (const className of [
+      'card--played',
+      'damage-indicator',
+      'card--drawn',
+      'card--discarded',
+      'card--revealed',
+    ]) {
+      expect(css).toMatch(new RegExp(`\\.${className}\\b[^{]*\\{`))
+    }
+    const block = reducedMotionBlock(css)
+    expect(block).not.toBeNull()
+    expect(block).toMatch(/animation:\s*none/)
+    expect(block).toMatch(/transition:\s*none/)
+  }
+)
