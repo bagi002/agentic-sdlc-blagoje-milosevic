@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MatchesPage from './pages/MatchesPage.jsx'
@@ -6,10 +6,11 @@ import MatchPage from './pages/MatchPage.jsx'
 import { getToken } from './auth.js'
 
 // Route guard (§8.6): a navigation aid only, the API still rejects
-// unauthenticated requests.
+// unauthenticated requests. The requested location is kept for the login.
 function RequireSession() {
+  const location = useLocation()
   if (getToken() === null) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
   return <Outlet />
 }

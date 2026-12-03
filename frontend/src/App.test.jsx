@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
 import { clearSession, setSession } from './auth.js'
@@ -9,10 +9,16 @@ beforeEach(() => {
   clearSession()
 })
 
+// Shows the current route so tests can assert where the router is.
+function CurrentPath() {
+  return <output data-testid="current-path">{useLocation().pathname}</output>
+}
+
 function renderApp(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
+      <CurrentPath />
     </MemoryRouter>
   )
 }
@@ -139,5 +145,40 @@ test(
     // THEN
     expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Login' })).not.toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.3-S4
+// Given: no token, <App> rendered at /matches/m-1 so the login form is shown;
+//        POST /api/auth/login returns 200 with a token
+// When:  the player submits valid credentials
+// Then:  the current route is /matches/m-1 (not /matches)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_3_s4_given_redirected_from_match_m1_when_login_succeeds_then_route_is_match_m1',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ token: 'header.payload.signature' }),
+      })
+      .mockReturnValue(new Promise(() => {}))
+    renderApp('/matches/m-1')
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }))
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Login' })).not.toBeInTheDocument()
+    )
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
   }
 )
