@@ -337,3 +337,20 @@ def test_game_be_014_1_s3_given_bob_active_health_1_empty_deck_when_begin_turn_t
         BleedingOut(player_id=_BOB_ID, health=0),
         GameWon(winner_id=_ALICE_ID),
     )
+
+
+def test_game_be_014_1_s4_given_opponent_health_10_and_cards_in_deck_when_play_end_and_begin_turn_then_active_and_no_winner():  # noqa: E501
+    # GIVEN
+    alice = _player(_ALICE_ID, mana_slots=3, mana=3, deck=_cards(1, 2))
+    bob = replace(_player(_BOB_ID, deck=_cards(4, 5)), health=10)
+    match = replace(_match(alice, bob), phase="PLAY")
+
+    # WHEN
+    played = TurnEngine.play_card(match, Card(mana_cost=3))
+    ended = TurnEngine.end_turn(played)
+    begun = TurnEngine.begin_turn(ended)
+
+    # THEN
+    for result in (played, ended, begun):
+        assert result.status == "ACTIVE"
+        assert result.winner_id is None
