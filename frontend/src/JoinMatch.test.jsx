@@ -97,3 +97,31 @@ test(
     expect(global.fetch.mock.calls[1][0]).toBe('/api/matches/m-1')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-012-S2
+// Given: bob is signed in and on /matches;
+//        POST /api/matches/unknown-id/join returns 404 MATCH_NOT_FOUND
+// When:  bob enters unknown-id and clicks Join
+// Then:  the alert "Match not found. Check the match ID." is shown and bob
+//        stays on /matches
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_012_s2_given_bob_on_matches_and_join_returns_404_when_join_unknown_id_then_match_not_found_alert_and_stays_on_matches',
+  async () => {
+    // GIVEN
+    setSession('header.payload.signature', 'bob')
+    global.fetch = vi.fn().mockResolvedValueOnce(errorResponse(404, 'MATCH_NOT_FOUND'))
+    renderApp('/matches')
+
+    // WHEN
+    await joinFromMatchesPage('unknown-id')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Match not found. Check the match ID.'
+    )
+    expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/matches$/)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/matches/unknown-id/join')
+  }
+)
