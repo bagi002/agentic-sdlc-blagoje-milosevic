@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
 import LoginPage from './LoginPage.jsx'
+import { onUnauthorized } from '../api.js'
 import { clearSession, getToken, getUsername } from '../auth.js'
 
 function renderLoginPage() {
@@ -152,5 +153,40 @@ test(
     // THEN
     await waitFor(() => expect(getToken()).toBe('header.payload.signature'))
     expect(getUsername()).toBe('alice')
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.5-S5
+// Given: the visitor is on /login; POST /api/auth/login returns 401 with
+//        INVALID_CREDENTIALS
+// When:  the visitor submits the form
+// Then:  "Invalid username or password." is shown (IDENTITY-FE-002.1-S2);
+//        no redirect happens and no session-clearing navigation is triggered
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_5_s5_given_login_page_api_401_when_submit_then_message_shown_and_no_session_ending_navigation',
+  async () => {
+    // GIVEN
+    const sessionEndedNavigation = vi.fn()
+    onUnauthorized(sessionEndedNavigation)
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        error: { code: 'INVALID_CREDENTIALS', message: 'Invalid username or password.' },
+      }),
+    })
+    renderLoginPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'WrongPass1')
+    await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+    // THEN
+    expect(await screen.findByText('Invalid username or password.')).toBeInTheDocument()
+    expect(screen.queryByTestId('matches-page')).not.toBeInTheDocument()
+    expect(sessionEndedNavigation).not.toHaveBeenCalled()
   }
 )

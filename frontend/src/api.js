@@ -52,13 +52,18 @@ function headers() {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
 }
 
+// A 401 from the login itself means wrong credentials, not an ended session.
+function isLoginRequest(method, path) {
+  return method === 'POST' && path === '/auth/login'
+}
+
 export async function request(method, path, body) {
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: headers(),
     body: JSON.stringify(body),
   })
-  if (response.status === 401) {
+  if (response.status === 401 && !isLoginRequest(method, path)) {
     // Never retried (QS-S4): the session ends and the player logs in again.
     clearSession()
     unauthorizedHandler()
