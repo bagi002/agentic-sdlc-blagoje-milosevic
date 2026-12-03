@@ -16,6 +16,7 @@ from game.match import (
     Card,
     CardPlayed,
     MatchFinishedError,
+    MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
     new_match,
@@ -336,3 +337,12 @@ def test_game_be_012_1_s3_given_saved_match_of_alice_and_bob_when_bob_joins_then
         service.join_match(match.match_id, _BOB_ID)
     with pytest.raises(MatchFullError):
         service.join_match(match.match_id, _CHARLIE_ID)
+
+
+def test_game_be_012_1_s4_given_no_match_unknown_id_when_alice_joins_then_match_not_found_error():  # noqa: E501
+    # GIVEN
+    _, service = _service_on_memory_db()
+
+    # WHEN / THEN
+    with pytest.raises(MatchNotFoundError):
+        service.join_match("unknown-id", _ALICE_ID)
