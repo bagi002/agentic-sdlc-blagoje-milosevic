@@ -482,3 +482,45 @@ test(
     )
   }
 )
+
+function handTiles() {
+  return within(screen.getByRole('list', { name: 'Your hand' })).getAllByRole('button')
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S3
+// Given: the viewer holds 2 cards; the next end-turn response gives the
+//        viewer 3 cards
+// When:  the response is received
+// Then:  only the last tile of "Your hand" has the class card--drawn; when the
+//        following response keeps 3 cards, no tile has the class card--drawn
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s3_given_viewer_holds_2_cards_when_response_gives_3_then_only_newest_tile_marked_drawn',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 2], mana: 1 })))
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 2, 4], mana: 2 })))
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 2, 4], mana: 3 })))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // WHEN
+    await screen.findByText('Mana: 2')
+
+    // THEN
+    expect(handTiles().map((tile) => tile.classList.contains('card--drawn'))).toEqual([
+      false,
+      false,
+      true,
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+    await screen.findByText('Mana: 3')
+    expect(handTiles()).toHaveLength(3)
+    for (const tile of handTiles()) {
+      expect(tile).not.toHaveClass('card--drawn')
+    }
+  }
+)

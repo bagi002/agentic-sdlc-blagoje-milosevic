@@ -1,8 +1,8 @@
 import Card from './Card.jsx'
 
 // PlayerHand (§5.4): the viewer's hand from the API as the list "Your hand",
-// one playable Card tile per card.
-export default function PlayerHand({ hand, disabled, onPlay }) {
+// one playable Card tile per card. A drawn card is the newest (last) tile.
+export default function PlayerHand({ hand, disabled, onPlay, cardDrawn = false }) {
   return (
     <ul className="hand" aria-label="Your hand">
       {hand.map((card, index) => (
@@ -12,6 +12,7 @@ export default function PlayerHand({ hand, disabled, onPlay }) {
             label={`Play card, ${card.mana_cost} mana`}
             onClick={() => onPlay(index)}
             disabled={disabled}
+            className={cardDrawn && index === hand.length - 1 ? 'card--drawn' : ''}
           />
         </li>
       ))}

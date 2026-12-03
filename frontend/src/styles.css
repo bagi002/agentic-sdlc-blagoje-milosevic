@@ -760,7 +760,7 @@ button.card {
 }
 
 .card--drawn {
-  animation: card-slide-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: card-slide-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 
 .card--discarded {

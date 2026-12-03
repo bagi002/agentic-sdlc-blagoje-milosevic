@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import Card from '../components/Card.jsx'
@@ -75,9 +75,20 @@ export default function MatchPage() {
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
   const [eventLog, setEventLog] = useState([])
+  const [cardDrawn, setCardDrawn] = useState(false)
+  const handSize = useRef(null)
+
+  // Applies a match state from the API; a hand that grew compared with the
+  // previous state marks its newest tile as drawn (§8.6).
+  function applyMatch(updated) {
+    const size = updated.players.find((player) => Array.isArray(player.hand)).hand.length
+    setCardDrawn(handSize.current !== null && size > handSize.current)
+    handSize.current = size
+    setMatch(updated)
+  }
 
   useEffect(() => {
-    loadMatch(id).then(setMatch, (apiError) => setError(apiError.message))
+    loadMatch(id).then(applyMatch, (apiError) => setError(apiError.message))
   }, [id])
 
   const me = match?.players.find((player) => Array.isArray(player.hand))
@@ -88,7 +99,7 @@ export default function MatchPage() {
   useEffect(() => {
     // A finished match never changes again, so polling stops (QS-U4).
     if (!loaded || isMyTurn || finished) return undefined
-    const timer = setInterval(() => loadMatch(id).then(setMatch, () => {}), POLL_INTERVAL_MS)
+    const timer = setInterval(() => loadMatch(id).then(applyMatch, () => {}), POLL_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [id, loaded, isMyTurn, finished])
 
@@ -110,7 +121,7 @@ export default function MatchPage() {
       const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
       setError(null)
       // The hand returned by the API replaces the hand on screen (TD-07).
-      setMatch(updated)
+      applyMatch(updated)
       logEvents(updated)
     } catch (apiError) {
       // The 422 message uses the mana values on screen (GAME-FE-004.1-S3).
@@ -129,7 +140,7 @@ export default function MatchPage() {
     try {
       const updated = await request('POST', `/matches/${id}/end-turn`)
       setError(null)
-      setMatch(updated)
+      applyMatch(updated)
       logEvents(updated)
     } catch (apiError) {
       setError(apiError.message)
@@ -180,7 +191,12 @@ export default function MatchPage() {
         }
         yourArea={
           <>
-            <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
+            <PlayerHand
+              hand={me.hand}
+              disabled={finished || !isMyTurn}
+              onPlay={playCard}
+              cardDrawn={cardDrawn}
+            />
             <div className="board__stats board__stats--you">
               <HealthBar
                 label="Your health"
