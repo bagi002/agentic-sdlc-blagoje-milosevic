@@ -170,3 +170,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-015.5-S1 covered by the spa image build (Dockerfile RUN npm test); GAME-INFRA-015.2/015.3/015.4 N/A per the bundle. Plus refactor commit e834476 (shared logout hook). The subagent was interrupted once by a usage limit and resumed from its last GREEN commit (83c11eb).
 - Verification: pytest 143 passed / 10 skipped, FE 110 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-016 — Rules Guide
+
+- Started: 2026-12-03 22:56, start commit f731d5c; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 18 committed: GAME-INFRA-016.1-S1 61b9e5b, GAME-FE-016.1-S1 24ef435, GAME-FE-016.1-S2 cf6b62b, GAME-FE-016.1-S3 a322a1b, GAME-FE-016.2-S1 5c9d991, GAME-FE-016.2-S2 6b4e574, GAME-FE-016.2-S3 48f6354, GAME-FE-016.2-S4 d42e5e8, GAME-FE-016.2-S5 dfe558e, GAME-FE-016.2-S6 225712a, GAME-FE-016.3-S1 2ddcb90, GAME-FE-016.3-S2 5173c08, GAME-FE-016.3-S3 66e41e7, GAME-STORY-016-S1 534d5e4, GAME-STORY-016-S2 231e6e1, GAME-STORY-016-S3 5b9f972, GAME-STORY-016-S4 26b5ef5, GAME-STORY-016-S5 d496fb3
+- Covered / N/A: GAME-INFRA-016.5-S1 covered by the spa image build (Dockerfile RUN npm test); GAME-INFRA-016.2/016.3/016.4 N/A per the bundle. Plus refactor commits 5683952 and 0924f2c.
+- Verification: pytest 143 passed / 11 skipped, FE 128 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
