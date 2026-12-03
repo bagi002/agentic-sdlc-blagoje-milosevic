@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
 import { clearSession, setSession } from './auth.js'
+import Card, { CardBack } from './components/Card.jsx'
 
 // GAME-STORY-016 (Rules Guide), verified as App-level integration tests:
 // <App> in a MemoryRouter, fetch replaced by a spy that must not be called.
@@ -303,5 +304,37 @@ test(
     expect(modes).toHaveTextContent(
       "Player vs Player: create a match and share its match ID, or join a friend's match with its ID."
     )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.3-S3
+// Given: <App> is rendered at /guide
+// When:  the image "Card, 3 mana" in "Playing cards" and the image "Drawn card"
+//        in "Each turn" are inspected
+// Then:  they are rendered exactly as the shared Card (showing "3 damage") and
+//        the shared CardBack (showing no mana value)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_3_s3_given_guide_when_illustrations_inspected_then_shared_card_and_card_back_tiles',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const card = within(section('Playing cards')).getByRole('img', { name: 'Card, 3 mana' })
+    const drawnCard = within(section('Each turn')).getByRole('img', { name: 'Drawn card' })
+
+    // THEN
+    const shared = render(
+      <>
+        <Card manaCost={3} label="Card, 3 mana" />
+        <CardBack label="Drawn card" />
+      </>
+    ).container
+    expect(card.outerHTML).toBe(shared.children[0].outerHTML)
+    expect(card).toHaveTextContent('3 damage')
+    expect(drawnCard.outerHTML).toBe(shared.children[1].outerHTML)
+    expect(drawnCard).toBeEmptyDOMElement()
   }
 )
