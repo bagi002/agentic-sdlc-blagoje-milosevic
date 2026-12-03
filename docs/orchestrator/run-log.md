@@ -179,3 +179,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-016.5-S1 covered by the spa image build (Dockerfile RUN npm test); GAME-INFRA-016.2/016.3/016.4 N/A per the bundle. Plus refactor commits 5683952 and 0924f2c.
 - Verification: pytest 143 passed / 11 skipped, FE 128 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-018 — Random Cards and Waiting for the Opponent
+
+- Started: 2026-12-03 23:21, start commit 7849e80; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 19 committed: GAME-BE-018.1-S1 cc12724, GAME-BE-018.1-S2 019996b, GAME-BE-018.1-S3 e383472, GAME-BE-018.1-S4 5ccb815, GAME-BE-018.2-S1 e5ecf3f, GAME-BE-018.2-S2 babdef7, GAME-BE-018.2-S3 27782d3, GAME-BE-018.2-S4 91139bc, GAME-INFRA-018.4-S1 17415a6, GAME-FE-018.1-S1 116b278, GAME-FE-018.2-S1 11a57bd, GAME-FE-018.2-S2 500d3b3, GAME-FE-018.2-S3 6a30720, GAME-FE-018.2-S4 c6bc894, GAME-FE-018.2-S5 d9a1fef, GAME-FE-018.3-S1 e507f27, GAME-STORY-018-S1 3feb496, GAME-STORY-018-S2 0a9c5b4, GAME-STORY-018-S3 10eba53
+- Covered / N/A: GAME-INFRA-018.5-S1 covered by the kata-tests container run and the docker-test hook; GAME-INFRA-018.1/018.2/018.3 N/A per the bundle. Plus style commit 5cf7042.
+- Verification: pytest 154 passed / 11 skipped, FE 136 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
