@@ -105,10 +105,11 @@ export default function MatchPage() {
   async function endTurn() {
     try {
       const updated = await request('POST', `/matches/${id}/end-turn`)
+      setError(null)
       setMatch(updated)
       logEvents(updated)
-    } catch {
-      // End-turn errors are not shown yet (unchanged behaviour).
+    } catch (apiError) {
+      setError(apiError.message)
     }
   }
 

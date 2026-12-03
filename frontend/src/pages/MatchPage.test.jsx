@@ -690,3 +690,27 @@ test(
     ])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S2
+// Given: the end-turn response is 403 with code NOT_YOUR_TURN
+// When:  the response is received
+// Then:  the alert shows "It is not your turn."
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s2_given_end_turn_response_403_not_your_turn_when_received_then_alert_explains_the_turn',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1] })))
+      .mockResolvedValueOnce(errorResponse(403, 'NOT_YOUR_TURN'))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('It is not your turn.')
+  }
+)
