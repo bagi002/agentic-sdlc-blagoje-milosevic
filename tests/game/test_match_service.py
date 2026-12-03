@@ -368,3 +368,15 @@ def test_game_be_018_2_s1_given_waiting_match_when_alice_plays_0_mana_card_then_
 
     # THEN
     assert repository.load(match.match_id) == match
+
+
+def test_game_be_018_2_s2_given_waiting_match_when_alice_ends_turn_then_waiting_for_opponent_error_and_unchanged():  # noqa: E501
+    # GIVEN
+    repository, service, match = _saved_waiting_match()
+
+    # WHEN
+    with pytest.raises(WaitingForOpponentError):
+        service.end_turn(match.match_id, _ALICE_ID)
+
+    # THEN
+    assert repository.load(match.match_id) == match

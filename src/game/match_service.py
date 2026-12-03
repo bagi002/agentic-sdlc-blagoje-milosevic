@@ -76,6 +76,7 @@ class MatchService:
         """End the active player's turn and start the opponent's (05 §5.3)."""
         match = self._repository.load(match_id)
         _ensure_not_finished(match)
+        _ensure_opponent_joined(match)
         try:
             _ensure_players_turn(match, player_id)
         except NotYourTurnError:
