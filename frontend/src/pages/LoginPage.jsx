@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { setToken } from '../auth.js'
+import { setSession } from '../auth.js'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -26,7 +26,7 @@ export default function LoginPage() {
     })
     if (response.status === 200) {
       const data = await response.json()
-      setToken(data.token)
+      setSession(data.token, username)
       navigate('/matches')
       return
     }

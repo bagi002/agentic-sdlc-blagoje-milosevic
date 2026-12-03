@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
 import LoginPage from './LoginPage.jsx'
-import { getToken, setToken } from '../auth.js'
+import { clearSession, getToken, getUsername } from '../auth.js'
 
 function renderLoginPage() {
   return render(
@@ -17,7 +17,7 @@ function renderLoginPage() {
 }
 
 beforeEach(() => {
-  setToken(null)
+  clearSession()
   localStorage.clear()
 })
 
@@ -124,5 +124,33 @@ test(
     const message = screen.getByText(/password is required/i)
     expect(message).toBeInTheDocument()
     expect(message.parentElement).toContainElement(screen.getByLabelText(/password/i))
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.2-S3
+// Given: on /login, API returns 200 with { token: '<jwt>' }
+// When:  the visitor enters username alice and a password and clicks Login
+// Then:  getToken() returns '<jwt>' and getUsername() returns 'alice'
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_2_s3_given_login_page_api_200_when_login_as_alice_then_session_keeps_token_and_username',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ token: 'header.payload.signature' }),
+    })
+    renderLoginPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
+    await userEvent.type(screen.getByLabelText(/password/i), 'Secret123')
+    await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+    // THEN
+    await waitFor(() => expect(getToken()).toBe('header.payload.signature'))
+    expect(getUsername()).toBe('alice')
   }
 )
