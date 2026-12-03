@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession } from './auth.js'
+import { clearSession, setSession } from './auth.js'
 
 beforeEach(() => {
   clearSession()
@@ -118,5 +118,26 @@ test(
     // THEN
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.3-S3
+// Given: the session holds a token for alice
+// When:  <App> is rendered at /matches
+// Then:  the create-match form (button "Create") is shown, not the login form
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_3_s3_given_token_for_alice_when_render_matches_then_create_form_shown',
+  () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+
+    // WHEN
+    renderApp('/matches')
+
+    // THEN
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Login' })).not.toBeInTheDocument()
   }
 )
