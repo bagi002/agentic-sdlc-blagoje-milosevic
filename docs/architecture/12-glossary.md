@@ -25,16 +25,17 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **Game (Bounded Context)** | The bounded context responsible for match lifecycle, turn engine, rule enforcement, and computer AI. Its aggregate root is `Match`. |
 | **Game Board** | The planned layout of the match view: opponent hand (card backs) at the top, play area in the centre, the player's hand (card tiles), health and mana bars at the bottom. |
 | **Game-Over Banner** | The planned message in the match view shown when `Match.status` is `FINISHED` ("You won" / "You lost"); all match controls are disabled. |
-| **GameWon** | Domain event raised when a player's health reaches 0 or below. Can be raised by `TurnEngine.play_card` (after damage) or `TurnEngine.begin_turn` (after Bleeding Out). Causes `Match.status` to be set to `FINISHED`. |
+| **GameWon** | Domain event raised when a player's health reaches 0 or below. Can be raised by `TurnEngine.play_card` (after damage) or `TurnEngine.begin_turn` (after Bleeding Out). Causes `Match.status` to be set to `FINISHED` and `Match.winner_id` to be stored (the event itself is not persisted). |
 | **Greedy Strategy** | The ComputerAI's decision rule: always play the highest-cost card currently affordable. See ComputerAI. |
 | **Hand** | The cards a player holds and can play on their turn. Maximum 5 cards. Cards that would exceed this limit are discarded (see: Overload). |
 | **Health** | A player's hit points. Each player starts with 30 HP. Health decreases when the opponent plays a card or when Bleeding Out fires. A player whose health reaches 0 or below loses. |
 | **Identity (Bounded Context)** | The bounded context responsible for player registration, login, and JWT token lifecycle. Its key entity is `Player`. |
 | **JWT (JSON Web Token)** | A signed, stateless token issued by `TokenService` on successful login. Encodes `player_id` and an expiry claim. Presented as a `Bearer` token on every protected request. |
+| **Join (a match)** | Taking the empty second seat of a PvP match with `POST /matches/{id}/join`. A player who already sits in the match cannot join it (`409 CANNOT_JOIN_OWN_MATCH`). |
 | **Logout** | Clearing the in-memory session in the SPA and returning to `/login`. The JWT itself is not revoked (see R-02). |
 | **Mana** | The resource spent to play cards. At the start of each turn, a player's mana is refilled to their current number of mana slots. Playing a card costs mana equal to the card's mana cost. |
 | **Mana Slot** | A permanent mana capacity unit. Each player starts with 0 mana slots. One slot is gained at the start of each turn, up to a maximum of 10. Mana is refilled to the slot count each turn. |
-| **Match** | A single game between two players (PvP or PvC). The `Match` aggregate root tracks all game state: both players' health, mana, deck, hand, the current turn number, and the match phase and status. |
+| **Match** | A single game between two players (PvP or PvC). The `Match` aggregate root tracks all game state: both players' health, mana, deck, hand, the current turn number, the match phase and status, and the `winner_id` once the match is finished. |
 | **Match Blueprint** | The Flask Blueprint that exposes the Game context's REST endpoints: `GET /matches/{id}`, `POST /matches`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`. |
 | **Opening Hand** | The 3 cards dealt to each player before the first turn begins. |
 | **Overload** | Special rule: if a player's hand already holds 5 cards when a card would be drawn, the new card is discarded. The hand stays at 5. |
@@ -51,4 +52,5 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **SPA (Single-Page Application)** | The React 18 frontend: one HTML page whose screens are switched client-side by React Router. Served by nginx in the `spa` container. |
 | **Turn** | One player's complete action cycle: start of turn (mana slot gain, mana refill, card draw) followed by zero or more card plays, followed by end of turn. |
 | **TurnEngine** | The domain module that implements all game rules as pure functions: `begin_turn`, `play_card`, and `end_turn`. It has no I/O imports and can be tested entirely in memory. |
+| **winner_id** | Field of the `Match` aggregate and of the match view: the `player_id` of the winner once `status` is `FINISHED`, otherwise `null`. Persisted, so the winner is known after a reload (ADR-008). |
 | **Win Condition** | A player wins when their opponent's health reaches 0 or below. Checked after every `play_card` call and after every `begin_turn` call (to catch Bleeding Out deaths at the start of a turn). |

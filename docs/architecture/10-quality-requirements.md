@@ -46,6 +46,7 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 | QS-C4 | A player plays a 0-mana card | Match in PLAY phase | Mana cost deducted (0); opponent health unchanged (Dud) | pytest-bdd scenario passes; opponent health unchanged |
 | QS-C5 | A played card reduces opponent health to exactly 0 | Match in PLAY phase | Match status set to FINISHED; GameWon event raised | pytest-bdd scenario passes; no further cards can be played |
 | QS-C6 | A player has 1 health and an empty deck at the start of their turn | Match in AWAITING_START phase | Bleeding Out fires: player takes 1 damage, health reaches 0; GameWon raised in `begin_turn`; match status set to FINISHED | pytest-bdd scenario passes; match finishes inside begin_turn; no card play phase is entered |
+| QS-C7 | A FINISHED match is loaded with `GET /matches/{id}` (poll or page reload) | Match finished in an earlier request; no domain events in this response | Response contains `status: FINISHED` and the winner's `winner_id` | API test passes; `winner_id` equals the player whose opponent reached ≤ 0 health; `null` for every ACTIVE match (ADR-008) |
 
 ### Testability
 
@@ -68,6 +69,7 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 | QS-S1 | A request arrives at any match endpoint without an `Authorization` header | Running Flask API | Request rejected before any domain code executes | `401 Unauthorized` returned; no match state read or modified |
 | QS-S2 | A player sends `POST /matches/{id}/cards` when it is the opponent's turn | Valid JWT, running Flask API | Request rejected by `MatchService` after authentication | `403 Forbidden` returned; match state unchanged |
 | QS-S3 | A player registers with a username already in use | Running Flask API | Request rejected; no duplicate row created | `409 Conflict` returned; `players` table has exactly one row for that username |
+| QS-S6 | The creator of a PvP match sends `POST /matches/{id}/join` for their own match | Valid JWT, match waiting for a second player | Request rejected; the creator is not seated twice | `409 Conflict` with code `CANNOT_JOIN_OWN_MATCH`; second seat still empty |
 
 ### Usability
 
@@ -76,7 +78,7 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 | QS-U1 | A player receives a `422` response for insufficient mana | React SPA | SPA displays which card was rejected and how much mana is missing | Error message names the card and the mana shortfall; no raw HTTP status shown to the player |
 | QS-U2 | A player opens the match view | React SPA, match in PLAY phase | SPA shows the player's hand, current mana, mana slots, and opponent health without any additional action | All four values visible on initial render; no extra click required |
 | QS-U3 | A player opens `/matches` or `/matches/{id}` without a session token (first visit, after reload, after logout) | React SPA, route guard (planned) | SPA redirects to `/login`; no match request is sent | Redirect happens on first render; component test asserts the login page is shown and `fetch` was not called |
-| QS-U4 | The match ends (`status` = `FINISHED`) after a card play, an end-turn or a poll | React SPA, match view (planned) | Banner shows the winner ("You won" / "You lost"); card buttons and End Turn are disabled; polling stops | Banner visible in the same render as the `FINISHED` state; no further `POST` possible from the UI |
+| QS-U4 | The match ends (`status` = `FINISHED`) after a card play, an end-turn or a poll | React SPA, match view (planned) | Banner shows the winner ("You won" / "You lost"); card buttons and End Turn are disabled; polling stops | Banner visible in the same render as the `FINISHED` state, also after a page reload (banner uses `winner_id` from the match view); no further `POST` possible from the UI |
 | QS-U5 | A PvC player ends their turn | React SPA, match view (planned event log) | The event log lists what the computer did (cards played, damage, Bleeding Out, Overload, Dud) | Every event in the end-turn response produces one readable log line; no raw event type names shown |
 | QS-U6 | Any API call returns `400`, `403`, `404`, `409` or `422` | React SPA, shared API client (planned) | A user-readable message is shown in an alert region | No raw status code or JSON shown; message comes from the mapping table in §8.6 |
 

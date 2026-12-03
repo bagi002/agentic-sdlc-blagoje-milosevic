@@ -8,11 +8,11 @@ ContainerDb(db, "SQLite Database", "SQLite 3", "matches table")
 
 Container_Boundary(game, "Game Bounded Context") {
     Component(match_routes, "Match Blueprint", "Flask Blueprint", "Exposes GET /matches/{id}, POST /matches, POST /matches/{id}/join, POST /matches/{id}/cards, POST /matches/{id}/end-turn")
-    Component(match_service, "MatchService", "Python class", "Orchestrates match creation, joining, start-of-turn, card play, and end-of-turn; loads and saves state via repository")
+    Component(match_service, "MatchService", "Python class", "Orchestrates match creation, joining (rejects joining your own match), start-of-turn, card play, and end-of-turn; loads and saves state via repository")
     Component(match_repo, "MatchRepository", "Python class", "Reads and writes the matches table; serialises and deserialises Match aggregates to JSON")
     Component(turn_engine, "TurnEngine", "Python module", "Three pure functions: begin_turn (mana slot gain, mana refill, card draw, Bleeding Out / Overload, win check); play_card (mana deduction, damage, Dud rule, win check); end_turn (emits TurnEnded, advances active player)")
     Component(computer_ai, "ComputerAI", "Python module", "Stateless loop: picks the single highest-cost affordable card, calls play_card, repeats until no card is affordable or game is won")
-    Component(match_aggregate, "Match", "Python dataclass", "Aggregate root: match_id, status (ACTIVE / FINISHED), PlayerState x 2, turn_number, phase (AWAITING_START / PLAY), domain events")
+    Component(match_aggregate, "Match", "Python dataclass", "Aggregate root: match_id, status (ACTIVE / FINISHED), PlayerState x 2, turn_number, phase (AWAITING_START / PLAY), winner_id (null until FINISHED), transient domain events")
     Component(player_state, "PlayerState", "Python dataclass", "Value object: health, mana_slots, mana, deck, hand")
     Component(card, "Card", "Python dataclass", "Value object: mana_cost")
 }

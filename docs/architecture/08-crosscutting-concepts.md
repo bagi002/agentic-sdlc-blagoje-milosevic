@@ -62,6 +62,7 @@ All error responses use a consistent JSON envelope:
 | Resource not found (match, player) | `404 Not Found` |
 | Duplicate username on registration | `409 Conflict` |
 | Match already finished | `409 Conflict` |
+| Joining a match you already sit in (`CANNOT_JOIN_OWN_MATCH`) | `409 Conflict` |
 | Business rule violation (e.g. insufficient mana) | `422 Unprocessable Entity` |
 | Unexpected server error | `500 Internal Server Error` |
 
@@ -116,11 +117,11 @@ Domain events are raised by `TurnEngine` and accumulated on the `Match` aggregat
 | `CardDiscarded` | `TurnEngine.begin_turn` | `MatchService` (included in API response) |
 | `BleedingOut` | `TurnEngine.begin_turn` | `MatchService` (included in API response) |
 | `TurnEnded` | `TurnEngine.end_turn` | `MatchService` (included in API response) |
-| `GameWon` | `TurnEngine.play_card` (opponent health ≤ 0 after damage) or `TurnEngine.begin_turn` (active player health ≤ 0 after Bleeding Out) | `MatchService` — sets `Match.status = FINISHED`; included in API response |
+| `GameWon` | `TurnEngine.play_card` (opponent health ≤ 0 after damage) or `TurnEngine.begin_turn` (active player health ≤ 0 after Bleeding Out) | `MatchService` — sets `Match.status = FINISHED` and `Match.winner_id`; included in API response |
 
 After `MatchService` saves the updated `Match`, it serialises the accumulated event list and includes it in the API response. The SPA uses the event list to animate what happened during the turn (damage dealt, cards discarded, etc.) without having to diff two state snapshots.
 
-Events are cleared from the aggregate at the start of each new request; they are not persisted to the database.
+Events are cleared from the aggregate at the start of each new request; they are not persisted to the database. Facts that must survive the request are stored as aggregate fields instead: the outcome of `GameWon` is kept as `Match.winner_id` (ADR-008), so `GET /matches/{id}` can report the winner although it carries no events.
 
 ---
 
@@ -158,7 +159,7 @@ Today every page calls `fetch` itself and handles only the status codes of its o
 | `401` | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Clear the session and navigate to `/login` (login page itself: "Invalid username or password.") |
 | `403` | `NOT_YOUR_TURN`, `NOT_PARTICIPANT` | "It is not your turn." / "You are not a player in this match." |
 | `404` | `MATCH_NOT_FOUND` | "Match not found. Check the match ID." |
-| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `USERNAME_TAKEN` | "This match already has two players." / "This match is already finished." / "Username already taken." |
+| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `CANNOT_JOIN_OWN_MATCH`, `USERNAME_TAKEN` | "This match already has two players." / "This match is already finished." / "You cannot join your own match — share the match ID with your opponent." / "Username already taken." |
 | `422` | `INSUFFICIENT_MANA` | "Card costs X mana but you only have Y." (values from the hand and mana on screen) |
 | other / network | — | "Something went wrong. Please try again." |
 
@@ -172,7 +173,7 @@ Messages are rendered in one error component with `role="alert"`.
 
 ### Domain events in the UI (planned)
 
-The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view turns them into an **event log** — one readable line per event, e.g. "Computer played a 5-mana card", "You took 5 damage", "Bleeding Out: empty deck, 1 damage", "Overload: drawn card discarded", "Dud: 0-mana card dealt no damage". `GameWon.winner_id` drives the game-over banner ("You won" / "You lost") and disables all controls. Events are not persisted by the API, so the log only covers what happened since the page was opened.
+The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view turns them into an **event log** — one readable line per event, e.g. "Computer played a 5-mana card", "You took 5 damage", "Bleeding Out: empty deck, 1 damage", "Overload: drawn card discarded", "Dud: 0-mana card dealt no damage". The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so the log only covers what happened since the page was opened.
 
 ### Accessibility and testability
 

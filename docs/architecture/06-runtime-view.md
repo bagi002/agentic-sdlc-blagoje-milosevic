@@ -72,7 +72,7 @@ This scenario follows one player through the SPA building blocks of §5.4. Steps
 
 **3. Guarded route (planned).** The route guard around `/matches` and `/matches/:id` reads the session module. No token (first visit, page reload, or after logout) → `<Navigate to="/login" replace />`. With a token, the page renders inside the App Header (player name + **Logout**).
 
-**4. Create or join a match.** `MatchesPage` sends `POST /api/matches {mode}` with the `Bearer` header; `201` → navigate to `/matches/{match_id}`. **(planned)** A "Join match" field sends `POST /api/matches/{id}/join` and navigates to the same view on success; `404` / `409` are shown as readable messages.
+**4. Create or join a match.** `MatchesPage` sends `POST /api/matches {mode}` with the `Bearer` header; `201` → navigate to `/matches/{match_id}`. **(planned)** A "Join match" field sends `POST /api/matches/{id}/join` and navigates to the same view on success; `404` / `409` are shown as readable messages — including `409 CANNOT_JOIN_OWN_MATCH` when the player tries to join a match they created (§5.3 Join flow).
 
 **5. Match view and polling.** `MatchPage` loads `GET /api/matches/{id}`. The viewer is the player entry that carries `hand`; it is the viewer's turn when `active_player_id` equals the viewer's `player_id`. While it is **not** the viewer's turn, a 2-second `setInterval` re-loads the match; the interval is cleared as soon as the turn passes to the viewer or the page unmounts.
 
@@ -85,6 +85,6 @@ This scenario follows one player through the SPA building blocks of §5.4. Steps
 
 **Board and animations (planned).** Steps 5–7 are rendered on the game board (§8.6): the played card flies from the bottom hand to the centre, a damage indicator appears on the hit player's health bar, a drawn card slides into the hand, and after End Turn in PvC the computer's played cards (from the `CardPlayed` events) are revealed briefly in the play area. The state is applied first; animations are skipped under `prefers-reduced-motion`.
 
-**8. Game over (planned).** When the state has `status: FINISHED` (after a card play, after end-turn, or discovered by polling), `MatchPage` shows a banner — "You won" if the `GameWon` event's `winner_id` is the viewer, otherwise "You lost" — disables all card buttons and End Turn, and stops polling.
+**8. Game over (planned).** When the state has `status: FINISHED` (after a card play, after end-turn, or discovered by polling), `MatchPage` shows a banner — "You won" if the match view's `winner_id` is the viewer, otherwise "You lost" (the `GameWon` event only goes to the event log; `winner_id` is persisted, so a reload or a poll shows the same banner, ADR-008) — disables all card buttons and End Turn, and stops polling.
 
 **9. Errors and logout (planned).** Any `401` (expired or missing token) clears the session and navigates to `/login`. **Logout** in the header does the same on purpose. Reloading the browser tab also empties the in-memory session, so the guard sends the player to `/login` (R-06, TD-06).

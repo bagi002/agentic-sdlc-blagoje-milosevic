@@ -154,3 +154,25 @@ TC-03 mandates a React 18 SPA, but ADR-001 does not say how the SPA is structure
 - The route guard only improves navigation; authorisation stays on the API (§8.1).
 - Without a store, data needed by two pages (e.g. the player name in the header) must live in the session module or be passed through the URL.
 - Styling and components (card tile, bars, banner) must be written by hand; they are kept in one stylesheet and a few shared components to stay consistent.
+
+---
+
+## ADR-008: Persist the Winner on the Match Aggregate
+
+**Status:** Accepted
+
+**Context:**
+Domain events are transient (ADR-004, §8.5): they exist only in the response of the request that raised them. The winner of a match is announced only by the `GameWon` event. A player who learns about the end of the match by polling, by reloading the page, or by opening the match later receives `status: FINISHED` from `GET /matches/{id}` but no `GameWon` event, so neither the API nor the SPA can say who won.
+
+**Decision:**
+Add `winner_id` to the `Match` aggregate. It is `null` while the match is `ACTIVE` and is set to the winner's `player_id` in the same `TurnEngine` step that sets `status` to `FINISHED` (`play_card` after damage, `begin_turn` after Bleeding Out). `MatchRepository` stores it with the rest of the aggregate, and the match view of every match endpoint includes `winner_id`. `GameWon` stays as an event for the event log.
+
+**Rationale:**
+- The outcome is state, not just an event; state must survive the request.
+- One field is enough; no event store is needed, which keeps ADR-004 (in-process, non-persisted events) unchanged.
+- The SPA banner works the same after a card play, after end-turn, on a poll, and after a reload.
+
+**Consequences:**
+- Persistence: the aggregate is stored as JSON in the `matches.state` column, so no new SQL column is required. Rows written before this change have no `winner_id`; `MatchRepository.load` treats a missing value as `null`, and an explicit data migration in `src/game/migrations.py` (CV-05) sets `winner_id` for existing `FINISHED` rows to the player whose opponent's health is ≤ 0.
+- The match view contract grows by one field; clients that ignore unknown fields are not affected.
+- `status` and `winner_id` must be set together; a test checks that `FINISHED` always has a `winner_id` and `ACTIVE` never has one.
