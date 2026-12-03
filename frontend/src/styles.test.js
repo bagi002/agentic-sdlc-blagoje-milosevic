@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import {
+  expectGuideMotionOff,
+  readSource,
+  reducedMotionBlock,
+  rulesWhere,
+} from './test-stylesheet.js'
 
 // GAME-FE-013.1: jsdom does not apply CSS, so the stylesheet rules are
 // checked by reading the files (GAME-STORY-013 test note).
-function readSource(relativePath) {
-  return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
-}
 
 // ---------------------------------------------------------------------------
 // GAME-FE-013.1-S1
@@ -33,19 +34,6 @@ test(
     expect(main.match(/import\s+['"]\.\/styles\.css['"]/g)).toHaveLength(1)
   }
 )
-
-// Body of the first @media (prefers-reduced-motion: reduce) block.
-function reducedMotionBlock(css) {
-  const start = css.search(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{/)
-  if (start === -1) return null
-  let depth = 0
-  for (let index = css.indexOf('{', start); index < css.length; index += 1) {
-    if (css[index] === '{') depth += 1
-    if (css[index] === '}') depth -= 1
-    if (depth === 0) return css.slice(start, index + 1)
-  }
-  return null
-}
 
 // ---------------------------------------------------------------------------
 // GAME-FE-013.1-S2
@@ -80,14 +68,6 @@ test(
     expect(block).toMatch(/transition:\s*none/)
   }
 )
-
-// Innermost rules of the stylesheet whose selector satisfies the predicate.
-function rulesWhere(css, matchesSelector) {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .map(([, selector, body]) => ({ selector: selector.trim(), body }))
-    .filter(({ selector }) => matchesSelector(selector))
-}
 
 // ---------------------------------------------------------------------------
 // GAME-FE-016.3-S1
@@ -137,12 +117,6 @@ test(
     const block = reducedMotionBlock(css)
 
     // THEN
-    for (const animated of ['.guide', '.guide .card']) {
-      const body = rulesWhere(block, (selector) => selector.split(/,\s*/).includes(animated))
-        .map((rule) => rule.body)
-        .join('\n')
-      expect(body).toMatch(/animation:\s*none/)
-      expect(body).toMatch(/transition:\s*none/)
-    }
+    expectGuideMotionOff(block)
   }
 )
