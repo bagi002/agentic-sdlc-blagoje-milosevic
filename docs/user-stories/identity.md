@@ -1311,6 +1311,7 @@ Message table (from §8.6), used by this and later stories:
 | `404` | `MATCH_NOT_FOUND` | `Match not found. Check the match ID.` |
 | `409` | `MATCH_FULL` | `This match already has two players.` |
 | `409` | `MATCH_FINISHED` | `This match is already finished.` |
+| `409` | `CANNOT_JOIN_OWN_MATCH` | `You cannot join your own match — share the match ID with your opponent.` |
 | `409` | `USERNAME_TAKEN` | `Username already taken.` |
 | other / network | — | `Something went wrong. Please try again.` |
 

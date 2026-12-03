@@ -2805,20 +2805,18 @@ On the player's turn the view shows an End Turn button. Clicking it sends `POST 
 
 # GAME-STORY-012: Join a PvP Match from the UI
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchesPage — join planned, API client); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 4; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchesPage — join planned, API client); §5.3 Level 2 — Game Bounded Context (White-Box) (Join flow, MatchService); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 4; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6, QS-S6; §8.2 Error Handling (HTTP status code mapping); `docs/architecture/12-glossary.md` — Join (a match); `docs/architecture/11-risks-and-technical-debts.md` — TD-07
 **Pareto**: Supporting
 
 ```
 AS A logged-in player
-I WANT to join an open Player vs Player match by entering its match ID on the Matches page
-SO THAT I can play against a friend without using the API directly
+I WANT to join an open Player vs Player match by entering its match ID on the Matches page, and be told when I try to join my own match
+SO THAT I can play against a friend without using the API directly and never end up seated against myself
 ```
 
-> **Scope note:** GAME-STORY-002 delivered the join endpoint without UI; the match ID is still shared out of band (from the creator's URL `/matches/{id}`, ADR-007), because there is no match listing (TD-05). This story depends on IDENTITY-STORY-004 (API client and message table).
+> **Scope note:** GAME-STORY-002 delivered the join endpoint without UI; the match ID is still shared out of band (from the creator's URL `/matches/{id}`, ADR-007), because there is no match listing (TD-05). This story depends on IDENTITY-STORY-004 (API client and message table). Because the UI makes it easy to enter your own match ID, the story also adds the self-join rule of §5.3 Join flow to the backend (GAME-BE-012.1, QS-S6): today `seat_second_player` only checks that the second seat is empty, so a creator can be seated twice.
 >
-> **Test note:** the end-to-end scenarios are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with the responses of GAME-BE-002.2). The API side is already covered by `tests/e2e/test_join_match_e2e.py` (GAME-STORY-002).
->
-> **Open question (not part of this story):** the API does not reject a creator who joins their own PvP match (`seat_second_player` only checks that the seat is empty), and the architecture defines no rule for it. The UI makes this reachable; a rule and a BE sub-story need an architecture decision first.
+> **Test note:** GAME-STORY-012-S1 to S3 are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with the responses of GAME-BE-002.2 and GAME-BE-012.1). GAME-STORY-012-S4 is an API-level pytest E2E test in `tests/e2e/` (real Flask app, real services, temporary SQLite database, no mocks), like `tests/e2e/test_join_match_e2e.py` of GAME-STORY-002.
 
 ## Acceptance Criteria (end-to-end)
 
@@ -2875,6 +2873,24 @@ SO THAT I can play against a friend without using the API directly
 
 ---
 
+### SCENARIO 4: The creator cannot join their own match (API)
+
+**Scenario ID**: GAME-STORY-012-S4
+
+**GIVEN**
+* alice is registered and logged in and holds a valid JWT
+* alice created the PvP match `m-1`, which has no second participant
+
+**WHEN**
+* alice submits `POST /matches/m-1/join` with her own JWT
+
+**THEN**
+* the response status is `409 Conflict` and the body matches `{ "error": { "code": "CANNOT_JOIN_OWN_MATCH", ... } }`
+* the stored match `m-1` still has alice as the only participant and an empty second seat (`player_id` = `null`)
+* a later `POST /matches/m-1/join` by bob still returns `200 OK`
+
+---
+
 ## INFRA Stories
 
 ### GAME-INFRA-012.1: Deployment — shared with IDENTITY-INFRA-001.1
@@ -2918,7 +2934,7 @@ A successful join is logged by the API as `match_joined` (GAME-INFRA-002.4-S1); 
 **Parent**: GAME-STORY-012
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
 
-No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new tests.
+No new npm or Python dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new frontend tests and the `kata-tests` image of GAME-INFRA-004.5 runs the new backend tests.
 
 #### SCENARIO 1: Join tests pass in the spa image build
 
@@ -2933,11 +2949,98 @@ No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the ne
 **THEN**
 * the `npm test` step lists the GAME-STORY-012 tests as passed and the image is created with exit code 0
 
+#### SCENARIO 2: Self-join backend tests pass inside the kata-tests container
+
+**Scenario ID**: GAME-INFRA-012.5-S2
+
+**GIVEN**
+* the `kata-tests` image (GAME-INFRA-004.5) has been built with the GAME-BE-012.1 tests and `tests/e2e/` test for GAME-STORY-012-S4
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0 and the output lists the GAME-BE-012.1 and GAME-STORY-012-S4 tests as passed
+
 ---
 
 ## BE Stories
 
-None — the existing endpoint `POST /matches/{id}/join` (GAME-BE-002.2) already returns `200`, `404 MATCH_NOT_FOUND` and `409 MATCH_FULL` with the §8.2 envelope.
+### GAME-BE-012.1: Reject joining a match you already sit in (`CANNOT_JOIN_OWN_MATCH`)
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Join flow, MatchService, Match Blueprint); `docs/architecture/08-crosscutting-concepts.md` — §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-S6
+
+Add a domain exception `CannotJoinOwnMatchError`. `seat_second_player(match, player_id)` (called by `MatchService.join_match`) raises it when `player_id` is already one of the match's participants, before the seat check. The check order of the join flow is: unknown match → `MatchNotFoundError` (`404 MATCH_NOT_FOUND`); player already in the match → `CannotJoinOwnMatchError` (`409 CANNOT_JOIN_OWN_MATCH`); second seat taken → `MatchFullError` (`409 MATCH_FULL`). On a rejection the match is neither changed nor saved and no start-of-turn runs. The `Match Blueprint` maps the new exception to `409` with the §8.2 envelope. The existing join scenarios (GAME-BE-002.1, GAME-BE-002.2, GAME-STORY-002) keep passing.
+
+#### SCENARIO 1: The creator joining their own open match is rejected
+
+**Scenario ID**: GAME-BE-012.1-S1
+
+**GIVEN**
+* a PvP match created by alice whose second seat is empty
+
+**WHEN**
+* `seat_second_player(match, alice_id)` is called
+
+**THEN**
+* `CannotJoinOwnMatchError` is raised and the match is unchanged
+
+#### SCENARIO 2: `MatchService.join_match` does not save a rejected join
+
+**Scenario ID**: GAME-BE-012.1-S2
+
+**GIVEN**
+* a saved PvP match created by alice whose second seat is empty
+
+**WHEN**
+* `MatchService.join_match(match_id, alice_id)` is called
+
+**THEN**
+* `CannotJoinOwnMatchError` is raised
+* `MatchRepository.save` is not called; the stored match has `phase=AWAITING_START` and an empty second seat
+
+#### SCENARIO 3: The self-join check runs before the seat check
+
+**Scenario ID**: GAME-BE-012.1-S3
+
+**GIVEN**
+* a saved match with alice and bob as participants (second seat taken)
+
+**WHEN**
+* `MatchService.join_match(match_id, bob_id)` is called
+
+**THEN**
+* `CannotJoinOwnMatchError` is raised, not `MatchFullError`
+* for a third player charlie the same call still raises `MatchFullError`
+
+#### SCENARIO 4: An unknown match still raises `MatchNotFoundError` first
+
+**Scenario ID**: GAME-BE-012.1-S4
+
+**GIVEN**
+* no match exists with id `unknown-id`
+
+**WHEN**
+* `MatchService.join_match("unknown-id", alice_id)` is called
+
+**THEN**
+* `MatchNotFoundError` is raised
+
+#### SCENARIO 5: The endpoint returns `409 CANNOT_JOIN_OWN_MATCH`
+
+**Scenario ID**: GAME-BE-012.1-S5
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice
+* `MatchService.join_match` raises `CannotJoinOwnMatchError`
+
+**WHEN**
+* `POST /matches/m-1/join` is called
+
+**THEN**
+* the response status is `409 Conflict`
+* the body matches `{ "error": { "code": "CANNOT_JOIN_OWN_MATCH", "message": ... } }`
 
 ---
 
@@ -2995,7 +3098,7 @@ Below the existing create form, `MatchesPage` shows a second form with the headi
 ### GAME-FE-012.2: Join error messages
 
 **Parent**: GAME-STORY-012
-**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6, QS-S6
 
 Errors of the join request are shown in the shared error element (`role="alert"`) with the message from the API client; the player stays on `/matches` and the entered ID stays in the field so it can be corrected. A `401` is handled by the API client (IDENTITY-FE-004.5-S3).
 
@@ -3039,6 +3142,20 @@ Errors of the join request are shown in the shared error element (`role="alert"`
 
 **THEN**
 * the alert shows `Something went wrong. Please try again.`
+
+#### SCENARIO 4: `409 CANNOT_JOIN_OWN_MATCH` tells the player to share the ID
+
+**Scenario ID**: GAME-FE-012.2-S4
+
+**GIVEN**
+* `POST /api/matches/m-1/join` returns `409` with `{ "error": { "code": "CANNOT_JOIN_OWN_MATCH", ... } }`
+
+**WHEN**
+* the player submits the join form with `m-1`
+
+**THEN**
+* the alert shows `You cannot join your own match — share the match ID with your opponent.`
+* the route is still `/matches` and the text `409` is not shown
 
 ---
 
@@ -3533,20 +3650,20 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 
 # GAME-STORY-014: Match Outcome & Event Log
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner, MatchPage — event log, API client); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 6–9; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, API client and error mapping); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4, QS-U5, QS-U6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Event Log, Game-Over Banner
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner, MatchPage — event log, API client); §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body), Turn execution flow); `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 6–9; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, API client and error mapping); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4, QS-U5, QS-U6, QS-C7; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Event Log, Game-Over Banner, winner_id
 **Pareto**: Supporting
 
 ```
 AS A player in a match
-I WANT to see clearly when the match is over and who won, read what happened in each turn, and get understandable messages when an action is rejected
+I WANT to see clearly when the match is over and who won — also after a reload or a poll — read what happened in each turn, and get understandable messages when an action is rejected
 SO THAT I can follow the computer's or opponent's moves and never click on a dead match or a silent error
 ```
 
-> **Scope note:** today `MatchPage` keeps all controls active on a `FINISHED` match, ignores the `events` of every response and shows feedback only for `422` (TD-07). This story depends on IDENTITY-STORY-004 (API client and message table). The board layout and animations are GAME-STORY-013; this story only needs the existing match view.
+> **Scope note:** today `MatchPage` keeps all controls active on a `FINISHED` match, ignores the `events` of every response and shows feedback only for `422` (TD-07). This story depends on IDENTITY-STORY-004 (API client and message table). The board layout and animations are GAME-STORY-013; this story only needs the existing match view. The winner is announced today only by the transient `GameWon` event, so `GET /matches/{id}` (poll, reload) cannot say who won; the story therefore persists `winner_id` on the `Match` aggregate and adds it to the match view (GAME-BE-014.1, ADR-008, QS-C7).
 >
-> **Outcome rule in the SPA:** the banner uses `GameWon.winner_id` when the response carries a `GameWon` event (play-card or end-turn). Events are not persisted (§8.5), so a `FINISHED` state discovered by polling or on page load has no `GameWon` event; then the viewer has lost if their own `health` is `0` or below, otherwise they have won (the API sets `FINISHED` only when one player's health reaches 0 or below; `docs/architecture/12-glossary.md` — Win Condition). The SPA does not decide that the match is over; it only reads `status` (§5.4 Dependency rules).
+> **Outcome rule in the SPA:** the banner is driven only by the match view's `status` and `winner_id` (§5.3 Match view (response body), §8.6 Domain events in the UI): `You won` if `winner_id` equals the viewer's `player_id`, otherwise `You lost`. The `GameWon` event only adds a line to the event log. Because `winner_id` is persisted (ADR-008), the banner is the same after a card play, an end-turn, a poll and a reload. The SPA never derives the winner from health values (§5.4 Dependency rules).
 >
-> **Test note:** the end-to-end scenarios are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with responses of the `_match_view` shape including `events`). The API side is covered by the pytest E2E suites of GAME-STORY-004 to GAME-STORY-010.
+> **Test note:** GAME-STORY-014-S1 to S4 are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with responses of the `_match_view` shape including `winner_id` and `events`). GAME-STORY-014-S5 is an API-level pytest E2E test in `tests/e2e/` (real Flask app, real services, temporary SQLite database, no mocks), like `tests/e2e/test_win_condition_e2e.py` of GAME-STORY-009. The event fields are covered by the pytest E2E suites of GAME-STORY-004 to GAME-STORY-010.
 
 ## Acceptance Criteria (end-to-end)
 
@@ -3556,7 +3673,7 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 
 **GIVEN**
 * alice plays a PvC match on `/matches/m-1`; the computer has `health=3`; it is her turn
-* `POST /api/matches/m-1/cards` returns `200` with `status=FINISHED` and events `CardPlayed` (alice, 3), `PlayerDamaged` (computer, 3, health 0), `GameWon` (winner alice)
+* `POST /api/matches/m-1/cards` returns `200` with `status=FINISHED`, `winner_id` = alice and events `CardPlayed` (alice, 3), `PlayerDamaged` (computer, 3, health 0), `GameWon` (winner alice)
 
 **WHEN**
 * alice clicks the card costing 3
@@ -3574,7 +3691,7 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 
 **GIVEN**
 * alice has `health=4` in a PvC match and it is her turn
-* `POST /api/matches/m-1/end-turn` returns `200` with `status=FINISHED` and events `TurnEnded` (alice), `CardPlayed` (computer, 5), `PlayerDamaged` (alice, 5, health -1), `GameWon` (winner computer)
+* `POST /api/matches/m-1/end-turn` returns `200` with `status=FINISHED`, `winner_id` = `computer` and events `TurnEnded` (alice), `CardPlayed` (computer, 5), `PlayerDamaged` (alice, 5, health -1), `GameWon` (winner computer)
 
 **WHEN**
 * alice clicks `End Turn`
@@ -3592,7 +3709,7 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 
 **GIVEN**
 * bob waits on `/matches/m-1` while it is alice's turn, so the view polls every 2 s
-* the next `GET /api/matches/m-1` returns `status=FINISHED`, bob's `health=0` and no events
+* the next `GET /api/matches/m-1` returns `status=FINISHED`, `winner_id` = alice and no events
 
 **WHEN**
 * the poll interval elapses
@@ -3620,6 +3737,24 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 
 ---
 
+### SCENARIO 5: A finished match loaded with GET reports the winner (API)
+
+**Scenario ID**: GAME-STORY-014-S5
+
+**GIVEN**
+* alice and bob are registered and logged in and play the PvP match `m-1`
+* alice has won `m-1` in an earlier request (`POST /matches/m-1/cards` brought bob's health to 0 or below; the state is prepared through `MatchRepository` as in the GAME-STORY-009 E2E tests)
+* a second match `m-2` between alice and bob is still `ACTIVE`
+
+**WHEN**
+* bob submits `GET /matches/m-1` and `GET /matches/m-2` with his valid JWT
+
+**THEN**
+* the `m-1` response status is `200 OK` with `status` = `FINISHED`, `winner_id` = alice's `player_id` and `events` = `[]` (QS-C7)
+* the `m-2` response has `status` = `ACTIVE` and `winner_id` = `null`
+
+---
+
 ## INFRA Stories
 
 ### GAME-INFRA-014.1: Deployment — shared with IDENTITY-INFRA-001.1
@@ -3631,12 +3766,12 @@ No new container; the banner, event log and error handling ship in the existing 
 
 ---
 
-### GAME-INFRA-014.2: Data store — not applicable
+### GAME-INFRA-014.2: Data store — `winner_id` in the stored aggregate, data migration for existing rows
 
 **Parent**: GAME-STORY-014
-**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; §8.6 Frontend Concepts (React SPA) (Domain events in the UI)
+**Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-008 (Consequences); `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (MatchRepository); `docs/architecture/02-constraints.md` — CV-05 Explicit migrations; `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
 
-The `FINISHED` status is already persisted (GAME-INFRA-009.2). Events are not persisted by the API, and the event log lives in page state only; it covers what happened since the page was opened. No storage is added.
+The aggregate is stored as JSON in the `matches.state` column (GAME-INFRA-004.2), so `winner_id` needs no new SQL column. Rows written before this change are updated by an explicit, idempotent data migration in `src/game/migrations.py`; its behaviour is specified with the repository in GAME-BE-014.1 (S6 to S8). Events stay unpersisted, and the event log lives in page state only; it covers what happened since the page was opened.
 
 ---
 
@@ -3676,7 +3811,7 @@ The end of a match is logged by the API as `game_won` (GAME-INFRA-009.4); reject
 **Parent**: GAME-STORY-014
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
 
-No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new tests.
+No new npm or Python dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new frontend tests and the `kata-tests` image of GAME-INFRA-004.5 runs the new backend tests.
 
 #### SCENARIO 1: Outcome and event-log tests pass in the spa image build
 
@@ -3691,11 +3826,153 @@ No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the ne
 **THEN**
 * the `npm test` step lists the GAME-STORY-014 tests as passed and the image is created with exit code 0
 
+#### SCENARIO 2: Winner backend tests pass inside the kata-tests container
+
+**Scenario ID**: GAME-INFRA-014.5-S2
+
+**GIVEN**
+* the `kata-tests` image (GAME-INFRA-004.5) has been built with the GAME-BE-014.1 tests and the `tests/e2e/` test for GAME-STORY-014-S5
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0 and the output lists the GAME-BE-014.1 and GAME-STORY-014-S5 tests as passed
+
 ---
 
 ## BE Stories
 
-None — the existing endpoints `POST /matches/{id}/cards` (GAME-BE-004.4), `POST /matches/{id}/end-turn` (GAME-BE-005.3) and `GET /matches/{id}` (GAME-BE-011.2) already return `status`, `players` and `events`, and map every domain error to the §8.2 envelope (`400`, `401`, `403`, `404`, `409`, `422`).
+### GAME-BE-014.1: Persist `winner_id` on the Match aggregate and expose it in the match view
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body), Turn execution flow); `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C7
+
+Add `winner_id: str | None` to the `Match` aggregate, `None` for every new match. `TurnEngine` sets it in the same step that sets `status` to `FINISHED`: in `play_card` to the active player when the opponent's health reaches 0 or below, in `begin_turn` to the opponent when Bleeding Out brings the active player to 0 or below. `GameWon` is still raised for the event log. `MatchRepository` stores `winner_id` in the JSON `state`; `load` treats a missing `winner_id` as `None`. An explicit data migration in `src/game/migrations.py` sets `winner_id` for existing `FINISHED` rows without one to the player whose opponent's health is 0 or below. `_match_view` includes `winner_id` in the response of every match endpoint (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`). The other endpoints keep their behaviour and still map every domain error to the §8.2 envelope.
+
+#### SCENARIO 1: A new match has no winner
+
+**Scenario ID**: GAME-BE-014.1-S1
+
+**GIVEN**
+* the match factory
+
+**WHEN**
+* `new_match(alice_id, "PvP")` and `new_match(alice_id, "PvC")` are called
+
+**THEN**
+* both matches have `status="ACTIVE"` and `winner_id=None`
+
+#### SCENARIO 2: A winning card play sets `FINISHED` and the winner together
+
+**Scenario ID**: GAME-BE-014.1-S2
+
+**GIVEN**
+* an `ACTIVE` match in `PLAY` phase where alice is active with `mana=3` and bob has `health=3`
+
+**WHEN**
+* `TurnEngine.play_card(match, Card(mana_cost=3))` is called
+
+**THEN**
+* the returned match has `status="FINISHED"` and `winner_id=alice_id`
+* its events still end with `GameWon(winner_id=alice_id)`
+
+#### SCENARIO 3: Bleeding Out to 0 health sets the opponent as winner
+
+**Scenario ID**: GAME-BE-014.1-S3
+
+**GIVEN**
+* an `ACTIVE` match in `AWAITING_START` where bob is active with `health=1` and an empty deck, and alice is the opponent
+
+**WHEN**
+* `TurnEngine.begin_turn(match)` is called
+
+**THEN**
+* the returned match has `status="FINISHED"` and `winner_id=alice_id`
+* its events are `BleedingOut` followed by `GameWon(winner_id=alice_id)`
+
+#### SCENARIO 4: Without a win the winner stays empty
+
+**Scenario ID**: GAME-BE-014.1-S4
+
+**GIVEN**
+* an `ACTIVE` match where the opponent has `health=10` and the active player has cards in the deck
+
+**WHEN**
+* `TurnEngine.play_card` with a 3-mana card, `TurnEngine.end_turn` and `TurnEngine.begin_turn` are called
+
+**THEN**
+* every returned match has `status="ACTIVE"` and `winner_id=None` (`FINISHED` always has a `winner_id`, `ACTIVE` never has one, ADR-008)
+
+#### SCENARIO 5: The repository round-trips `winner_id`
+
+**Scenario ID**: GAME-BE-014.1-S5
+
+**GIVEN**
+* a `FINISHED` match with `winner_id=alice_id`
+
+**WHEN**
+* `MatchRepository.save(match)` and then `MatchRepository.load(match_id)` are called
+
+**THEN**
+* the loaded match has `status="FINISHED"` and `winner_id=alice_id`
+* the stored JSON in `matches.state` contains `"winner_id"` and no domain events
+
+#### SCENARIO 6: Loading a row without `winner_id` yields `None`
+
+**Scenario ID**: GAME-BE-014.1-S6
+
+**GIVEN**
+* a `matches` row whose `state` JSON was written before this change and has no `winner_id` key
+
+**WHEN**
+* `MatchRepository.load(match_id)` is called
+
+**THEN**
+* no error is raised and the loaded match has `winner_id=None`
+
+#### SCENARIO 7: The data migration fills `winner_id` for finished rows only
+
+**Scenario ID**: GAME-BE-014.1-S7
+
+**GIVEN**
+* a `FINISHED` row without `winner_id` where bob has `health=0` and alice has `health=12`
+* an `ACTIVE` row without `winner_id`
+
+**WHEN**
+* `run_migrations(connection)` of `src/game/migrations.py` is executed
+
+**THEN**
+* the `FINISHED` row's `state` has `winner_id` equal to alice's `player_id`
+* the `ACTIVE` row's `state` is unchanged (loaded `winner_id` is `None`)
+
+#### SCENARIO 8: The data migration is idempotent
+
+**Scenario ID**: GAME-BE-014.1-S8
+
+**GIVEN**
+* the migration of GAME-BE-014.1-S7 has already run
+
+**WHEN**
+* `run_migrations(connection)` is executed again (container restart)
+
+**THEN**
+* no error is raised and every row's `state` is identical to the state after the first run
+
+#### SCENARIO 9: Every match response contains `winner_id`
+
+**Scenario ID**: GAME-BE-014.1-S9
+
+**GIVEN**
+* the Flask test client holds a valid JWT for bob
+* `MatchService.get_match` returns a `FINISHED` match with `winner_id=alice_id` and no events, and `MatchService.play_card` returns an `ACTIVE` match
+
+**WHEN**
+* `GET /matches/m-1` and `POST /matches/m-2/cards` are called
+
+**THEN**
+* the `GET` response contains `"status": "FINISHED"`, `"winner_id": "<alice_id>"` and `"events": []`
+* the `POST` response contains `"winner_id": null`
 
 ---
 
@@ -3704,17 +3981,17 @@ None — the existing endpoints `POST /matches/{id}/cards` (GAME-BE-004.4), `POS
 ### GAME-FE-014.1: Game-over banner, disabled controls and stopped polling
 
 **Parent**: GAME-STORY-014
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 8; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 8; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, Accessibility and testability); `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4
 
-When the match state has `status: FINISHED` (from a card play, an end-turn, a poll or the initial load), `MatchPage` shows a banner element with `role="status"` and the text `You won` or `You lost` (outcome rule in the scope note), replaces the turn indicator, sets `disabled` on every card button and on `End Turn` (End Turn is shown disabled even on the viewer's turn), and stops polling.
+When the match state has `status: FINISHED` (from a card play, an end-turn, a poll or the initial load), `MatchPage` shows a banner element with `role="status"` and the text `You won` if the match view's `winner_id` is the viewer's `player_id`, otherwise `You lost` (GAME-BE-014.1; the `GameWon` event is not used for the banner), replaces the turn indicator, sets `disabled` on every card button and on `End Turn` (End Turn is shown disabled even on the viewer's turn), and stops polling.
 
-#### SCENARIO 1: `GameWon` for the viewer shows "You won"
+#### SCENARIO 1: `winner_id` of the viewer shows "You won"
 
 **Scenario ID**: GAME-FE-014.1-S1
 
 **GIVEN**
 * it is the viewer's turn with hand mana costs `[3, 1]`
-* the play-card response has `status=FINISHED` and a `GameWon` event whose `winner_id` is the viewer
+* the play-card response has `status=FINISHED` and `winner_id` equal to the viewer's `player_id`
 
 **WHEN**
 * the response is received
@@ -3724,12 +4001,12 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 * the remaining card button and `End Turn` have the `disabled` attribute
 * `Your turn` is no longer shown
 
-#### SCENARIO 2: `GameWon` for the opponent shows "You lost"
+#### SCENARIO 2: `winner_id` of the opponent shows "You lost"
 
 **Scenario ID**: GAME-FE-014.1-S2
 
 **GIVEN**
-* the end-turn response has `status=FINISHED` and a `GameWon` event whose `winner_id` is `computer`
+* the end-turn response has `status=FINISHED` and `winner_id` = `computer`
 
 **WHEN**
 * the response is received
@@ -3738,19 +4015,20 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 * the `status` element shows `You lost`
 * every card button and `End Turn` are disabled
 
-#### SCENARIO 3: A finished state without events uses the viewer's health
+#### SCENARIO 3: After a reload the banner comes from `winner_id` without events
 
 **Scenario ID**: GAME-FE-014.1-S3
 
 **GIVEN**
-* `GET /api/matches/m-1` returns `status=FINISHED`, `events: []`, the viewer with `health=0` and the opponent with `health=12`
+* `GET /api/matches/m-1` returns `status=FINISHED`, `events: []` and `winner_id` equal to the opponent's `player_id`
 
 **WHEN**
-* the viewer opens `/matches/m-1`
+* the viewer opens (or reloads) `/matches/m-1`
 
 **THEN**
-* the `status` element shows `You lost`
-* with the viewer at `health=12` and the opponent at `health=0` instead, it shows `You won`
+* the `status` element shows `You lost` and all controls are disabled
+* with `winner_id` equal to the viewer's `player_id` instead, it shows `You won`
+* the event log is empty (no `GameWon` line is invented)
 
 #### SCENARIO 4: Polling stops when the match is finished
 
@@ -3758,7 +4036,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 
 **GIVEN**
 * the view polls because it is the opponent's turn (fake timers)
-* the next poll returns `status=FINISHED`
+* the next poll returns `status=FINISHED` and `winner_id` of the opponent
 
 **WHEN**
 * three more poll intervals (3 × 2 s) elapse
