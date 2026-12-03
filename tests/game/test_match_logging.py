@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4 / 009.4: structured match logs."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4 / 009.4 / 018.4: match logs."""
 
 import json
 import logging
@@ -284,3 +284,26 @@ def test_game_infra_009_4_s1_given_production_env_when_end_turn_raises_game_won_
     ]
     assert won, f"No INFO game_won log in: {log_stream.getvalue()}"
     assert won[0]["match_id"] == match_id
+
+
+def test_game_infra_018_4_s1_given_waiting_pvp_match_when_end_turn_rejected_then_warning_waiting_for_opponent_without_stack_trace(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    client, alice_header, _ = _alice_client_with_pvc_match()
+    match_id = client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+
+    # WHEN
+    response = client.post(f"/matches/{match_id}/end-turn", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "WAITING_FOR_OPPONENT"
+    assert {
+        "level": "WARNING",
+        "event": "waiting_for_opponent",
+        "match_id": match_id,
+    } in _json_log_lines(log_stream)
+    assert "Traceback" not in log_stream.getvalue()

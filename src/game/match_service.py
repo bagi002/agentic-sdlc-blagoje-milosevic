@@ -115,6 +115,8 @@ def _ensure_not_finished(match: Match) -> None:
 def _ensure_opponent_joined(match: Match) -> None:
     """Waiting check (QS-C12): no turn action while the second seat is empty."""
     if match.players[1].player_id is None:
+        # Out-of-sequence request: WARNING without a stack trace (08 §8.3).
+        _log_warning("waiting_for_opponent", match_id=match.match_id)
         raise WaitingForOpponentError(match.match_id)
 
 
