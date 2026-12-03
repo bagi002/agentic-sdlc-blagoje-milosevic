@@ -119,3 +119,30 @@ test(
     expect(guideCss).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|\b(white|black)\b/i)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.3-S2
+// Given: the global stylesheet src/styles.css
+// When:  a Vitest test reads its @media (prefers-reduced-motion: reduce) block
+// Then:  the block sets animation: none and transition: none for .guide and
+//        its card tiles
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_3_s2_given_global_stylesheet_when_reduced_motion_block_read_then_guide_animation_off',
+  () => {
+    // GIVEN
+    const css = readSource('./styles.css')
+
+    // WHEN
+    const block = reducedMotionBlock(css)
+
+    // THEN
+    for (const animated of ['.guide', '.guide .card']) {
+      const body = rulesWhere(block, (selector) => selector.split(/,\s*/).includes(animated))
+        .map((rule) => rule.body)
+        .join('\n')
+      expect(body).toMatch(/animation:\s*none/)
+      expect(body).toMatch(/transition:\s*none/)
+    }
+  }
+)
