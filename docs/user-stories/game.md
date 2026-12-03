@@ -4704,6 +4704,8 @@ Content of the guide (each row is one `<section>` with an `<h2>` heading, expose
 | `Winning` | `When a player's health drops to 0 or below, the other player wins the match.` | — |
 | `Player vs Computer and Player vs Player` | `Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.` `Player vs Player: create a match and share its match ID, or join a friend's match with its ID.` | — |
 
+> **Change (GAME-STORY-018, GAME-FE-018.3):** when GAME-STORY-018 is implemented, `The start` reads `Each player starts with 3 random cards in hand and 0 mana slots.` and the last sentence of `Each turn` reads `You draw one random card from your deck.`. All other texts and illustrations are unchanged.
+
 ## Acceptance Criteria (end-to-end)
 
 ### SCENARIO 1: A visitor without an account reads the guide from the login page
@@ -4958,6 +4960,8 @@ None — the guide is static and calls no endpoint (QS-U10: `fetch` is not calle
 * `Goal` contains `Both players start with 30 health.` and `Bring your opponent's health to 0 to win.`
 * `The start` contains `Each player starts with 3 cards in hand and 0 mana slots.` and exactly 3 images named `Starting card`
 * `Each turn` contains `You get one more mana slot, up to 10.`, `Your mana is refilled to your number of mana slots.`, `You draw one card from your deck.` and one image `Drawn card`
+
+> **Change (GAME-STORY-018, GAME-FE-018.3):** when GAME-STORY-018 is implemented, the expected sentences are `Each player starts with 3 random cards in hand and 0 mana slots.` and `You draw one random card from your deck.`. The test of this scenario is updated in the same commit.
 
 #### SCENARIO 3: The deck list has the 20 kata mana costs
 
@@ -5495,6 +5499,8 @@ New method `MatchRepository.link_rematch(finished_match_id, rematch: Match) -> s
 
 Add a domain exception `MatchNotFinishedError`. `MatchService.rematch(match_id, player_id) -> tuple[Match, bool]` returns the rematch and whether it was created by this call. Check order (§5.3 Rematch flow): load the match (unknown → `MatchNotFoundError`); requester not a participant → `NotParticipantError`, before any status check (QS-S7); status not `FINISHED` → `MatchNotFinishedError` (nothing created, nothing saved); `rematch_id` already set → load and return that match unchanged with `created=False`. Otherwise build the new match from the existing building blocks: `new_match(player_id, match.mode)` (requester in the first seat and active; fresh decks, opening hands, health and mana), in PvP `seat_second_player(new, opponent_id)` with the other participant (in PvC the computer already sits in the second seat), then `TurnEngine.begin_turn` for the requester, so the new match is `ACTIVE` in `PLAY` phase. Store it with `MatchRepository.link_rematch(match_id, new)`; if the returned ID is the new match's ID, return `(new, True)`, otherwise (lost race) load and return the linked match with `False`. The finished match's `status`, players and `winner_id` are never changed.
 
+> **Change (GAME-STORY-018, GAME-BE-018.1):** GAME-STORY-018 is implemented first, so `rematch` passes the service's `shuffle` to `new_match`, as `create_match` does. The decks of a rematch are shuffled too; the scenarios below check only numbers of cards and stay the same.
+
 #### SCENARIO 1: An unknown match raises `MatchNotFoundError`
 
 **Scenario ID**: GAME-BE-017.3-S1
@@ -5934,3 +5940,397 @@ A finished **PvP** match view whose `rematch_id` is `null` polls `GET /matches/{
 **THEN**
 * `getToken()` returns `null` and the login form is shown
 * no further `GET /api/matches/m-1` is sent (no retry loop, QS-S4)
+
+---
+
+# GAME-STORY-018: Random Cards and Waiting for the Opponent
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle (planned), Waiting for an opponent (planned)); §5.4 Level 2 — React SPA (White-Box) (MatchPage — waiting for an opponent, GuidePage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 5; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11, QS-C12, QS-U12
+**Pareto**: Supporting
+
+```
+AS A player
+I WANT random cards in every match, and a Player vs Player match that waits until my opponent has joined
+SO THAT every game is different and a match cannot break before it has started
+```
+
+> **Scope note:** this story fixes three defects found in an audit against the original kata. (1) The decks are dealt in ascending cost order, although the kata asks for 3 random starting cards and a random card each turn. (2) The creator of a PvP match can end the turn before anybody has joined; `active_player_id` becomes `null` and both players get `NOT_YOUR_TURN` forever. (3) The creator's match page does not poll while waiting, so it shows 0 mana and the old hand after the opponent has joined. It is implemented **before** GAME-STORY-017, because a rematch uses the same match factory and the same match page. Matches that are already stored keep their card order, and matches that are already locked stay locked; there is no data migration.
+>
+> **Test note:** no test depends on chance. Tests inject the shuffle, a function that reorders a list in place: `list.reverse` gives each player the deck 8, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 1, 1, 0, 0, and `lambda deck: None` keeps the ascending order. GAME-STORY-018-S1 and S2 are API-level pytest E2E tests in `tests/e2e/` (real Flask app and services, temporary SQLite database, no mocks). GAME-STORY-018-S3 and the FE scenarios are App-level Vitest tests (`<App>` in a `MemoryRouter`, `fetch` stubbed, fake timers for polling).
+
+Existing tests that rely on the unshuffled order (found by running the suite with a reversed and with a random deck order). Each keeps its expectations; only its setup changes, to `MatchService(MatchRepository(conn), shuffle=lambda deck: None)`:
+
+| Test file | Existing tests (scenario) | Where the order matters |
+|---|---|---|
+| `tests/game/test_match_events.py` | GAME-INFRA-004.3-S1, GAME-INFRA-004.3-S2 | Fixture `alice_pvc_match`: expects a 1-mana card at `_ONE_MANA_CARD_INDEX` and an affordable card at index 0 |
+| `tests/game/test_match_logging.py` | GAME-INFRA-004.4-S1, GAME-INFRA-004.4-S2 | Helper `_alice_client_with_pvc_match`: expects the hand 0, 0, 1, 1 |
+
+The other tests in `tests/game`, `tests/e2e` and `tests/infra` set the hands they need or check only numbers of cards, so they pass with any order. In the frontend only `frontend/src/Guide.test.jsx` changes (GAME-FE-018.3).
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: The cards dealt and drawn follow the shuffled deck (API)
+
+**Scenario ID**: GAME-STORY-018-S1
+
+**GIVEN**
+* the app runs with `MatchService(repository, shuffle=list.reverse)`
+* alice is registered and logged in and holds a valid JWT
+
+**WHEN**
+* alice submits `POST /matches` with `{ "mode": "PvC" }`
+
+**THEN**
+* the response status is `201 Created` and alice's `hand` has the mana costs `[8, 7, 6, 6]` (3 starting cards and the card drawn at the start of her turn)
+
+---
+
+### SCENARIO 2: Ending the turn too early does not lock the match (API)
+
+**Scenario ID**: GAME-STORY-018-S2
+
+**GIVEN**
+* alice created a PvP match that nobody has joined
+* alice submitted `POST /matches/{id}/end-turn` and got `409 Conflict` with code `WAITING_FOR_OPPONENT`
+
+**WHEN**
+* bob joins the match and alice submits `POST /matches/{id}/end-turn` again
+
+**THEN**
+* the response status is `200 OK` and `active_player_id` is bob's id (QS-C12)
+
+---
+
+### SCENARIO 3: The creator starts playing when the opponent joins
+
+**Scenario ID**: GAME-STORY-018-S3
+
+**GIVEN**
+* alice is signed in and on `/matches`; `POST /api/matches` returns the PvP match `m-1` with an empty second seat
+* alice created the match and sees `Waiting for an opponent`
+* bob has joined meanwhile, so the next `GET /api/matches/m-1` returns bob's `player_id`, alice active in `PLAY` phase with `mana` 1 and the hand `[0, 3, 5, 1]`
+
+**WHEN**
+* 2 seconds elapse and alice clicks `Play card, 1 mana`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 3 }` was sent, without a reload (QS-U12)
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-018.1: Deployment — not applicable
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
+
+No new container, route or environment variable; the changes ship in the existing `api` and `spa` containers. The copy button needs no nginx change: `http://localhost` is a secure context, and everywhere else the match ID is selectable text (GAME-FE-018.2-S5).
+
+---
+
+### GAME-INFRA-018.2: Data store — not applicable
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Deck shuffle (planned), Waiting for an opponent (planned))
+
+The stored JSON already keeps the order of each deck, and waiting follows from the empty second seat. No new field, column or migration.
+
+---
+
+### GAME-INFRA-018.3: Domain events — not applicable
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
+
+Shuffling and waiting raise no domain event.
+
+---
+
+### GAME-INFRA-018.4: Monitoring — rejected actions while waiting
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+§8.3 logs a request out of sequence at `WARNING`. A rejected card play or end of turn in a waiting match is logged as `waiting_for_opponent` with the `match_id`.
+
+#### SCENARIO 1: A rejected end of turn emits a WARNING without a stack trace
+
+**Scenario ID**: GAME-INFRA-018.4-S1
+
+**GIVEN**
+* the app runs and alice created a PvP match that nobody has joined
+
+**WHEN**
+* alice's `POST /matches/{id}/end-turn` is answered with `409 WAITING_FOR_OPPONENT`
+
+**THEN**
+* the log contains a JSON line at level `WARNING` with the event `waiting_for_opponent` and the `match_id`, and no stack trace
+
+---
+
+### GAME-INFRA-018.5: Docker build and test execution — shared with GAME-INFRA-004.5 and IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new Python or npm dependency: the shuffle comes from the standard library (`random.SystemRandom`, which bandit does not report), and the clipboard is a browser API. The `spa` image build keeps running the Vitest suite (IDENTITY-INFRA-004.5).
+
+#### SCENARIO 1: The backend tests pass inside the kata-tests container
+
+**Scenario ID**: GAME-INFRA-018.5-S1
+
+**GIVEN**
+* the `kata-tests` image has been built with the GAME-STORY-018 backend tests
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0 and the output lists these tests and every earlier backend test as passed
+
+---
+
+## BE Stories
+
+### GAME-BE-018.1: Match factory — shuffle each player's deck
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle (planned)); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11
+
+`new_match(creator_id, mode, shuffle=...)` builds each player's 20-card deck as a list, calls `shuffle(deck)` once per player and then deals the first 3 cards as the opening hand. The default is `random.SystemRandom().shuffle`. `MatchService(repository, shuffle=...)` has the same default and passes its shuffle to `new_match`. `TurnEngine.begin_turn` does not change: it still takes the top card. The domain code stays free of Flask and SQLite.
+
+#### SCENARIO 1: The opening hand is the top of the shuffled deck
+
+**Scenario ID**: GAME-BE-018.1-S1
+
+**GIVEN**
+* the shuffle `list.reverse`
+
+**WHEN**
+* `new_match(alice_id, "PvC", shuffle=list.reverse)` is called
+
+**THEN**
+* alice's hand has the mana costs 8, 7, 6 and her deck starts with 6, 5, 5
+
+#### SCENARIO 2: Each player's deck is shuffled on its own
+
+**Scenario ID**: GAME-BE-018.1-S2
+
+**GIVEN**
+* a shuffle that reverses the deck on its first call and leaves it unchanged on its second call
+
+**WHEN**
+* `new_match(alice_id, "PvC", shuffle=...)` is called with it
+
+**THEN**
+* one player's hand has the mana costs 8, 7, 6 and the other's 0, 0, 1
+
+#### SCENARIO 3: The default shuffle keeps the 20 kata costs
+
+**Scenario ID**: GAME-BE-018.1-S3
+
+**GIVEN**
+* no shuffle is injected
+
+**WHEN**
+* `new_match(alice_id, "PvC")` is called
+
+**THEN**
+* for each player the sorted mana costs of hand plus deck are 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8
+
+#### SCENARIO 4: The default shuffle uses the operating system's random source
+
+**Scenario ID**: GAME-BE-018.1-S4
+
+**GIVEN**
+* `random.SystemRandom.getrandbits` is patched to return 0 and record its calls
+
+**WHEN**
+* `new_match(alice_id, "PvC")` is called
+
+**THEN**
+* `getrandbits` was called, so the default does not silently skip the shuffle
+
+---
+
+### GAME-BE-018.2: Reject turn actions while the second seat is empty
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Waiting for an opponent (planned)); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C12
+
+Add a domain exception `WaitingForOpponentError`. `MatchService.play_card` and `MatchService.end_turn` run the same checks in the order of §8.1: match exists, participant, not finished, **both seats taken**, requester's turn. The Match Blueprint maps the new exception to `409` with code `WAITING_FOR_OPPONENT`. `end_turn` skips the participant check today, although GAME-BE-005.2 describes it, so a non-participant gets `NOT_YOUR_TURN` or `MATCH_FINISHED`; this story adds the missing check.
+
+#### SCENARIO 1: A card cannot be played against the empty seat
+
+**Scenario ID**: GAME-BE-018.2-S1
+
+**GIVEN**
+* a saved PvP match of alice with an empty second seat and a 0-mana card in her hand
+
+**WHEN**
+* `MatchService.play_card(match_id, alice_id, card_index)` is called for that card
+
+**THEN**
+* `WaitingForOpponentError` is raised and the stored match is unchanged
+
+#### SCENARIO 2: The turn cannot be ended while waiting
+
+**Scenario ID**: GAME-BE-018.2-S2
+
+**GIVEN**
+* a saved PvP match of alice with an empty second seat
+
+**WHEN**
+* `MatchService.end_turn(match_id, alice_id)` is called
+
+**THEN**
+* `WaitingForOpponentError` is raised and the stored match is unchanged
+
+#### SCENARIO 3: The participant check runs first
+
+**Scenario ID**: GAME-BE-018.2-S3
+
+**GIVEN**
+* a saved PvP match of alice with an empty second seat
+
+**WHEN**
+* `MatchService.end_turn(match_id, charlie_id)` is called
+
+**THEN**
+* `NotParticipantError` is raised, not `WaitingForOpponentError`
+
+#### SCENARIO 4: The error maps to `409 WAITING_FOR_OPPONENT`
+
+**Scenario ID**: GAME-BE-018.2-S4
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice and `MatchService.play_card` raises `WaitingForOpponentError`
+
+**WHEN**
+* `POST /matches/m-1/cards` is called with `{ "card_index": 0 }`
+
+**THEN**
+* the response status is `409 Conflict` and the body matches `{ "error": { "code": "WAITING_FOR_OPPONENT", "message": ... } }`
+
+---
+
+## FE Stories
+
+### GAME-FE-018.1: API client message for `WAITING_FOR_OPPONENT`
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping)
+
+The message table of `src/api.js` gets the entry `WAITING_FOR_OPPONENT` → `Your opponent has not joined yet.`.
+
+#### SCENARIO 1: `409 WAITING_FOR_OPPONENT` maps to a readable message
+
+**Scenario ID**: GAME-FE-018.1-S1
+
+**GIVEN**
+* `fetch` returns `409` with `{ "error": { "code": "WAITING_FOR_OPPONENT", "message": "..." } }`
+
+**WHEN**
+* `request('POST', '/matches/m-1/end-turn')` is called
+
+**THEN**
+* it rejects with an `ApiError` whose `message` is `Your opponent has not joined yet.`
+
+---
+
+### GAME-FE-018.2: Match page while waiting for an opponent
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — waiting for an opponent); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 5; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U12
+
+The match is waiting while the opponent's entry has `player_id` = `null`. The banner then reads `Waiting for an opponent` instead of `Your turn`. Under it the page shows the match ID as normal, selectable text in its own element and a button `Copy match ID`, which calls `navigator.clipboard.writeText` with the match ID and then shows `Match ID copied.`. If the clipboard is missing or rejects, the page shows `Select the match ID and copy it.` instead. The card tiles and `End Turn` are `disabled`. The existing 2-second turn polling also runs while waiting; when a poll returns an opponent, the normal view takes over.
+
+#### SCENARIO 1: The creator sees the waiting banner and the match ID
+
+**Scenario ID**: GAME-FE-018.2-S1
+
+**GIVEN**
+* `GET /api/matches/m-1` returns alice's PvP match with `active_player_id` = alice and an opponent with `player_id` = `null`
+
+**WHEN**
+* alice opens `/matches/m-1`
+
+**THEN**
+* `Waiting for an opponent` and the text `m-1` are shown, and `Your turn` is not shown
+
+#### SCENARIO 2: The controls are disabled while waiting
+
+**Scenario ID**: GAME-FE-018.2-S2
+
+**GIVEN**
+* the waiting match of GAME-FE-018.2-S1
+
+**WHEN**
+* alice opens `/matches/m-1`
+
+**THEN**
+* every card in `Your hand` and the button `End Turn` are `disabled`
+
+#### SCENARIO 3: The page polls until the seat is taken
+
+**Scenario ID**: GAME-FE-018.2-S3
+
+**GIVEN**
+* fake timers; alice is on the waiting match `m-1`
+* the first poll returns the same state, the second poll returns bob as opponent and alice active in `PLAY` phase
+
+**WHEN**
+* five intervals of 2 seconds elapse
+
+**THEN**
+* exactly two polls `GET /api/matches/m-1` were sent and the view shows `Your turn`
+
+#### SCENARIO 4: Copy match ID copies the ID
+
+**Scenario ID**: GAME-FE-018.2-S4
+
+**GIVEN**
+* alice is on the waiting match `m-1` and `navigator.clipboard.writeText` is a spy that resolves
+
+**WHEN**
+* alice clicks `Copy match ID`
+
+**THEN**
+* the spy was called with `m-1` and `Match ID copied.` is shown
+
+#### SCENARIO 5: Without a clipboard the player can select the ID
+
+**Scenario ID**: GAME-FE-018.2-S5
+
+**GIVEN**
+* alice is on the waiting match `m-1` and `navigator.clipboard` is `undefined`
+
+**WHEN**
+* alice clicks `Copy match ID`
+
+**THEN**
+* `Select the match ID and copy it.` is shown and the text `m-1` is still shown
+
+---
+
+### GAME-FE-018.3: The guide says that the cards are random
+
+**Parent**: GAME-STORY-018
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage)
+
+Two sentences of `GuidePage` change: `The start` and `Each turn` now say that the cards are random. GAME-FE-016.2-S2 checks these sentences and is updated in the same commit (see its change note).
+
+#### SCENARIO 1: The starting cards and the drawn card are described as random
+
+**Scenario ID**: GAME-FE-018.3-S1
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the sections `The start` and `Each turn` are read
+
+**THEN**
+* `The start` contains `Each player starts with 3 random cards in hand and 0 mana slots.`
+* `Each turn` contains `You draw one random card from your deck.`
