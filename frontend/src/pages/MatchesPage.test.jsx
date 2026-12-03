@@ -212,3 +212,28 @@ test(
     expect(screen.getByLabelText('Match ID')).toHaveValue('unknown-id')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.2-S2
+// Given: POST /api/matches/m-1/join returns 409 MATCH_FULL
+// When:  the player submits the join form with m-1
+// Then:  the alert shows "This match already has two players."; the text
+//        409 is not shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_2_s2_given_join_returns_409_match_full_when_submit_m_1_then_alert_already_two_players_and_no_409',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(joinErrorResponse(409, 'MATCH_FULL'))
+    renderMatchesPage()
+
+    // WHEN
+    await submitJoin('m-1')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This match already has two players.'
+    )
+    expect(screen.queryByText(/409/)).not.toBeInTheDocument()
+  }
+)
