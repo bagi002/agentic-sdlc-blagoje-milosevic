@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { setToken } from '../auth.js'
 
 export default function LoginPage() {
@@ -59,6 +59,9 @@ export default function LoginPage() {
       </div>
       {error && <p>{error}</p>}
       <button type="submit">Login</button>
+      <p>
+        No account yet? <Link to="/register">Register</Link>
+      </p>
     </form>
   )
 }
