@@ -222,3 +222,29 @@ test(
     expect(screen.getByText('Opponent hand size: 4')).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.3-S2
+// Given: the opponent has hand_size=3
+// When:  the match view renders
+// Then:  the region "Opponent area" contains no text matching mana or damage
+//        and no button
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_3_s2_given_opponent_hand_size_3_when_view_renders_then_opponent_area_has_no_card_values',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ opponentHandSize: 3 })))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    const opponentArea = await screen.findByRole('region', { name: 'Opponent area' })
+    expect(within(opponentArea).getAllByRole('img', { name: 'Face-down card' })).toHaveLength(3)
+    expect(opponentArea.textContent).not.toMatch(/mana|damage/i)
+    expect(within(opponentArea).queryByRole('button')).not.toBeInTheDocument()
+  }
+)

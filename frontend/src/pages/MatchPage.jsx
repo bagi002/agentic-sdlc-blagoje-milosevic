@@ -119,9 +119,11 @@ export default function MatchPage() {
       <p>Health: {me.health}</p>
       <p>Mana: {me.mana}</p>
       <p>Mana slots: {me.mana_slots}</p>
-      <p>Opponent health: {opponent.health}</p>
-      <p>Opponent hand size: {opponent.hand_size}</p>
-      <OpponentHand handSize={opponent.hand_size} />
+      <section className="board__area board__area--opponent" aria-label="Opponent area">
+        <p>Opponent health: {opponent.health}</p>
+        <p>Opponent hand size: {opponent.hand_size}</p>
+        <OpponentHand handSize={opponent.hand_size} />
+      </section>
       <ErrorMessage message={error} />
       <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
       {(isMyTurn || finished) && (
