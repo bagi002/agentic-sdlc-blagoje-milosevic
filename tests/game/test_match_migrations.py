@@ -93,3 +93,31 @@ def test_game_be_014_1_s7_given_finished_and_active_rows_without_winner_id_when_
     assert json.loads(_state_of(conn, finished.match_id))["winner_id"] == _ALICE_ID
     assert _state_of(conn, active.match_id) == active_state_before
     assert MatchRepository(conn).load(active.match_id).winner_id is None
+
+
+def test_game_be_014_1_s8_given_winner_migration_already_ran_when_migration_runs_again_then_no_error_and_states_identical():  # noqa: E501
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    pvp = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    alice, bob = pvp.players
+    finished = replace(
+        pvp,
+        status="FINISHED",
+        players=(replace(alice, health=12), replace(bob, health=0)),
+    )
+    _store_without_winner_id(conn, finished)
+    _store_without_winner_id(conn, new_match(_ALICE_ID, "PvC"))
+    run_migrations(conn)
+    states_after_first_run = conn.execute(
+        "SELECT match_id, state FROM matches ORDER BY match_id"
+    ).fetchall()
+
+    # WHEN
+    run_migrations(conn)
+
+    # THEN
+    states_after_second_run = conn.execute(
+        "SELECT match_id, state FROM matches ORDER BY match_id"
+    ).fetchall()
+    assert states_after_second_run == states_after_first_run
