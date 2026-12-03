@@ -510,3 +510,52 @@ test(
     expect(eventLogLines()).toEqual(['You played a 3-mana card', 'Computer took 3 damage'])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.2-S2
+// Given: a PvC match; the end-turn response contains TurnEnded (viewer),
+//        CardDiscarded (computer), CardPlayed (computer, 5), PlayerDamaged
+//        (viewer, 5), TurnEnded (computer)
+// When:  the response is received
+// Then:  the log shows the five lines in this order; the raw event type names
+//        do not appear on the page
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_2_s2_given_pvc_match_when_end_turn_response_with_computer_turn_received_then_log_lists_each_event_without_type_names',
+  async () => {
+    // GIVEN
+    const afterComputerTurn = pvcMatchForAlice({
+      mana: 2,
+      handCosts: [1, 4],
+      events: [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'CardDiscarded', player_id: 'computer' },
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 5 },
+        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 5, health: 25 },
+        { type: 'TurnEnded', player_id: 'computer' },
+      ],
+    })
+    afterComputerTurn.players[0].health = 25
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 1, handCosts: [1] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterComputerTurn))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // WHEN
+    await screen.findByText('Health: 25')
+
+    // THEN
+    expect(eventLogLines()).toEqual([
+      'You ended the turn',
+      'Overload: Computer discarded the drawn card',
+      'Computer played a 5-mana card',
+      'You took 5 damage',
+      'Computer ended the turn',
+    ])
+    for (const typeName of ['TurnEnded', 'CardDiscarded', 'CardPlayed', 'PlayerDamaged']) {
+      expect(screen.queryByText(new RegExp(typeName))).not.toBeInTheDocument()
+    }
+  }
+)

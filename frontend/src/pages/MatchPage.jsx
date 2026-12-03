@@ -33,6 +33,10 @@ function describeEvent(event, viewerId, mode) {
       return `${actor(event.player_id)} played a ${event.mana_cost}-mana card`
     case 'PlayerDamaged':
       return `${actor(event.player_id)} took ${event.damage} damage`
+    case 'CardDiscarded':
+      return `Overload: ${actor(event.player_id)} discarded the drawn card`
+    case 'TurnEnded':
+      return `${actor(event.player_id)} ended the turn`
     default:
       return null
   }
@@ -92,7 +96,9 @@ export default function MatchPage() {
   // In PvC the returned state already contains the computer's turn (06 §6.4).
   async function endTurn() {
     try {
-      setMatch(await request('POST', `/matches/${id}/end-turn`))
+      const updated = await request('POST', `/matches/${id}/end-turn`)
+      setMatch(updated)
+      logEvents(updated)
     } catch {
       // End-turn errors are not shown yet (unchanged behaviour).
     }
