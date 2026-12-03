@@ -105,3 +105,32 @@ test(
     expect(screen.getByTestId('current-path')).not.toHaveTextContent('/matches')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.1-S4
+// Given: no token, <App> rendered at /matches/m-1 so the login form is shown;
+//        POST /api/auth/login returns 200 with a token
+// When:  the player submits valid credentials
+// Then:  the current route is /matches/m-1 (not /menu)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_1_s4_given_redirected_from_match_m1_when_valid_credentials_submitted_then_route_is_match_m1_not_menu',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { token: TOKEN }))
+      .mockReturnValue(new Promise(() => {}))
+    renderApp('/matches/m-1')
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+
+    // WHEN
+    await logInAsAlice()
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
+    )
+    expect(screen.getByTestId('current-path')).not.toHaveTextContent('/menu')
+  }
+)
