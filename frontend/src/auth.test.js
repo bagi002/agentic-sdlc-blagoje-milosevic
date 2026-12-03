@@ -41,3 +41,27 @@ test(
     expect(getUsername()).toBeNull()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.1-S3
+// Given: localStorage, sessionStorage and document.cookie are empty
+// When:  setSession('<jwt>', 'alice') is called
+// Then:  both storages have length 0 and document.cookie is still empty (QS-S5)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_1_s3_given_empty_browser_storage_when_set_session_then_nothing_written_to_storage',
+  () => {
+    // GIVEN
+    localStorage.clear()
+    sessionStorage.clear()
+    expect(document.cookie).toBe('')
+
+    // WHEN
+    setSession('header.payload.signature', 'alice')
+
+    // THEN
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+    expect(document.cookie).toBe('')
+  }
+)
