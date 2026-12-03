@@ -134,9 +134,13 @@ def new_match(creator_id: str, mode: str) -> Match:
 
 
 def seat_second_player(match: Match, player_id: str) -> Match:
-    """Return the match with player_id in the empty second seat (GAME-STORY-002)."""
+    """Return the match with player_id in the empty second seat (GAME-STORY-002).
+
+    Join flow check order (05 §5.3): a player already in the match is rejected
+    (QS-S6) before the seat check.
+    """
     creator, second = match.players
-    if player_id == creator.player_id:
+    if player_id in (creator.player_id, second.player_id):
         raise CannotJoinOwnMatchError(match.match_id)
     if second.player_id is not None:
         raise MatchFullError(match.match_id)

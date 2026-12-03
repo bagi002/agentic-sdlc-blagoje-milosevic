@@ -323,3 +323,16 @@ def test_game_be_012_1_s2_given_saved_open_pvp_match_by_alice_when_alice_joins_t
     stored = repository.load(match.match_id)
     assert stored.phase == "AWAITING_START"
     assert stored.players[1].player_id is None
+
+
+def test_game_be_012_1_s3_given_saved_match_of_alice_and_bob_when_bob_joins_then_cannot_join_own_match_error_not_match_full():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    repository.save(match)
+
+    # WHEN / THEN
+    with pytest.raises(CannotJoinOwnMatchError):
+        service.join_match(match.match_id, _BOB_ID)
+    with pytest.raises(MatchFullError):
+        service.join_match(match.match_id, _CHARLIE_ID)
