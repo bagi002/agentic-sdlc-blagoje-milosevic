@@ -261,3 +261,34 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S4
+// Given: POST /api/matches returns 500 (or the network request fails)
+// When:  alice clicks "Play vs Computer"
+// Then:  the alert shows "Something went wrong. Please try again."; the route
+//        is still /menu, the button is enabled again and "500" is not shown
+// ---------------------------------------------------------------------------
+test.each([
+  ['returns 500', () => Promise.resolve(jsonResponse(500, {}))],
+  ['fails on the network', () => Promise.reject(new TypeError('Failed to fetch'))],
+])(
+  'test_game_fe_015_2_s4_given_create_fails_when_click_play_vs_computer_then_readable_alert_and_still_on_menu (%s)',
+  async (_case, respond) => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    global.fetch = vi.fn().mockImplementation(respond)
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Play vs Computer' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.'
+    )
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(screen.getByRole('button', { name: 'Play vs Computer' })).toBeEnabled()
+    expect(screen.queryByText(/500/)).not.toBeInTheDocument()
+  }
+)
