@@ -283,3 +283,44 @@ test(
     ).toHaveLength(5)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.4-S1
+// Given: the viewer has health=30, mana=2, mana_slots=2; the opponent has
+//        health=27
+// When:  the match view renders
+// Then:  the meters expose values and maxima, the opponent health fill has
+//        width 90%, and the text values stay visible
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_4_s1_given_health_30_mana_2_slots_2_opponent_27_when_view_renders_then_meters_expose_values_and_maxima',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, boardMatch({ health: 30, mana: 2, manaSlots: 2, opponentHealth: 27 }))
+      )
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    const yourHealth = await screen.findByRole('meter', { name: 'Your health' })
+    expect(yourHealth).toHaveAttribute('aria-valuenow', '30')
+    expect(yourHealth).toHaveAttribute('aria-valuemin', '0')
+    expect(yourHealth).toHaveAttribute('aria-valuemax', '30')
+    const yourMana = screen.getByRole('meter', { name: 'Your mana' })
+    expect(yourMana).toHaveAttribute('aria-valuenow', '2')
+    expect(yourMana).toHaveAttribute('aria-valuemax', '2')
+    const manaSlots = screen.getByRole('meter', { name: 'Your mana slots' })
+    expect(manaSlots).toHaveAttribute('aria-valuenow', '2')
+    expect(manaSlots).toHaveAttribute('aria-valuemax', '10')
+    const opponentHealth = screen.getByRole('meter', { name: 'Opponent health' })
+    expect(opponentHealth).toHaveAttribute('aria-valuenow', '27')
+    expect(opponentHealth.querySelector('.bar__fill')).toHaveStyle({ width: '90%' })
+    for (const text of ['Health: 30', 'Mana: 2', 'Mana slots: 2', 'Opponent health: 27']) {
+      expect(screen.getByText(text)).toBeInTheDocument()
+    }
+  }
+)

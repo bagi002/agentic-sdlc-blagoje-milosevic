@@ -4,6 +4,7 @@ import { request } from '../api.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
+import { HealthBar, ManaBar } from '../components/StatBar.jsx'
 
 // While it is not the player's turn the view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
@@ -116,11 +117,14 @@ export default function MatchPage() {
       ) : (
         <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
       )}
-      <p>Health: {me.health}</p>
-      <p>Mana: {me.mana}</p>
-      <p>Mana slots: {me.mana_slots}</p>
+      <HealthBar label="Your health" text={`Health: ${me.health}`} health={me.health} />
+      <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
       <section className="board__area board__area--opponent" aria-label="Opponent area">
-        <p>Opponent health: {opponent.health}</p>
+        <HealthBar
+          label="Opponent health"
+          text={`Opponent health: ${opponent.health}`}
+          health={opponent.health}
+        />
         <p>Opponent hand size: {opponent.hand_size}</p>
         <OpponentHand handSize={opponent.hand_size} />
       </section>
