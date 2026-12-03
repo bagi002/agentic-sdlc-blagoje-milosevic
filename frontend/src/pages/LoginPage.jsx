@@ -60,6 +60,9 @@ export default function LoginPage() {
         <p>
           No account yet? <Link to="/register">Register</Link>
         </p>
+        <p>
+          New to the game? <Link to="/guide">Guide</Link>
+        </p>
       </form>
     </main>
   )

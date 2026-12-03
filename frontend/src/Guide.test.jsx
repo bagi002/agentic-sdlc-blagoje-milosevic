@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -76,5 +77,28 @@ test.each([
     // THEN
     expect(screen.getByRole('link', { name: shownLink })).toHaveAttribute('href', href)
     expect(screen.queryByRole('link', { name: absentLink })).not.toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.1-S3
+// Given: the visitor is on /login
+// When:  the visitor clicks the link "Guide"
+// Then:  the heading "How to play" is shown; the links "Register" and "Guide"
+//        are both present on the login page before the click
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_1_s3_given_visitor_on_login_when_click_guide_then_guide_shown',
+  async () => {
+    // GIVEN
+    renderApp('/login')
+    expect(screen.getByRole('link', { name: 'Register' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Guide' })).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Guide' }))
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'How to play' })).toBeInTheDocument()
   }
 )
