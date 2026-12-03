@@ -234,3 +234,30 @@ test(
     expect(playVsComputer).toBeDisabled()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S3
+// Given: POST /api/matches returns 201 Created with match_id m-7
+// When:  the response is received
+// Then:  the current route is /matches/m-7
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_2_s3_given_create_returns_201_with_m7_when_response_received_then_route_is_match_m7',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { match_id: 'm-7' }))
+      .mockReturnValue(new Promise(() => {}))
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Play vs Computer' }))
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-7')
+    )
+  }
+)

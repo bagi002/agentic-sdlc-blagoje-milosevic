@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { request } from '../api.js'
 
 // Main menu (§5.4 MenuPage): the player's starting point after login.
 export default function MenuPage() {
+  const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
 
   async function playVsComputer() {
     setCreating(true)
-    await request('POST', '/matches', { mode: 'PvC' })
+    const match = await request('POST', '/matches', { mode: 'PvC' })
+    navigate(`/matches/${match.match_id}`)
   }
 
   return (
