@@ -20,6 +20,10 @@ class MatchFullError(Exception):
     """The match already has two participants (GAME-STORY-002)."""
 
 
+class CannotJoinOwnMatchError(Exception):
+    """The player already sits in the match they try to join (QS-S6)."""
+
+
 class MatchFinishedError(Exception):
     """The match is FINISHED; no further cards can be played (QS-C5)."""
 
@@ -132,6 +136,8 @@ def new_match(creator_id: str, mode: str) -> Match:
 def seat_second_player(match: Match, player_id: str) -> Match:
     """Return the match with player_id in the empty second seat (GAME-STORY-002)."""
     creator, second = match.players
+    if player_id == creator.player_id:
+        raise CannotJoinOwnMatchError(match.match_id)
     if second.player_id is not None:
         raise MatchFullError(match.match_id)
     return replace(match, players=(creator, replace(second, player_id=player_id)))
