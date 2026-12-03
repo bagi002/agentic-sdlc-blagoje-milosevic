@@ -1,4 +1,4 @@
-"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1 / 008.1 / 009.1: TurnEngine."""
+"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1 / 008.1 / 009.1 / 014.1: TurnEngine."""
 
 from dataclasses import replace
 
@@ -306,3 +306,16 @@ def test_game_be_009_1_s2_given_health_2_empty_deck_when_begin_turn_then_health_
     assert result.players[0].health == 1
     assert result.status == "ACTIVE"
     assert not any(isinstance(event, GameWon) for event in result.events)
+
+
+def test_game_be_014_1_s2_given_mana_3_and_opponent_health_3_when_play_card_costing_3_then_finished_with_winner_alice():  # noqa: E501
+    # GIVEN
+    match = _play_phase_match(active_mana=3, opponent_health=3)
+
+    # WHEN
+    result = TurnEngine.play_card(match, Card(mana_cost=3))
+
+    # THEN
+    assert result.status == "FINISHED"
+    assert result.winner_id == _ALICE_ID
+    assert result.events[-1] == GameWon(winner_id=_ALICE_ID)

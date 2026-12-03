@@ -80,16 +80,21 @@ class TurnEngine:
                     health=opponent.health,
                 ),
             )
-        status = match.status
+        status, winner_id = match.status, match.winner_id
         if opponent.health <= 0:
-            status = "FINISHED"
-            events += (GameWon(winner_id=active.player_id),)
+            # ADR-008: FINISHED and winner_id are set in the same step.
+            status, winner_id = "FINISHED", active.player_id
+            events += (GameWon(winner_id=winner_id),)
         players = tuple(
             active if player.player_id == active.player_id else opponent
             for player in match.players
         )
         return replace(
-            match, players=players, status=status, events=match.events + events
+            match,
+            players=players,
+            status=status,
+            winner_id=winner_id,
+            events=match.events + events,
         )
 
     @staticmethod
