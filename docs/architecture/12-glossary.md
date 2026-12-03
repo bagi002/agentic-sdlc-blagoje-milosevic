@@ -17,7 +17,7 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **Card Back** | The planned face-down card shown in the opponent's hand on the game board; one per card of the opponent's `hand_size`, without any card value. |
 | **Card Tile** | The planned visual representation of a card in the SPA: a small face-up tile showing the card's mana cost and damage; clicking it plays the card. |
 | **ComputerAI** | The module that drives the computer opponent's card-play decisions. It uses a greedy strategy: on each step it picks the single highest-cost card affordable given the current mana, plays it, and repeats. |
-| **Deck** | The 20-card draw pile each player starts with. Cards are drawn from the deck at the start of each turn. The fixed deck composition (mana costs: 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8) is defined by the kata. |
+| **Deck** | The 20-card draw pile each player starts with, shuffled per player when the match is created (planned, §5.3 Deck shuffle). Cards are drawn from the deck at the start of each turn. The fixed deck composition (mana costs: 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8) is defined by the kata. |
 | **Domain Event** | Something that happened in the domain, named in the past tense (e.g. `CardPlayed`, `TurnEnded`). Events are raised by `TurnEngine`, accumulated on the `Match` aggregate, and included in the API response. They are in-process and not persisted. |
 | **Dud** | Special rule: a card with a mana cost of 0 deals no damage when played. The mana cost (0) is still deducted. |
 | **Event Log** | *Dropped.* A once-planned part of the match view that would have listed the domain events as readable lines; removed on the user's decision. Domain events now feed only the board animations, the damage indicator and the play area (§8.6). |
@@ -39,7 +39,7 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **Mana Slot** | A permanent mana capacity unit. Each player starts with 0 mana slots. One slot is gained at the start of each turn, up to a maximum of 10. Mana is refilled to the slot count each turn. |
 | **Match** | A single game between two players (PvP or PvC). The `Match` aggregate root tracks all game state: both players' health, mana, deck, hand, the current turn number, the match phase and status, and the `winner_id` once the match is finished. |
 | **Match Blueprint** | The Flask Blueprint that exposes the Game context's REST endpoints: `GET /matches/{id}`, `POST /matches`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`, and (planned) `POST /matches/{id}/rematch`. |
-| **Opening Hand** | The 3 cards dealt to each player before the first turn begins. |
+| **Opening Hand** | The 3 random cards (planned: the first 3 of the shuffled deck) dealt to each player before the first turn begins. |
 | **Overload** | Special rule: if a player's hand already holds 5 cards when a card would be drawn, the new card is discarded. The hand stays at 5. |
 | **Phase** | The current state within an active turn. `AWAITING_START`: the active player's `begin_turn` has not yet run (used at match creation and briefly between turns). `PLAY`: `begin_turn` has completed and the active player may play cards. When `Match.status` is `FINISHED`, phase is irrelevant. |
 | **Player** | A registered human user. Identified by a `player_id` (UUID). Participates in matches as either the active player or the opponent. |
@@ -56,5 +56,6 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **SPA (Single-Page Application)** | The React 18 frontend: one HTML page whose screens are switched client-side by React Router. Served by nginx in the `spa` container. |
 | **Turn** | One player's complete action cycle: start of turn (mana slot gain, mana refill, card draw) followed by zero or more card plays, followed by end of turn. |
 | **TurnEngine** | The domain module that implements all game rules as pure functions: `begin_turn`, `play_card`, and `end_turn`. It has no I/O imports and can be tested entirely in memory. |
+| **Waiting for an Opponent** | The state of a PvP match whose second seat is still empty. Cards cannot be played and the turn cannot be ended until an opponent joins (planned, `409 WAITING_FOR_OPPONENT`). Not a stored status: it follows from the empty seat. |
 | **winner_id** | Field of the `Match` aggregate and of the match view: the `player_id` of the winner once `status` is `FINISHED`, otherwise `null`. Persisted, so the winner is known after a reload (ADR-008). |
 | **Win Condition** | A player wins when their opponent's health reaches 0 or below. Checked after every `play_card` call and after every `begin_turn` call (to catch Bleeding Out deaths at the start of a turn). |

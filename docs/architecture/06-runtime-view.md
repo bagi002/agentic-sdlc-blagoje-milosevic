@@ -76,6 +76,8 @@ This scenario follows one player through the SPA building blocks of §5.4. Steps
 
 **5. Match view and polling.** `MatchPage` loads `GET /api/matches/{id}`. The viewer is the player entry that carries `hand`; it is the viewer's turn when `active_player_id` equals the viewer's `player_id`. While it is **not** the viewer's turn, a 2-second `setInterval` re-loads the match; the interval is cleared as soon as the turn passes to the viewer or the page unmounts.
 
+**(planned) Waiting for an opponent.** The creator of a PvP match is the active player from the start, so the rule above does not poll for them. While the opponent's entry has `player_id: null`, the page shows "Waiting for an opponent" with the match ID and a **Copy match ID** button, disables the cards and **End Turn**, and polls every 2 seconds. The join runs the creator's start of turn (§5.3), so the first poll after it brings the drawn card and 1 mana; the page then shows "Your turn", enables the controls and stops polling.
+
 **6. Play cards.** Each card button sends `POST /api/matches/{id}/cards {card_index}`.
 - `200` → the returned state replaces the view, including the viewer's hand as returned by the API.
 - `422` → "Card costs X mana but you only have Y." (`role="alert"`).

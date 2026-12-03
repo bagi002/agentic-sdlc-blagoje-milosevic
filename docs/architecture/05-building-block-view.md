@@ -60,8 +60,19 @@ The Game context owns match creation, joining, rematches, turn execution, rule e
 | **TurnEngine** | Python module | Three pure functions: `begin_turn(match) → Match` (mana slot gain, mana refill, card draw with Bleeding Out / Overload; win condition check after Bleeding Out damage); `play_card(match, card) → Match` (mana deduction, damage, Dud rule, win condition check); `end_turn(match) → Match` (emits `TurnEnded`, advances active player) |
 | **ComputerAI** | Python module | Stateless loop: repeatedly picks the single highest-cost card the computer can still afford, calls `TurnEngine.play_card`, and repeats until no affordable card remains or the game is won |
 | **Match** | Python dataclass | Aggregate root — `match_id`, `status` (`ACTIVE` / `FINISHED`), two `PlayerState` objects, `turn_number`, `phase` (`AWAITING_START` / `PLAY`), `winner_id` (player ID of the winner; `null` while `status` is `ACTIVE`, set in the same step that sets `FINISHED`), `rematch_id` (planned: `match_id` of the rematch started from this finished match; `null` until a rematch exists, ADR-009), list of domain events (transient) |
+| **Match factory** | Python function `new_match` in `src/game/match.py` | Creates a new `Match` with both decks, opening hands, health and mana. Today the decks are dealt in ascending cost order. Target (planned): each deck is shuffled first, see *Deck shuffle* |
 | **PlayerState** | Python dataclass | Value object — `health`, `mana_slots`, `mana`, `deck`, `hand` |
 | **Card** | Python dataclass | Value object — `mana_cost` |
+
+### Deck shuffle (planned)
+
+The kata deals 3 random cards as the initial hand and lets the active player draw a random card each turn. The match factory does this with one shuffle per player when the match is created:
+
+1. Each player's deck is built from the 20 kata costs and shuffled **independently** of the other player's deck. The contents never change, only the order.
+2. The first 3 cards of the shuffled deck are the opening hand; the other 17 stay in the deck in that order. `TurnEngine.begin_turn` still takes the top card, because drawing the top of a shuffled deck is drawing a random card. The order is stored with the aggregate, so a reload does not change the next card.
+3. The shuffle is a parameter: `new_match(creator_id, mode, shuffle=...)`, where `shuffle` is a function that reorders a list in place (same interface as `random.Random.shuffle`). The default is `random.SystemRandom().shuffle` (standard library, not reported by bandit). `MatchService(repository, shuffle=...)` takes the same parameter with the same default and passes it to the factory, so unit tests and API tests can inject a fixed order.
+
+Every new match uses this factory, so a rematch (see *Rematch flow*) is shuffled too. Matches that already exist keep their stored order.
 
 ### Join flow
 
@@ -72,6 +83,14 @@ The Game context owns match creation, joining, rematches, turn execution, rule e
 5. Otherwise the player takes the empty second seat (`seat_second_player`), the match is saved, and the response is `200 OK` with the match view.
 
 > Note: implemented in `seat_second_player` (`src/game/match.py`), which runs the own-match check before the seat check (QS-S6).
+
+### Waiting for an opponent (planned)
+
+A PvP match whose second seat is still empty (`player_id` of the second `PlayerState` is `null`) is **waiting for an opponent**. No new status or field is stored: the match stays `ACTIVE` in phase `AWAITING_START` until the join runs the creator's start of turn.
+
+While a match is waiting, `POST /matches/{id}/cards` and `POST /matches/{id}/end-turn` are rejected with `409 Conflict`, error code `WAITING_FOR_OPPONENT`, and the match is not changed. The check runs after the participant and finished checks and before the turn check (§8.1 *Check order of the turn endpoints*). `GET /matches/{id}` and `POST /matches/{id}/join` work as before. PvC matches and rematches are never waiting, because both seats are filled when they are created.
+
+> Note: today the creator can act against the empty seat. Ending the turn then sets `active_player_id` to `null`, and after the opponent joins both players get `NOT_YOUR_TURN` forever.
 
 ### Rematch flow (planned)
 
@@ -118,7 +137,7 @@ A turn has two phases. The start-of-turn phase runs automatically when the previ
 **Phase 2 — Card play (player-driven)**
 
 3. The player calls `POST /matches/{id}/cards {card_index: N}` for each card they wish to play.
-4. `MatchService` verifies it is the player's turn and the match is in `PLAY` phase, then calls `TurnEngine.play_card(match, card)`:
+4. `MatchService` verifies that the player may act (§8.1 *Check order of the turn endpoints*), then calls `TurnEngine.play_card(match, card)`:
    - Verify the player has enough mana.
    - Deduct the card's mana cost.
    - Deal damage equal to mana cost (0-mana cards deal no damage — Dud rule).
@@ -163,9 +182,10 @@ Components marked **Planned** do not exist in the code yet; they are the target 
 | **RegisterPage** | `src/pages/RegisterPage.jsx` | Username / password form; client-side "Username is required" check; `POST /auth/register`; `201` → `/login`; `409` → "Username already taken."; link to Login | Exists |
 | **LoginPage** | `src/pages/LoginPage.jsx` | Username / password form; client-side "Password is required" check; `POST /auth/login`; `200` → `setSession(token, username)`, navigate to the location the guard kept, otherwise to `/matches`; `401` → "Invalid username or password."; link to Register. Target: the default target after login is `/menu`; a link to the Guide | Exists (`/menu` target, Guide link planned) |
 | **MenuPage** | `src/pages/MenuPage.jsx` (guarded, `/menu`) | Main menu, the landing page after login. Four entries: **Play vs Computer** (`POST /matches {mode: "PvC"}`; `201` → `/matches/{match_id}`; errors shown through the API client message), **Play vs Player** (navigates to `/matches`, where the existing create / join PvP forms are), **Guide** (`/guide`), **Log out** (`clearSession()`, navigate to `/login`) | Planned |
-| **GuidePage** | `src/pages/GuidePage.jsx` (public, `/guide`) | The kata rules as an illustrated, static page; no API call. Sections, each with card tiles that reuse the `Card` / `CardBack` components and styles: goal (bring the opponent from 30 health to 0), the deck of 20 cards with all mana costs (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8), the start (3 cards each), each turn (mana slot +1 up to 10, mana refilled, one card drawn), playing cards (mana cost = damage), the special rules Bleeding Out, Overload and Dud, winning, and PvC vs PvP. A back link goes to `/menu` with a session, otherwise to `/login`. Linked from the menu and from the login page | Planned |
+| **GuidePage** | `src/pages/GuidePage.jsx` (public, `/guide`) | The kata rules as an illustrated, static page; no API call. Sections, each with card tiles that reuse the `Card` / `CardBack` components and styles: goal (bring the opponent from 30 health to 0), the deck of 20 cards with all mana costs (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8), the start (3 random cards each), each turn (mana slot +1 up to 10, mana refilled, one random card drawn; the word "random" is planned, see §5.3 *Deck shuffle*), playing cards (mana cost = damage), the special rules Bleeding Out, Overload and Dud, winning, and PvC vs PvP. A back link goes to `/menu` with a session, otherwise to `/login`. Linked from the menu and from the login page | Planned |
 | **MatchesPage** | `src/pages/MatchesPage.jsx` | Mode choice (PvP / PvC radio buttons); `POST /matches`; `201` → `/matches/{match_id}`. Join a PvP match by ID (`POST /matches/{id}/join`; `404` / `409 MATCH_FULL` / `409 CANNOT_JOIN_OWN_MATCH` shown as messages). Reached from the menu entry **Play vs Player** | Exists |
 | **MatchPage** | `src/pages/MatchPage.jsx` | Loads `GET /matches/{id}`; finds the viewer as the player entry that carries `hand`; renders the state on the GameBoard; one card tile per card (`POST /matches/{id}/cards`), using the hand returned by the API; **End Turn** (`POST /matches/{id}/end-turn`); polls every 2 s while it is not the viewer's turn; `422` → "Card costs X mana but you only have Y." | Exists |
+| **MatchPage — waiting for an opponent** | Part of MatchPage | While the opponent's `player_id` is `null`: banner "Waiting for an opponent" instead of "Your turn", the match ID as selectable text with a **Copy match ID** button, cards and End Turn disabled, and polling until the seat is taken (§6.5 step 5). Today the creator sees "Your turn" and the page does not poll, because it polls only while it is not the viewer's turn | Planned |
 | **MatchPage — game-over banner** | Part of MatchPage | When `status` is `FINISHED`: banner "You won" / "You lost" (from the match view's `winner_id`, so it also works after a reload or a poll), all controls disabled, turn polling stopped | Exists |
 | **MatchPage — game-over actions** | Part of MatchPage, under the banner | Two buttons: **Rematch** sends `POST /matches/{id}/rematch` and navigates to `/matches/{new match_id}` (`201` or `200`; the same button and label in PvC and PvP; in PvC the new match is against the computer at once). **Main menu** navigates to `/menu`. Finished PvP view only: while `rematch_id` is `null` it polls `GET /matches/{id}` every 5 s; once `rematch_id` is set (the requester has already left for the new match, so in practice only the opponent sees this), the banner adds "Your opponent wants a rematch" and the button reads **Join rematch** (same request, returns the existing match with `200`). Polling stops when `rematch_id` is set or the page unmounts (§6.6) | Planned |
 | **Session module** | `src/auth.js` | `getToken()` / `setToken()`, `setSession(token, username)`, `getUsername()`, `clearSession()` on module-level variables; the JWT lives in memory only (§8.1, §8.6) | Exists |

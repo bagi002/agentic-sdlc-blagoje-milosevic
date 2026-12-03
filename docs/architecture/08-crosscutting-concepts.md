@@ -34,9 +34,22 @@ Every endpoint in the Match Blueprint requires a valid JWT. The Auth Blueprint p
 After authentication, `MatchService` enforces the following checks on every match endpoint:
 
 - **Participant check (all endpoints including `GET /matches/{id}`):** the authenticated `player_id` must be one of the two participants of the requested match. Non-participants receive `403 Forbidden`.
+- **Waiting check (`POST /matches/{id}/cards` and `POST /matches/{id}/end-turn`, planned):** while the second seat of a PvP match is empty, both requests return `409 Conflict` with `WAITING_FOR_OPPONENT` and the match is not changed (§5.3 Waiting for an opponent).
 - **Turn check (write endpoints only):** for `POST /matches/{id}/cards` and `POST /matches/{id}/end-turn`, `MatchService` additionally verifies it is the authenticated player's turn. Acting out of turn returns `403 Forbidden`.
 - **Finished check (`POST /matches/{id}/rematch`, planned):** the reverse of the turn endpoints: a rematch is only allowed once the match is `FINISHED`; otherwise `409 Conflict` with `MATCH_NOT_FINISHED`. The participant check runs first, so a non-participant gets `403` whatever the match status (§5.3 Rematch flow).
 - **Hand visibility (`GET /matches/{id}`):** the response omits the opponent's hand. Each player may only see their own cards; the opponent's hand size is included but not the card values.
+
+**Check order of the turn endpoints.** `POST /matches/{id}/cards` and `POST /matches/{id}/end-turn` run the same checks in this order; the first one that fails decides the response:
+
+| # | Check | Response |
+|---|---|---|
+| 1 | The match exists | `404 MATCH_NOT_FOUND` |
+| 2 | The requester is a participant | `403 NOT_PARTICIPANT` |
+| 3 | The match is not finished | `409 MATCH_FINISHED` |
+| 4 | Both seats are taken (planned) | `409 WAITING_FOR_OPPONENT` |
+| 5 | It is the requester's turn | `403 NOT_YOUR_TURN` |
+
+> Note: today check 4 does not exist and `end-turn` skips check 2, so a non-participant gets `NOT_YOUR_TURN` or `MATCH_FINISHED` there. The table is the target for both endpoints.
 
 ---
 
@@ -63,6 +76,7 @@ All error responses use a consistent JSON envelope:
 | Resource not found (match, player) | `404 Not Found` |
 | Duplicate username on registration | `409 Conflict` |
 | Match already finished (`MATCH_FINISHED`) | `409 Conflict` |
+| Playing a card or ending the turn before an opponent has joined (`WAITING_FOR_OPPONENT`, planned) | `409 Conflict` |
 | Rematch requested for a match that is not finished yet (`MATCH_NOT_FINISHED`, planned) | `409 Conflict` |
 | Joining a match you already sit in (`CANNOT_JOIN_OWN_MATCH`) | `409 Conflict` |
 | Business rule violation (e.g. insufficient mana) | `422 Unprocessable Entity` |
@@ -170,7 +184,7 @@ Today every page calls `fetch` itself and handles only the status codes of its o
 | `401` | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Clear the session and navigate to `/login` (login page itself: "Invalid username or password.") |
 | `403` | `NOT_YOUR_TURN`, `NOT_PARTICIPANT` | "It is not your turn." / "You are not a player in this match." |
 | `404` | `MATCH_NOT_FOUND` | "Match not found. Check the match ID." |
-| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `CANNOT_JOIN_OWN_MATCH`, `USERNAME_TAKEN`, `MATCH_NOT_FINISHED` (planned) | "This match already has two players." / "This match is already finished." / "You cannot join your own match — share the match ID with your opponent." / "Username already taken." / "This match is not finished yet." |
+| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `CANNOT_JOIN_OWN_MATCH`, `USERNAME_TAKEN`, `MATCH_NOT_FINISHED` (planned), `WAITING_FOR_OPPONENT` (planned) | "This match already has two players." / "This match is already finished." / "You cannot join your own match — share the match ID with your opponent." / "Username already taken." / "This match is not finished yet." / "Your opponent has not joined yet." |
 | `422` | `INSUFFICIENT_MANA` | "Card costs X mana but you only have Y." (values from the hand and mana on screen) |
 | other / network | — | "Something went wrong. Please try again." |
 
@@ -179,6 +193,7 @@ Messages are rendered in one error component with `role="alert"`.
 ### Polling
 
 - `MatchPage` polls `GET /matches/{id}` every **2 seconds** (`POLL_INTERVAL_MS`) while the match is loaded and it is not the viewer's turn. The `useEffect` cleanup clears the interval when the turn changes or the page unmounts, so there is never more than one timer.
+- **(planned) Waiting polling.** The same 2-second polling also runs while the opponent's seat is empty, although it is the creator's turn. It stops when a poll returns an opponent and it is the viewer's turn.
 - Turn polling stops when `status` is `FINISHED`, and a `401` during polling ends the session (see API client).
 - **(planned) Rematch polling.** A finished **PvP** match view polls `GET /matches/{id}` every **5 seconds** while its `rematch_id` is `null`, so the opponent learns about a rematch ("Your opponent wants a rematch — Join rematch", §6.6). It stops as soon as `rematch_id` is set or the page unmounts. A finished PvC view does not poll (the computer never requests a rematch).
 - Polling is a known trade-off (TD-01); replacing it with WebSocket or SSE would only change this concept, not the pages.
