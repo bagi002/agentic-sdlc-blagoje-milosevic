@@ -38,3 +38,27 @@ test(
     })
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.5-S2
+// Given: the session holds no token
+// When:  the client sends POST /auth/register
+// Then:  fetch is called with URL /api/auth/register and without an
+//        Authorization header
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_5_s2_given_no_token_when_post_register_then_fetch_without_authorization_header',
+  async () => {
+    // GIVEN
+    clearSession()
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(201, {}))
+
+    // WHEN
+    await request('POST', '/auth/register', { username: 'alice', password: 'Secret123' }) // pragma: allowlist secret
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledWith('/api/auth/register', expect.any(Object))
+    const [, options] = global.fetch.mock.calls[0]
+    expect(options.headers).not.toHaveProperty('Authorization')
+  }
+)
