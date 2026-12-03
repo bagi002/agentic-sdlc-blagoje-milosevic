@@ -248,3 +248,38 @@ test(
     expect(within(opponentArea).queryByRole('button')).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.3-S3
+// Given: the view polls and shows 3 card backs; the next poll returns the
+//        opponent with hand_size=5
+// When:  the poll interval elapses
+// Then:  the list "Opponent's hand" contains 5 items
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_3_s3_given_polling_with_3_card_backs_when_poll_returns_hand_size_5_then_5_card_backs',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, boardMatch({ activePlayerId: BOB_ID, opponentHandSize: 3 }))
+      )
+      .mockResolvedValue(
+        jsonResponse(200, boardMatch({ activePlayerId: BOB_ID, opponentHandSize: 5 }))
+      )
+    renderMatchPage()
+    const opponentHand = await screen.findByRole('list', { name: "Opponent's hand" })
+    expect(within(opponentHand).getAllByRole('listitem')).toHaveLength(3)
+
+    // WHEN
+    await vi.advanceTimersByTimeAsync(2000)
+
+    // THEN
+    expect(await screen.findByText('Opponent hand size: 5')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: "Opponent's hand" })).getAllByRole('listitem')
+    ).toHaveLength(5)
+  }
+)
