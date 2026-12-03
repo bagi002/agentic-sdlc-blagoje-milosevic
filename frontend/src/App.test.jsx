@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession, setSession } from './auth.js'
+import { clearSession, getToken, getUsername, setSession } from './auth.js'
 
 beforeEach(() => {
   clearSession()
@@ -207,5 +207,31 @@ test(
       expect(within(banner).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
       cleanup()
     }
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.4-S2
+// Given: alice is on /matches with a session
+// When:  she clicks "Logout"
+// Then:  getToken() and getUsername() return null; the login form is shown
+//        and no banner with "Signed in as" is present
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_4_s2_given_alice_on_matches_when_click_logout_then_session_cleared_and_login_shown',
+  async () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+    renderApp('/matches')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(getUsername()).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
   }
 )
