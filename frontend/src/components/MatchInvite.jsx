@@ -6,8 +6,13 @@ export default function MatchInvite({ matchId }) {
   const [copyResult, setCopyResult] = useState('')
 
   async function copyMatchId() {
-    await navigator.clipboard.writeText(matchId)
-    setCopyResult('Match ID copied.')
+    try {
+      await navigator.clipboard.writeText(matchId)
+      setCopyResult('Match ID copied.')
+    } catch {
+      // No clipboard (the page is not on a secure origin) or access refused.
+      setCopyResult('Select the match ID and copy it.')
+    }
   }
 
   return (

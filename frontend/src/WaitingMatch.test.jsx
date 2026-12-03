@@ -190,3 +190,27 @@ test(
     expect(await screen.findByText('Match ID copied.')).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-018.2-S5
+// Given: alice is on the waiting match m-1 and navigator.clipboard is undefined
+// When:  alice clicks Copy match ID
+// Then:  "Select the match ID and copy it." is shown and the text m-1 is still
+//        shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_018_2_s5_given_waiting_match_and_no_clipboard_when_click_copy_match_id_then_select_hint_and_id_shown',
+  async () => {
+    // GIVEN
+    stubClipboard(undefined)
+    global.fetch = vi.fn().mockResolvedValue(jsonResponse(200, WAITING_MATCH))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy match ID' }))
+
+    // THEN
+    expect(await screen.findByText('Select the match ID and copy it.')).toBeInTheDocument()
+    expect(screen.getByText('m-1')).toBeInTheDocument()
+  }
+)
