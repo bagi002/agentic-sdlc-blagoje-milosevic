@@ -1,6 +1,7 @@
 """MatchService tests.
 
-GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1, GAME-INFRA-009.2.
+GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1,
+GAME-INFRA-009.2.
 """
 
 import sqlite3
@@ -11,6 +12,7 @@ import pytest
 
 from game.match import (
     COMPUTER_ID,
+    CannotJoinOwnMatchError,
     Card,
     CardPlayed,
     MatchFinishedError,
@@ -304,3 +306,20 @@ def test_game_be_011_1_s1_given_saved_match_of_alice_and_bob_when_charlie_gets_m
     # WHEN / THEN
     with pytest.raises(NotParticipantError):
         service.get_match(match.match_id, _CHARLIE_ID)
+
+
+def test_game_be_012_1_s2_given_saved_open_pvp_match_by_alice_when_alice_joins_then_cannot_join_own_match_error_and_no_save():  # noqa: E501
+    # GIVEN
+    repository, _ = _service_on_memory_db()
+    match = new_match(_ALICE_ID, "PvP")
+    repository.save(match)
+    spy = MagicMock(wraps=repository)
+    service = MatchService(spy)
+
+    # WHEN / THEN
+    with pytest.raises(CannotJoinOwnMatchError):
+        service.join_match(match.match_id, _ALICE_ID)
+    spy.save.assert_not_called()
+    stored = repository.load(match.match_id)
+    assert stored.phase == "AWAITING_START"
+    assert stored.players[1].player_id is None
