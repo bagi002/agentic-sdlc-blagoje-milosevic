@@ -1,15 +1,9 @@
-import { useNavigate } from 'react-router-dom'
-import { clearSession, getUsername } from '../auth.js'
+import { getUsername } from '../auth.js'
+import { useLogout } from '../useLogout.js'
 
-// App Header (§5.4): shown above every authenticated page. Logout only
-// forgets the session in the SPA; the JWT is not revoked on the server (R-02).
+// App Header (§5.4): shown above every authenticated page.
 export default function AppHeader() {
-  const navigate = useNavigate()
-
-  function logout() {
-    clearSession()
-    navigate('/login', { replace: true })
-  }
+  const logout = useLogout()
 
   return (
     <header className="app-header">
