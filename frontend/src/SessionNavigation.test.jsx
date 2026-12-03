@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession } from './auth.js'
+import { clearSession, getToken, getUsername } from './auth.js'
 
 // IDENTITY-STORY-004 acceptance scenarios, verified as App-level integration
 // tests: <App> in a MemoryRouter, fetch stubbed with API-shaped responses.
@@ -65,5 +65,42 @@ test(
     await waitFor(() =>
       expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
     )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-STORY-004-S2
+// Given: alice has logged in and is on /matches
+// When:  she reads the header and clicks Logout
+// Then:  before the click the header shows "Signed in as alice"; after it the
+//        session holds no token and no username, the login page is shown and
+//        opening /matches again redirects to /login
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_story_004_s2_given_alice_logged_in_on_matches_when_logout_then_session_empty_and_matches_redirects_to_login',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { token: 'header.payload.signature' }))
+    renderApp('/login')
+    await logInAsAlice()
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/matches')
+    )
+
+    // WHEN
+    const banner = screen.getByRole('banner')
+    expect(banner).toHaveTextContent('Signed in as alice')
+    await userEvent.click(within(banner).getByRole('button', { name: 'Logout' }))
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(getUsername()).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    cleanup()
+    renderApp('/matches')
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
   }
 )
