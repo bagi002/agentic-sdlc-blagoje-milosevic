@@ -263,3 +263,32 @@ test.each([
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.2-S4
+// Given: POST /api/matches/m-1/join returns 409 CANNOT_JOIN_OWN_MATCH
+// When:  the player submits the join form with m-1
+// Then:  the alert tells the player to share the match ID; the route is
+//        still /matches and the text 409 is not shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_2_s4_given_join_returns_409_cannot_join_own_match_when_submit_m_1_then_alert_share_match_id_and_stays',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(joinErrorResponse(409, 'CANNOT_JOIN_OWN_MATCH'))
+    renderMatchesPage()
+
+    // WHEN
+    await submitJoin('m-1')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You cannot join your own match — share the match ID with your opponent.'
+    )
+    expect(screen.getByRole('heading', { name: 'Join a match' })).toBeInTheDocument()
+    expect(screen.queryByTestId('match-view')).not.toBeInTheDocument()
+    expect(screen.queryByText(/409/)).not.toBeInTheDocument()
+  }
+)
