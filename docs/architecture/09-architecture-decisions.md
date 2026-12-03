@@ -176,3 +176,36 @@ Add `winner_id` to the `Match` aggregate. It is `null` while the match is `ACTIV
 - Persistence: the aggregate is stored as JSON in the `matches.state` column, so no new SQL column is required. Rows written before this change have no `winner_id`; `MatchRepository.load` treats a missing value as `null`, and an explicit data migration in `src/game/migrations.py` (CV-05) sets `winner_id` for existing `FINISHED` rows to the player whose opponent's health is ≤ 0.
 - The match view contract grows by one field; clients that ignore unknown fields are not affected.
 - `status` and `winner_id` must be set together; a test checks that `FINISHED` always has a `winner_id` and `ACTIVE` never has one.
+
+---
+
+## ADR-009: Rematch as a New Match Linked from the Finished One
+
+**Status:** Accepted
+
+**Context:**
+After a game the players want to play again without going back through the menu. In PvC this is one click. In PvP both players must end up in the **same** new match although each of them clicks on their own, possibly at the same moment, and without the PvP join step (sharing a match ID). A finished match is final (QS-C5: no further moves), its outcome is persisted (ADR-008), and matches are stored as one JSON document per row (`matches.state`).
+
+**Options considered:**
+1. **Reset the finished match in place** (fresh decks, health and mana on the same `match_id`). Simple URL handling, but it destroys the result of the finished game, breaks ADR-008 (`winner_id` would have to be cleared) and the "FINISHED is final" invariant, and a stale tab of the old game would suddenly show a different game.
+2. **The client simply creates a new match** (`POST /matches`) and, in PvP, the opponent joins it by ID. No backend change, but the opponent has to learn the new ID somehow (copying it, or a separate "invitation" mechanism), and two players who click at the same time create two matches.
+3. **A new match linked from the finished one** (`POST /matches/{id}/rematch`): the server creates a new match with the same mode and the same two players already seated and stores its ID as `rematch_id` on the finished match; a second request returns the linked match.
+4. **A separate rematch-request entity** (request / accept / decline with its own table and state machine). Most flexible (e.g. a declined rematch), but a new aggregate, a new table and more endpoints for a feature that needs none of that.
+
+**Decision:**
+Option 3. `MatchService.rematch(match_id, player_id)` is allowed only for a participant (`403 NOT_PARTICIPANT`) of a `FINISHED` match (`409 MATCH_NOT_FINISHED`; unknown ID → `404 MATCH_NOT_FOUND`). If the finished match has no `rematch_id`, a new match is created with the same `mode` and the same two players seated, the requester in the first seat as the active player, the start of turn run as for a newly started match, and its ID stored as `rematch_id` on the finished match → `201` with the new match view. If `rematch_id` already exists, that match is returned unchanged → `200` (idempotent). The match view carries `rematch_id` (`null` until a rematch exists). The same endpoint serves PvC and PvP. The new match and the link are written in one transaction, and the link is only set while the stored `rematch_id` is still `null`; a request that loses this race returns the existing rematch.
+
+**Rationale:**
+- The finished match stays a historical record: status, players and `winner_id` are not touched; only the link is added.
+- "Same players already seated" removes the PvP join step; the link on the finished match is the meeting point both players already know (they are both looking at it).
+- Idempotency (`200` with the existing match) makes the second player's click and a double click harmless, with no separate accept step.
+- The domain rule is a small extension of existing building blocks: `new_match`, seating and `begin_turn` are reused; no new aggregate, table or endpoint family.
+- One endpoint for both modes keeps the SPA's game-over actions identical in PvC and PvP.
+
+**Consequences:**
+- Persistence: `rematch_id` is stored inside the JSON in `matches.state`, like `winner_id`; **no new SQL column**. Rows written before this change have no `rematch_id`; `MatchRepository.load` treats a missing value as `null`, which is exactly the right value for every existing match (no rematch was possible before), so **no data migration** is needed in `src/game/migrations.py` (CV-05).
+- `MatchRepository` needs a write that inserts the new match and updates the finished one atomically, with the condition "`rematch_id` is still `null`" (e.g. one SQLite transaction with a check on the stored JSON, `json_extract(state, '$.rematch_id') IS NULL`).
+- New error code `MATCH_NOT_FINISHED` (`409`) in the Match Blueprint, §8.2 and the SPA's message table (§8.6).
+- The finished PvP view must poll slowly (5 s) while `rematch_id` is `null` so the opponent can follow (TD-01 polling trade-off; the polling ends when the link appears or the page closes).
+- The opponent cannot decline: a rematch exists as soon as one player asks for it; the other simply does not join (the new match then stays `ACTIVE` with nobody acting, like an abandoned match today). The requester always starts the rematch (first seat), so the starting player alternates only if the players take turns asking.
+- Rematches form a chain (each new match can get its own `rematch_id`); there is no history view over the chain.

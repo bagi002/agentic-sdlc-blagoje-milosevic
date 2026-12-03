@@ -35,6 +35,7 @@ After authentication, `MatchService` enforces the following checks on every matc
 
 - **Participant check (all endpoints including `GET /matches/{id}`):** the authenticated `player_id` must be one of the two participants of the requested match. Non-participants receive `403 Forbidden`.
 - **Turn check (write endpoints only):** for `POST /matches/{id}/cards` and `POST /matches/{id}/end-turn`, `MatchService` additionally verifies it is the authenticated player's turn. Acting out of turn returns `403 Forbidden`.
+- **Finished check (`POST /matches/{id}/rematch`, planned):** the reverse of the turn endpoints: a rematch is only allowed once the match is `FINISHED`; otherwise `409 Conflict` with `MATCH_NOT_FINISHED`. The participant check runs first, so a non-participant gets `403` whatever the match status (§5.3 Rematch flow).
 - **Hand visibility (`GET /matches/{id}`):** the response omits the opponent's hand. Each player may only see their own cards; the opponent's hand size is included but not the card values.
 
 ---
@@ -61,7 +62,8 @@ All error responses use a consistent JSON envelope:
 | Valid JWT but wrong player or wrong turn | `403 Forbidden` |
 | Resource not found (match, player) | `404 Not Found` |
 | Duplicate username on registration | `409 Conflict` |
-| Match already finished | `409 Conflict` |
+| Match already finished (`MATCH_FINISHED`) | `409 Conflict` |
+| Rematch requested for a match that is not finished yet (`MATCH_NOT_FINISHED`, planned) | `409 Conflict` |
 | Joining a match you already sit in (`CANNOT_JOIN_OWN_MATCH`) | `409 Conflict` |
 | Business rule violation (e.g. insufficient mana) | `422 Unprocessable Entity` |
 | Unexpected server error | `500 Internal Server Error` |
@@ -132,8 +134,17 @@ The concepts below apply to every page of the SPA (§5.4). Items marked **(plann
 ### Routing and route guard
 
 - Routing is client-side with React Router 6 (`BrowserRouter` in `main.jsx`, route table in `App.jsx`). nginx answers every non-`/api` path with `index.html`, so deep links and reloads of `/matches/42` load the SPA.
-- `/` redirects to `/login` (exists).
-- **(planned)** A single guard route wraps `/matches` and `/matches/:id`. If `getToken()` returns `null` it renders `<Navigate to="/login" replace />`; otherwise it renders the page inside the App Header. The guard is a convenience for the player, not a security control: the API still rejects every unauthenticated match request with `401` (§8.1).
+- A single guard route (`RequireSession`) wraps the authenticated pages. If `getToken()` returns `null` it renders `<Navigate to="/login" replace />` and keeps the requested location for the login; otherwise it renders the page below the App Header. The guard is a convenience for the player, not a security control: the API still rejects every unauthenticated match request with `401` (§8.1).
+
+| Route | Page | Access | After login / notes | Status |
+|---|---|---|---|---|
+| `/` | — (redirect) | Public | Today always → `/login`. Target: → `/menu` when the session module holds a token, otherwise → `/login` | Exists (session case planned) |
+| `/login` | LoginPage | Public | Default target after login: today `/matches`, target `/menu`; links to `/register` and (planned) `/guide` | Exists |
+| `/register` | RegisterPage | Public | `201` → `/login` | Exists |
+| `/guide` | GuidePage | Public (outside the guard, no API call) | Static rules page; back link → `/menu` with a session, otherwise `/login` | Planned |
+| `/menu` | MenuPage | Guarded | Main menu: Play vs Computer, Play vs Player, Guide, Log out; App Header "Main menu" link points here | Planned |
+| `/matches` | MatchesPage | Guarded | Create a PvP / PvC match, join a PvP match by ID ("Play vs Player" from the menu) | Exists |
+| `/matches/:id` | MatchPage | Guarded | Match view; game-over actions Rematch / Main menu (planned) | Exists |
 
 ### Session token in memory
 
@@ -159,7 +170,7 @@ Today every page calls `fetch` itself and handles only the status codes of its o
 | `401` | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Clear the session and navigate to `/login` (login page itself: "Invalid username or password.") |
 | `403` | `NOT_YOUR_TURN`, `NOT_PARTICIPANT` | "It is not your turn." / "You are not a player in this match." |
 | `404` | `MATCH_NOT_FOUND` | "Match not found. Check the match ID." |
-| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `CANNOT_JOIN_OWN_MATCH`, `USERNAME_TAKEN` | "This match already has two players." / "This match is already finished." / "You cannot join your own match — share the match ID with your opponent." / "Username already taken." |
+| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `CANNOT_JOIN_OWN_MATCH`, `USERNAME_TAKEN`, `MATCH_NOT_FINISHED` (planned) | "This match already has two players." / "This match is already finished." / "You cannot join your own match — share the match ID with your opponent." / "Username already taken." / "This match is not finished yet." |
 | `422` | `INSUFFICIENT_MANA` | "Card costs X mana but you only have Y." (values from the hand and mana on screen) |
 | other / network | — | "Something went wrong. Please try again." |
 
@@ -168,7 +179,8 @@ Messages are rendered in one error component with `role="alert"`.
 ### Polling
 
 - `MatchPage` polls `GET /matches/{id}` every **2 seconds** (`POLL_INTERVAL_MS`) while the match is loaded and it is not the viewer's turn. The `useEffect` cleanup clears the interval when the turn changes or the page unmounts, so there is never more than one timer.
-- **(planned)** Polling also stops when `status` is `FINISHED`, and a `401` during polling ends the session (see API client).
+- Turn polling stops when `status` is `FINISHED`, and a `401` during polling ends the session (see API client).
+- **(planned) Rematch polling.** A finished **PvP** match view polls `GET /matches/{id}` every **5 seconds** while its `rematch_id` is `null`, so the opponent learns about a rematch ("Your opponent wants a rematch — Join rematch", §6.6). It stops as soon as `rematch_id` is set or the page unmounts. A finished PvC view does not poll (the computer never requests a rematch).
 - Polling is a known trade-off (TD-01); replacing it with WebSocket or SSE would only change this concept, not the pages.
 
 ### Domain events in the UI (planned)
@@ -179,7 +191,7 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 
 - Every form field has a `<label htmlFor>` matching the input `id`; radio buttons for the game mode have their own labels. Component tests find elements by label and role (`getByLabelText`, `getByRole`) rather than by CSS selectors, so the accessible names are part of the tested contract.
 - Error messages in the match view use `role="alert"`; the hand is a list with `aria-label="Your hand"`.
-- **(planned)** New controls (Join, Logout, card tiles, game-over banner) follow the same rule: a visible label or accessible name, real `<button>` elements, controls disabled with the `disabled` attribute.
+- New controls (Join, Logout, card tiles, game-over banner; planned: menu entries, **Rematch** / **Join rematch** / **Main menu** buttons, the guide's card illustrations as `role="img"` with an accessible name such as "Card, 3 mana") follow the same rule: a visible label or accessible name, real `<button>` elements, controls disabled with the `disabled` attribute.
 
 ### Visual design (planned)
 

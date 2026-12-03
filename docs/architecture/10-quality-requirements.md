@@ -26,8 +26,11 @@ Trading Card Game Quality Goals
 └── 5. Usability
     ├── Turn guidance          SPA shows current hand, mana, and health at all times
     ├── Error feedback         Invalid actions produce clear, actionable messages
-    ├── Navigation             Unauthenticated players always land on the login page
-    └── Outcome visibility     Game over and opponent actions are visible without guessing
+    ├── Navigation             Unauthenticated players always land on the login page;
+    │                          logged-in players land on the main menu
+    ├── Outcome visibility     Game over and opponent actions are visible without guessing
+    ├── Play again             A rematch is one click away and both PvP players meet in it
+    └── Rules at hand          The rules can be read in the game, with or without an account
 ```
 
 ---
@@ -47,6 +50,9 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 | QS-C5 | A played card reduces opponent health to exactly 0 | Match in PLAY phase | Match status set to FINISHED; GameWon event raised | pytest-bdd scenario passes; no further cards can be played |
 | QS-C6 | A player has 1 health and an empty deck at the start of their turn | Match in AWAITING_START phase | Bleeding Out fires: player takes 1 damage, health reaches 0; GameWon raised in `begin_turn`; match status set to FINISHED | pytest-bdd scenario passes; match finishes inside begin_turn; no card play phase is entered |
 | QS-C7 | A FINISHED match is loaded with `GET /matches/{id}` (poll or page reload) | Match finished in an earlier request; no domain events in this response | Response contains `status: FINISHED` and the winner's `winner_id` | API test passes; `winner_id` equals the player whose opponent reached ≤ 0 health; `null` for every ACTIVE match (ADR-008) |
+| QS-C8 | A participant sends `POST /matches/{id}/rematch` for a FINISHED match without `rematch_id` (planned, ADR-009) | Valid JWT; PvP or PvC match finished | A new ACTIVE match is created with the same `mode` and the same two players seated, the requester first and active, start of turn already run; the finished match gets `rematch_id` | `201` with the new match view; finished match's `status`, players and `winner_id` unchanged; new match: both seats filled, `phase` `PLAY`, health 30, `rematch_id` `null` |
+| QS-C9 | The other participant sends `POST /matches/{id}/rematch` for the same finished match afterwards, or both send it at the same moment (planned, ADR-009) | Rematch already linked, or two concurrent requests | The linked match is returned; no second match is created | `200` with the same `match_id` as the first response; exactly one new row in `matches`; `rematch_id` never changes once set |
+| QS-C10 | A participant sends `POST /matches/{id}/rematch` for an ACTIVE match (planned) | Valid JWT, match not finished | Request rejected; no match created, no link stored | `409 Conflict` with code `MATCH_NOT_FINISHED` |
 
 ### Testability
 
@@ -70,6 +76,7 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 | QS-S2 | A player sends `POST /matches/{id}/cards` when it is the opponent's turn | Valid JWT, running Flask API | Request rejected by `MatchService` after authentication | `403 Forbidden` returned; match state unchanged |
 | QS-S3 | A player registers with a username already in use | Running Flask API | Request rejected; no duplicate row created | `409 Conflict` returned; `players` table has exactly one row for that username |
 | QS-S6 | The creator of a PvP match sends `POST /matches/{id}/join` for their own match | Valid JWT, match waiting for a second player | Request rejected; the creator is not seated twice | `409 Conflict` with code `CANNOT_JOIN_OWN_MATCH`; second seat still empty |
+| QS-S7 | A player who is not a participant sends `POST /matches/{id}/rematch` (planned) | Valid JWT, match finished or active | Request rejected before the status check | `403 Forbidden` with code `NOT_PARTICIPANT`; no match created; the response does not reveal whether the match is finished |
 
 ### Usability
 
@@ -84,6 +91,9 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 
 | QS-U7 | A player opens a match in the PLAY phase | React SPA, game board (planned) | Own hand shown at the bottom as face-up card tiles with mana cost / damage; opponent hand shown at the top as face-down card backs | Number of card backs equals the opponent's `hand_size`; no opponent card value present in the DOM |
 | QS-U8 | A player who has enabled reduced motion in the operating system plays a card, takes damage or ends a PvC turn | React SPA, CSS animations (planned) | State updates are shown without movement (no flying cards, sliding draws or floating damage) | Under `prefers-reduced-motion: reduce` no transition or keyframe animation runs; the same component tests pass with and without animations because state is checked through text, labels and roles |
+| QS-U9 | A player logs in, or opens `/` with a session (planned) | React SPA, route guard | The main menu (`/menu`) is shown with Play vs Computer, Play vs Player, Guide and Log out; every guarded page's header has a Main menu link | Component test: after a `200` login the menu is shown; Play vs Computer sends exactly one `POST /matches {mode: "PvC"}` and opens `/matches/{match_id}`; `/menu` without a token redirects to `/login` |
+| QS-U10 | A visitor without an account opens `/guide` (planned) | React SPA, no session | The rules page is shown with goal, deck, start, turn, card play, Bleeding Out, Overload, Dud, winning and PvC vs PvP, illustrated with card tiles | No redirect to `/login`; `fetch` is not called; the deck section shows 20 card tiles with the kata's mana costs |
+| QS-U11 | A PvP match ends and one player clicks **Rematch** (planned) | React SPA, both players on the finished match view | The clicking player opens the new match at once; within one 5-second poll the opponent sees "Your opponent wants a rematch" and **Join rematch**, which opens the same match | Both players end up in the same `match_id`; the finished view stops polling once `rematch_id` is set; in PvC one click on **Rematch** opens a new match against the computer; **Main menu** opens `/menu` |
 
 ### Frontend Security
 

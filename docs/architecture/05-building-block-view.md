@@ -48,18 +48,18 @@ The Identity context owns player registration, login, and JWT token issuance.
 
 ## 5.3 Level 2 — Game Bounded Context (White-Box)
 
-The Game context owns match creation, joining, turn execution, rule enforcement, and computer AI.
+The Game context owns match creation, joining, rematches, turn execution, rule enforcement, and computer AI.
 
 ![C4 Component — Game](diagrams/c4-component-game.svg)
 
 | Component | Type | Responsibility |
 |---|---|---|
-| **Match Blueprint** | Flask Blueprint | Exposes `GET /matches/{id}`, `POST /matches`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`; validates the JWT on every request |
-| **MatchService** | Python class | Orchestrates match creation, joining (rejects a player who already sits in the match, see *Join flow*), start-of-turn, card play, and end-of-turn; loads and persists `Match` aggregates via `MatchRepository` |
-| **MatchRepository** | Python class | Serialises `Match` aggregates to JSON for storage (the `state` column, including `winner_id`; domain events are dropped) and deserialises them on load; executes SQL against the `matches` table |
+| **Match Blueprint** | Flask Blueprint | Exposes `GET /matches/{id}`, `POST /matches`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn` and (planned) `POST /matches/{id}/rematch`; validates the JWT on every request |
+| **MatchService** | Python class | Orchestrates match creation, joining (rejects a player who already sits in the match, see *Join flow*), start-of-turn, card play, end-of-turn and (planned) `rematch(match_id, player_id)` (see *Rematch flow*); loads and persists `Match` aggregates via `MatchRepository` |
+| **MatchRepository** | Python class | Serialises `Match` aggregates to JSON for storage (the `state` column, including `winner_id` and (planned) `rematch_id`; domain events are dropped) and deserialises them on load (a missing `rematch_id` loads as `null`); executes SQL against the `matches` table. Target: stores a new rematch and the link on the finished match in one transaction (ADR-009) |
 | **TurnEngine** | Python module | Three pure functions: `begin_turn(match) → Match` (mana slot gain, mana refill, card draw with Bleeding Out / Overload; win condition check after Bleeding Out damage); `play_card(match, card) → Match` (mana deduction, damage, Dud rule, win condition check); `end_turn(match) → Match` (emits `TurnEnded`, advances active player) |
 | **ComputerAI** | Python module | Stateless loop: repeatedly picks the single highest-cost card the computer can still afford, calls `TurnEngine.play_card`, and repeats until no affordable card remains or the game is won |
-| **Match** | Python dataclass | Aggregate root — `match_id`, `status` (`ACTIVE` / `FINISHED`), two `PlayerState` objects, `turn_number`, `phase` (`AWAITING_START` / `PLAY`), `winner_id` (player ID of the winner; `null` while `status` is `ACTIVE`, set in the same step that sets `FINISHED`), list of domain events (transient) |
+| **Match** | Python dataclass | Aggregate root — `match_id`, `status` (`ACTIVE` / `FINISHED`), two `PlayerState` objects, `turn_number`, `phase` (`AWAITING_START` / `PLAY`), `winner_id` (player ID of the winner; `null` while `status` is `ACTIVE`, set in the same step that sets `FINISHED`), `rematch_id` (planned: `match_id` of the rematch started from this finished match; `null` until a rematch exists, ADR-009), list of domain events (transient) |
 | **PlayerState** | Python dataclass | Value object — `health`, `mana_slots`, `mana`, `deck`, `hand` |
 | **Card** | Python dataclass | Value object — `mana_cost` |
 
@@ -71,20 +71,36 @@ The Game context owns match creation, joining, turn execution, rule enforcement,
 4. If the second seat is already taken → `409 Conflict`, `MATCH_FULL`.
 5. Otherwise the player takes the empty second seat (`seat_second_player`), the match is saved, and the response is `200 OK` with the match view.
 
-> Note: the current `seat_second_player` in `src/game/match.py` only checks the second seat, so a creator can still join their own match. The `CANNOT_JOIN_OWN_MATCH` rule is the target and still needs a user story / fix.
+> Note: implemented in `seat_second_player` (`src/game/match.py`), which runs the own-match check before the seat check (QS-S6).
+
+### Rematch flow (planned)
+
+A rematch is a **new match** linked from the finished one (ADR-009); the finished match itself never changes again except for the link.
+
+1. `Match Blueprint` receives `POST /matches/{id}/rematch` (no body) with a valid JWT.
+2. `MatchService.rematch(match_id, player_id)` loads the `Match`; unknown ID → `404 MATCH_NOT_FOUND`.
+3. The requester must be one of the two participants → otherwise `403 NOT_PARTICIPANT`. This check runs first after loading, so a non-participant learns nothing about the match state.
+4. The match must be `FINISHED` → otherwise `409 MATCH_NOT_FINISHED`; the match is not changed.
+5. If the finished match already has a `rematch_id`, that match is loaded and returned unchanged: `200 OK` with its match view (idempotent; this is how the second player of a PvP match lands in the same new match).
+6. Otherwise a new match is created with the **same `mode`** and the **same two players already seated** — no join step. The requester takes the first seat and is the active player; the other participant (the opponent, or `computer` in PvC) takes the second seat. Decks, opening hands, health and mana are fresh, exactly as for `new_match`. The start of turn (`TurnEngine.begin_turn`) runs for the requester, as it does when a match is started (PvC creation, PvP join), so the new match is in `PLAY` phase.
+7. `MatchRepository` inserts the new match and sets `rematch_id` on the finished match in **one transaction**; the link is written only if the stored `rematch_id` is still `null`. If another request linked a rematch first, the transaction is rolled back and step 5 applies (the existing rematch is returned with `200`), so two players who click at the same moment still end up in the same match.
+8. Response: `201 Created` with the match view of the new match, built for the requester.
+
+The rematch starts a new chain: the new match has `rematch_id: null` until it is finished and a rematch of it is requested.
 
 ### Match view (response body)
 
-Every endpoint that returns a match (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`) returns the same match view, built for the requesting player (§8.1 Hand visibility):
+Every endpoint that returns a match (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`, planned `POST /matches/{id}/rematch`) returns the same match view, built for the requesting player (§8.1 Hand visibility):
 
 | Field | Content |
 |---|---|
 | `match_id`, `mode`, `status`, `phase`, `active_player_id` | Match state |
 | `winner_id` | Player ID of the winner when `status` is `FINISHED`, otherwise `null` (ADR-008). Read from the persisted aggregate, so it is also present after a reload or a poll |
+| `rematch_id` | (planned) `match_id` of the rematch started from this finished match, otherwise `null` (ADR-009). Always `null` while `status` is `ACTIVE`. A finished PvP view polls for it so the opponent can follow into the rematch (§6.6) |
 | `players` | Two entries: `player_id`, `health`, `mana_slots`, `mana`, `hand_size`, `deck_size`; only the viewer's entry has `hand` |
 | `events` | Domain events of the current request only (§8.5); empty on `GET /matches/{id}` |
 
-> Note: `winner_id` on the aggregate and in the match view is the target (ADR-008); the current code only reports the winner through the transient `GameWon` event.
+> Note: `winner_id` is implemented (ADR-008). `rematch_id` is the target (ADR-009); the current view has no such field yet.
 
 ### Turn execution flow
 
@@ -136,33 +152,37 @@ The React SPA is a thin client: it renders the state returned by the Flask API a
 
 ![C4 Component — React SPA](diagrams/c4-component-spa.svg)
 
-Components marked **(planned)** do not exist in the code yet; they are the target that later user stories implement.
+Components marked **Planned** do not exist in the code yet; they are the target that later user stories implement. **Exists (… planned)** means the component exists and only the named part is still the target.
 
 | Component | File / Type | Responsibility | Status |
 |---|---|---|---|
 | **Entry point** | `src/main.jsx` | Mounts `<App>` inside `BrowserRouter` and `React.StrictMode` | Exists |
-| **App / Router** | `src/App.jsx`, React Router 6 | Route table: `/` → redirect to `/login`, `/register`, `/login`, `/matches`, `/matches/:id` | Exists |
-| **Route guard** | Wrapper route in `App.jsx` | `/matches` and `/matches/:id` redirect to `/login` when the session module holds no token | Planned |
-| **App Header** | Shared component | On authenticated pages: shows the logged-in player's name and a **Logout** button (clears the session, navigates to `/login`) | Planned |
-| **RegisterPage** | `src/pages/RegisterPage.jsx` | Username / password form; client-side "Username is required" check; `POST /auth/register`; `201` → `/login`; `409` → "Username already taken." Target: link to Login | Exists |
-| **LoginPage** | `src/pages/LoginPage.jsx` | Username / password form; client-side "Password is required" check; `POST /auth/login`; `200` → `setToken`, navigate to `/matches`; `401` → "Invalid username or password." Target: link to Register | Exists |
-| **MatchesPage** | `src/pages/MatchesPage.jsx` | Mode choice (PvP / PvC radio buttons); `POST /matches`; `201` → `/matches/{match_id}`. Target: join a PvP match by ID (`POST /matches/{id}/join`; `404` / `409 MATCH_FULL` / `409 CANNOT_JOIN_OWN_MATCH` shown as messages) | Exists (join planned) |
-| **MatchPage** | `src/pages/MatchPage.jsx` | Loads `GET /matches/{id}`; finds the viewer as the player entry that carries `hand`; shows turn indicator, health, mana, mana slots, opponent health and hand size; one button per card (`POST /matches/{id}/cards`), then removes the played card from the hand on screen instead of using the returned hand (TD-07); **End Turn** (`POST /matches/{id}/end-turn`); polls every 2 s while it is not the viewer's turn; `422` → "Card costs X mana but you only have Y." | Exists |
-| **MatchPage — game-over banner** | Part of MatchPage | When `status` is `FINISHED`: banner "You won" / "You lost" (from the match view's `winner_id`, so it also works after a reload or a poll), all controls disabled, polling stopped | Planned |
-| **Session module** | `src/auth.js` | `getToken()` / `setToken()` on a module-level variable; the JWT lives in memory only (§8.1, §8.6). Target: also keeps the username entered at login and offers `clearSession()` | Exists (username, clear planned) |
-| **API client** | Shared module | One `fetch` wrapper: relative `/api` base URL, JSON headers, `Authorization: Bearer` from the session module, error mapping to readable messages, `401` → clear session and go to `/login` (§8.6). Today each page calls `fetch` directly | Planned |
-| **GameBoard** | Component used by MatchPage | Lays out the match view as a game board: opponent area at the top (OpponentHand, opponent health bar), a centre play area where played cards land, the player's area at the bottom (PlayerHand, health / mana bars, End Turn); hosts the game-over banner in the play area | Planned |
-| **PlayerHand** | Component | The viewer's own hand as a row of `Card` tiles held at the bottom of the board; each tile is a `<button>` that plays the card | Planned |
-| **Card** (card tile) | Component | One face-up card: mana cost and damage on the face (damage = mana cost, 0 for a Dud); accessible name such as "Play card, 3 mana"; disabled when the match is finished or it is not the viewer's turn | Planned |
-| **OpponentHand** | Component | The opponent's hand at the top of the board as face-down card backs; the number of backs equals the opponent's `hand_size`; card values are never available to the SPA (§8.1 Hand visibility) | Planned |
-| **HealthBar / ManaBar** | Components | Bars for health (max 30) and mana / mana slots (max 10) with the numbers also shown as text; HealthBar shows a damage indicator when health drops | Planned |
-| **Shared UI components + global stylesheet** | Components + one CSS file | Error message (`role="alert"`), buttons, layout; one stylesheet with CSS variables and the CSS animations of §8.6; no UI framework, no animation library | Planned |
+| **App / Router** | `src/App.jsx`, React Router 6 | Route table (§8.6): `/` → redirect, `/register`, `/login`, `/guide`, `/menu`, `/matches`, `/matches/:id`. Today `/` always redirects to `/login`. Target: `/` → `/menu` when the session module holds a token, otherwise `/login`; new routes `/menu` (guarded) and `/guide` (public) | Exists (`/menu`, `/guide`, `/` with session planned) |
+| **Route guard** | `RequireSession` wrapper route in `App.jsx` | `/matches` and `/matches/:id` redirect to `/login` (keeping the requested location) when the session module holds no token; renders the App Header above the page. Target: also wraps `/menu`; `/guide` stays outside the guard | Exists (`/menu` planned) |
+| **App Header** | `src/components/AppHeader.jsx` | On authenticated pages: "Signed in as <name>" and a **Logout** button (clears the session, navigates to `/login`). Target: a **Main menu** link to `/menu` | Exists (Main menu link planned) |
+| **RegisterPage** | `src/pages/RegisterPage.jsx` | Username / password form; client-side "Username is required" check; `POST /auth/register`; `201` → `/login`; `409` → "Username already taken."; link to Login | Exists |
+| **LoginPage** | `src/pages/LoginPage.jsx` | Username / password form; client-side "Password is required" check; `POST /auth/login`; `200` → `setSession(token, username)`, navigate to the location the guard kept, otherwise to `/matches`; `401` → "Invalid username or password."; link to Register. Target: the default target after login is `/menu`; a link to the Guide | Exists (`/menu` target, Guide link planned) |
+| **MenuPage** | `src/pages/MenuPage.jsx` (guarded, `/menu`) | Main menu, the landing page after login. Four entries: **Play vs Computer** (`POST /matches {mode: "PvC"}`; `201` → `/matches/{match_id}`; errors shown through the API client message), **Play vs Player** (navigates to `/matches`, where the existing create / join PvP forms are), **Guide** (`/guide`), **Log out** (`clearSession()`, navigate to `/login`) | Planned |
+| **GuidePage** | `src/pages/GuidePage.jsx` (public, `/guide`) | The kata rules as an illustrated, static page; no API call. Sections, each with card tiles that reuse the `Card` / `CardBack` components and styles: goal (bring the opponent from 30 health to 0), the deck of 20 cards with all mana costs (0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8), the start (3 cards each), each turn (mana slot +1 up to 10, mana refilled, one card drawn), playing cards (mana cost = damage), the special rules Bleeding Out, Overload and Dud, winning, and PvC vs PvP. A back link goes to `/menu` with a session, otherwise to `/login`. Linked from the menu and from the login page | Planned |
+| **MatchesPage** | `src/pages/MatchesPage.jsx` | Mode choice (PvP / PvC radio buttons); `POST /matches`; `201` → `/matches/{match_id}`. Join a PvP match by ID (`POST /matches/{id}/join`; `404` / `409 MATCH_FULL` / `409 CANNOT_JOIN_OWN_MATCH` shown as messages). Reached from the menu entry **Play vs Player** | Exists |
+| **MatchPage** | `src/pages/MatchPage.jsx` | Loads `GET /matches/{id}`; finds the viewer as the player entry that carries `hand`; renders the state on the GameBoard; one card tile per card (`POST /matches/{id}/cards`), using the hand returned by the API; **End Turn** (`POST /matches/{id}/end-turn`); polls every 2 s while it is not the viewer's turn; `422` → "Card costs X mana but you only have Y." | Exists |
+| **MatchPage — game-over banner** | Part of MatchPage | When `status` is `FINISHED`: banner "You won" / "You lost" (from the match view's `winner_id`, so it also works after a reload or a poll), all controls disabled, turn polling stopped | Exists |
+| **MatchPage — game-over actions** | Part of MatchPage, under the banner | Two buttons: **Rematch** sends `POST /matches/{id}/rematch` and navigates to `/matches/{new match_id}` (`201` or `200`; the same button and label in PvC and PvP; in PvC the new match is against the computer at once). **Main menu** navigates to `/menu`. Finished PvP view only: while `rematch_id` is `null` it polls `GET /matches/{id}` every 5 s; once `rematch_id` is set (the requester has already left for the new match, so in practice only the opponent sees this), the banner adds "Your opponent wants a rematch" and the button reads **Join rematch** (same request, returns the existing match with `200`). Polling stops when `rematch_id` is set or the page unmounts (§6.6) | Planned |
+| **Session module** | `src/auth.js` | `getToken()` / `setToken()`, `setSession(token, username)`, `getUsername()`, `clearSession()` on module-level variables; the JWT lives in memory only (§8.1, §8.6) | Exists |
+| **API client** | `src/api.js` | `request(method, path, body)`: relative `/api` base URL, JSON headers, `Authorization: Bearer` from the session module, error mapping to readable messages, `401` → clear session and go to `/login` (§8.6). Target: message for `MATCH_NOT_FINISHED` | Exists (`MATCH_NOT_FINISHED` message planned) |
+| **GameBoard** | `src/components/GameBoard.jsx` | Lays out the match view as a game board: opponent area at the top, a centre play area where played cards land and the game-over banner (and, planned, the game-over actions) appear, the player's area at the bottom | Exists |
+| **PlayerHand** | `src/components/PlayerHand.jsx` | The viewer's own hand as a row of `Card` tiles held at the bottom of the board; each tile is a `<button>` that plays the card | Exists |
+| **Card** (card tile) / **CardBack** | `src/components/Card.jsx` | One face-up card: mana cost gem and damage on the face (damage = mana cost, 0 for a Dud); a button with an accessible name such as "Play card, 3 mana" when it can be played, otherwise a static image (`role="img"`), which the GuidePage reuses for its illustrations. `CardBack` is a face-down card without value | Exists |
+| **OpponentHand** | `src/components/OpponentHand.jsx` | The opponent's hand at the top of the board as face-down card backs; the number of backs equals the opponent's `hand_size`; card values are never available to the SPA (§8.1 Hand visibility) | Exists |
+| **HealthBar / ManaBar** | `src/components/StatBar.jsx` | Bars for health (max 30) and mana / mana slots (max 10) with the numbers also shown as text; HealthBar shows a damage indicator when health drops | Exists |
+| **Shared UI components + global stylesheet** | `src/components/ErrorMessage.jsx`, `src/styles.css` | Error message (`role="alert"`), buttons, layout; one stylesheet with CSS variables and the CSS animations of §8.6; no UI framework, no animation library. Target: menu and guide layouts in the same stylesheet | Exists (menu / guide styles planned) |
 
 ### Dependency rules
 
 - Pages depend on the session module and (target) the API client; the session module and API client never import pages.
-- Pages do not share state with each other except through the URL (`/matches/:id`) and the session module.
-- The SPA never decides a game rule. It only reads `status`, `winner_id`, `active_player_id`, `players` and `events` from the API response (`_match_view`, §8.1 Hand visibility).
+- Pages do not share state with each other except through the URL (`/matches/:id`) and the session module. MenuPage and the game-over actions hand over to MatchPage only through the URL of the new match.
+- GuidePage depends on the shared `Card` component and the stylesheet only; it never imports the API client or the session module (except to choose its back link), so it works without a session.
+- The SPA never decides a game rule. It only reads `status`, `winner_id`, `rematch_id` (planned), `active_player_id`, `players` and `events` from the API response (`_match_view`, §8.1 Hand visibility).
 
 ### Build and delivery
 
