@@ -5,12 +5,16 @@ import Card, { CardBack } from '../components/Card.jsx'
 
 // Mana costs of the 20 cards in every player's deck (kata rules).
 const DECK = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8]
+const DEAL_INTERVAL_MS = 50
 
 // One rule of the guide: a region named by its heading.
-function Section({ title, children }) {
+function Section({ title, variant, children }) {
   const headingId = useId()
   return (
-    <section className="guide__section" aria-labelledby={headingId}>
+    <section
+      className={`guide__section guide__section--${variant}`}
+      aria-labelledby={headingId}
+    >
       <h2 id={headingId}>{title}</h2>
       {children}
     </section>
@@ -21,72 +25,197 @@ function CardBacks({ count, label }) {
   return Array.from({ length: count }, (_, index) => <CardBack key={index} label={label} />)
 }
 
+// The elements below only decorate the sentence next to them, so they are
+// hidden from assistive technology.
+
+function Gem({ children }) {
+  return (
+    <span className="card__gem guide__gem" aria-hidden="true">
+      {children}
+    </span>
+  )
+}
+
+function Hit({ damage }) {
+  return (
+    <span className="guide__hit" aria-hidden="true">
+      −{damage}
+    </span>
+  )
+}
+
+function Arrow() {
+  return (
+    <span className="guide__arrow" aria-hidden="true">
+      →
+    </span>
+  )
+}
+
+// Two players facing each other; the computer is drawn as a screen.
+const PERSON = 'M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM3 21a9 7.5 0 0 1 18 0z'
+const COMPUTER = 'M2 4h20v13h-8v2h4v2H6v-2h4v-2H2zM6 8v3h3V8zM15 8v3h3V8z'
+
+function Opponents({ left, right }) {
+  return (
+    <div className="guide__picture" aria-hidden="true">
+      <svg className="guide__player" viewBox="0 0 24 24">
+        <path d={left} />
+      </svg>
+      vs
+      <svg className="guide__player" viewBox="0 0 24 24">
+        <path d={right} fillRule="evenodd" />
+      </svg>
+    </div>
+  )
+}
+
+// The health bars of both players, as on the board.
+function Duel({ you, opponent }) {
+  return (
+    <div className="guide__duel" aria-hidden="true">
+      {[
+        ['You', you],
+        ['Opponent', opponent],
+      ].map(([player, health]) => (
+        <div key={player} className="bar bar--health">
+          <div className="bar__fill" style={{ width: `${(health * 100) / 30}%` }} />
+          <span className="bar__text">
+            {player}: {health}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Rules guide (§5.4 GuidePage): a public, static page without API requests.
 // The session is read only to choose the back link.
 export default function GuidePage() {
   return (
     <main className="guide">
       {getToken() === null ? (
-        <Link to="/login">Back to login</Link>
+        <Link to="/login" className="guide__back">
+          Back to login
+        </Link>
       ) : (
-        <Link to="/menu">Back to main menu</Link>
+        <Link to="/menu" className="guide__back">
+          Back to main menu
+        </Link>
       )}
       <h1>How to play</h1>
-      <Section title="Goal">
+
+      <Section title="Goal" variant="wide">
+        <Duel you={30} opponent={30} />
         <p>Both players start with 30 health.</p>
         <p>Bring your opponent's health to 0 to win.</p>
       </Section>
-      <Section title="Your deck">
+
+      <Section title="Your deck" variant="table">
         <p>Each player has a deck of 20 cards.</p>
         <p>A card's mana cost is also the damage it deals.</p>
-        <ul aria-label="Deck of 20 cards">
+        <ul className="guide__deck" aria-label="Deck of 20 cards">
           {DECK.map((manaCost, index) => (
             <li key={index}>
-              <Card manaCost={manaCost} label={`Card, ${manaCost} mana`} />
+              <Card
+                manaCost={manaCost}
+                label={`Card, ${manaCost} mana`}
+                style={{ animationDelay: `${index * DEAL_INTERVAL_MS}ms` }}
+              />
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="The start">
-        <CardBacks count={3} label="Starting card" />
+
+      <Section title="The start" variant="third">
+        <div className="guide__picture guide__picture--fan">
+          <CardBacks count={3} label="Starting card" />
+        </div>
         <p>Each player starts with 3 cards in hand and 0 mana slots.</p>
       </Section>
-      <Section title="Each turn">
-        <p>You get one more mana slot, up to 10.</p>
-        <p>Your mana is refilled to your number of mana slots.</p>
-        <CardBack label="Drawn card" />
-        <p>You draw one card from your deck.</p>
+
+      <Section title="Each turn" variant="two-thirds">
+        <ol className="guide__steps">
+          <li>
+            <div className="guide__picture">
+              <Gem>+1</Gem>
+            </div>
+            <p>You get one more mana slot, up to 10.</p>
+          </li>
+          <li>
+            <div className="guide__picture">
+              <Gem />
+              <Gem />
+              <Gem />
+            </div>
+            <p>Your mana is refilled to your number of mana slots.</p>
+          </li>
+          <li>
+            <div className="guide__picture">
+              <CardBack label="Drawn card" />
+            </div>
+            <p>You draw one card from your deck.</p>
+          </li>
+        </ol>
       </Section>
-      <Section title="Playing cards">
-        <Card manaCost={3} label="Card, 3 mana" />
+
+      <Section title="Playing cards" variant="table">
+        <div className="guide__picture">
+          <Gem />
+          <Gem />
+          <Gem />
+          <Arrow />
+          <Card manaCost={3} label="Card, 3 mana" />
+          <Arrow />
+          <Hit damage={3} />
+        </div>
         <p>Play a card by paying its mana cost; it deals that much damage to your opponent.</p>
         <p>Play as many cards as your mana allows, then end your turn.</p>
       </Section>
-      <Section title="Bleeding Out">
-        <div className="guide__empty-deck" role="img" aria-label="Empty deck" />
+
+      <Section title="Bleeding Out" variant="quarter">
+        <div className="guide__picture">
+          <div className="guide__empty-deck" role="img" aria-label="Empty deck" />
+          <Hit damage={1} />
+        </div>
         <p>If your deck is empty when you have to draw, you take 1 damage instead.</p>
       </Section>
-      <Section title="Overload">
-        <CardBacks count={5} label="Card in hand" />
-        <CardBack label="Discarded card" />
+
+      <Section title="Overload" variant="half">
+        <div className="guide__picture guide__picture--fan">
+          <CardBacks count={5} label="Card in hand" />
+          <CardBack label="Discarded card" className="guide__discarded" />
+        </div>
         <p>If you already hold 5 cards, the card you draw is discarded.</p>
       </Section>
-      <Section title="Dud">
-        <Card manaCost={0} label="Card, 0 mana" />
+
+      <Section title="Dud" variant="quarter">
+        <div className="guide__picture">
+          <Card manaCost={0} label="Card, 0 mana" />
+        </div>
         <p>A 0-mana card costs nothing and deals no damage.</p>
       </Section>
-      <Section title="Winning">
+
+      <Section title="Winning" variant="wide">
+        <Duel you={12} opponent={0} />
         <p>When a player's health drops to 0 or below, the other player wins the match.</p>
       </Section>
-      <Section title="Player vs Computer and Player vs Player">
-        <p>
-          <strong>Player vs Computer:</strong> the computer takes its turn right after you end
-          yours and keeps playing the most expensive card it can afford until none is left.
-        </p>
-        <p>
-          <strong>Player vs Player:</strong> create a match and share its match ID, or join a
-          friend's match with its ID.
-        </p>
+
+      <Section title="Player vs Computer and Player vs Player" variant="modes">
+        <div>
+          <Opponents left={PERSON} right={COMPUTER} />
+          <p>
+            <strong>Player vs Computer:</strong> the computer takes its turn right after you end
+            yours and keeps playing the most expensive card it can afford until none is left.
+          </p>
+        </div>
+        <div>
+          <Opponents left={PERSON} right={PERSON} />
+          <p>
+            <strong>Player vs Player:</strong> create a match and share its match ID, or join a
+            friend's match with its ID.
+          </p>
+        </div>
       </Section>
     </main>
   )

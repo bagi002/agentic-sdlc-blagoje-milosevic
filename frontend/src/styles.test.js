@@ -80,3 +80,42 @@ test(
     expect(block).toMatch(/transition:\s*none/)
   }
 )
+
+// Innermost rules of the stylesheet whose selector satisfies the predicate.
+function rulesWhere(css, matchesSelector) {
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+    .filter(({ selector }) => matchesSelector(selector))
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.3-S1
+// Given: the global stylesheet src/styles.css
+// When:  a Vitest test reads the file
+// Then:  it contains rules for the class guide; the guide rules use var(--...)
+//        tokens declared on :root and declare no colour literal of their own
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_3_s1_given_global_stylesheet_when_read_then_guide_rules_use_root_tokens_without_colour_literals',
+  () => {
+    // GIVEN
+    const stylesheetPath = './styles.css'
+
+    // WHEN
+    const css = readSource(stylesheetPath)
+
+    // THEN
+    expect(css).toMatch(/\.guide\s*\{/)
+    const guideCss = rulesWhere(css, (selector) => /\.guide\b/.test(selector))
+      .map(({ body }) => body)
+      .join('\n')
+    const rootRule = css.match(/:root\s*\{([^}]*)\}/)[1]
+    const usedTokens = [...guideCss.matchAll(/var\((--[\w-]+)/g)].map(([, token]) => token)
+    expect(usedTokens).not.toHaveLength(0)
+    for (const token of usedTokens) {
+      expect(rootRule).toContain(`${token}:`)
+    }
+    expect(guideCss).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|\b(white|black)\b/i)
+  }
+)

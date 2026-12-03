@@ -328,6 +328,261 @@ a.menu__entry:hover {
   box-shadow: var(--shadow-md);
 }
 
+/* ── Rules guide (§5.4 GuidePage): numbered sections laid out like cards ── */
+
+.guide {
+  counter-reset: guide-section;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-5);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  text-align: center;
+}
+
+.guide__back {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 3;
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+}
+
+.guide h1 {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.25rem, 8vw, 4rem);
+  line-height: 1.1;
+}
+
+.guide__section {
+  counter-increment: guide-section;
+  position: relative;
+  grid-column: 1 / -1;
+  padding: var(--space-6) var(--space-4) var(--space-5);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* The section number sits in the corner, like the gem of a card. */
+.guide__section::before {
+  content: counter(guide-section);
+  position: absolute;
+  top: calc(-1 * var(--space-3));
+  left: calc(-1 * var(--space-2));
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-accent-text);
+  background: linear-gradient(180deg, var(--color-accent-strong), var(--color-accent));
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+
+.guide h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--color-accent-strong);
+}
+
+.guide p {
+  max-width: 34rem;
+  margin: 0 auto var(--space-2);
+  text-wrap: balance;
+}
+
+/* Sections played out on the felt of the board. */
+.guide__section--table {
+  background: radial-gradient(ellipse at center, var(--color-felt), var(--color-felt-dark));
+  border: 6px solid var(--color-felt-edge);
+}
+
+.guide__section--wide p,
+.guide__section--table p {
+  font-size: 1.15rem;
+}
+
+.guide__picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--card-height);
+  margin-bottom: var(--space-4);
+}
+
+/* Face-down cards held like a hand. */
+.guide__picture--fan {
+  gap: 0;
+}
+
+.guide__picture--fan .card + .card {
+  margin-left: calc(var(--card-width) * -0.45);
+}
+
+.guide__picture--fan .card + .guide__discarded {
+  margin-left: var(--space-4);
+  transform: rotate(8deg);
+  filter: grayscale(1) brightness(0.7);
+}
+
+.guide .guide__gem {
+  position: static;
+  flex: none;
+}
+
+.guide__arrow {
+  font-size: 1.25rem;
+  color: var(--color-accent);
+}
+
+.guide__hit {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--color-damage);
+}
+
+.guide__empty-deck {
+  width: var(--card-width);
+  height: var(--card-height);
+  border: 3px dashed var(--color-text-muted);
+  border-radius: var(--radius-md);
+}
+
+.guide__duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  max-width: 40rem;
+  margin: 0 auto var(--space-4);
+}
+
+.guide__deck,
+.guide__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide__deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) var(--space-2);
+  padding-top: var(--space-5);
+}
+
+.guide__deck li:nth-child(odd) {
+  transform: rotate(-2deg);
+}
+
+.guide__deck li:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.guide__deck .card {
+  animation: guide-deal 420ms ease-out backwards;
+}
+
+.guide__steps {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guide__section--modes {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guide__section--modes h2 {
+  margin: 0;
+}
+
+.guide__player {
+  width: 4rem;
+  height: 4rem;
+  fill: var(--color-accent);
+}
+
+.guide__section--modes .guide__picture {
+  min-height: 0;
+}
+
+.guide__section--modes strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+/* On narrow screens the three steps of a turn are rows: picture, then text. */
+@media (max-width: 999px) {
+  .guide__steps li {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+  }
+
+  .guide__steps p,
+  .guide__steps .guide__picture {
+    min-height: 0;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1000px) {
+  .guide__section--quarter {
+    grid-column: span 3;
+  }
+
+  .guide__section--third {
+    grid-column: span 4;
+  }
+
+  .guide__section--half {
+    grid-column: span 6;
+  }
+
+  .guide__section--two-thirds {
+    grid-column: span 8;
+  }
+
+  .guide__steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .guide__section--modes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .guide__section--modes h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes guide-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-14deg);
+  }
+}
+
 /* ── App header ──────────────────────────────────────────────────────── */
 
 .app-header {
