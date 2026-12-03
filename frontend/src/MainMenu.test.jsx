@@ -292,3 +292,28 @@ test.each([
     expect(screen.queryByText(/500/)).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S5
+// Given: alice is on /menu
+// When:  alice clicks the link "Play vs Player"
+// Then:  the current route is /matches and the button "Create" and the field
+//        "Match ID" are shown; fetch was not called
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_2_s5_given_alice_on_menu_when_click_play_vs_player_then_matches_page_shown_and_no_fetch',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Play vs Player' }))
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches')
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Match ID')).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
