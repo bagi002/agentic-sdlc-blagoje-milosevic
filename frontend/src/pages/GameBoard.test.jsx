@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -630,5 +630,65 @@ test(
     const discarded = within(playArea).getByRole('img', { name: 'Discarded card' })
     expect(discarded).toHaveClass('card--discarded')
     expect(discarded.textContent).not.toMatch(/mana|damage|\d/)
+  }
+)
+
+// Stubs window.matchMedia so that only the reduced-motion query matches when
+// reduceMotion is true (jsdom has no matchMedia).
+function stubReducedMotion(reduceMotion) {
+  window.matchMedia = vi.fn((query) => ({
+    matches: reduceMotion && query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S6
+// Given: prefers-reduced-motion matches in one run and does not in another;
+//        the play-card response of GAME-FE-013.5-S2 with opponent health=24
+// When:  the response is received, without advancing any timer
+// Then:  in both runs "Opponent health: 24", the updated hand and "Played
+//        card, 3 mana" are shown immediately (QS-U8)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s6_given_reduced_motion_on_or_off_when_play_card_response_received_then_new_state_shown_without_timers',
+  async () => {
+    for (const reduceMotion of [true, false]) {
+      // GIVEN
+      stubReducedMotion(reduceMotion)
+      global.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse(200, boardMatch({ handCosts: [1, 3, 0], mana: 3, opponentHealth: 27 }))
+        )
+        .mockResolvedValueOnce(jsonResponse(200, afterPlayingThree()))
+      const { unmount } = renderMatchPage()
+      const tile = await screen.findByRole('button', { name: 'Play card, 3 mana' })
+      vi.useFakeTimers()
+
+      // WHEN
+      fireEvent.click(tile)
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      // THEN
+      expect(screen.getByText('Opponent health: 24')).toBeInTheDocument()
+      expect(handTiles().map((card) => card.getAttribute('aria-label'))).toEqual([
+        'Play card, 1 mana',
+        'Play card, 0 mana',
+      ])
+      const playArea = screen.getByRole('region', { name: 'Play area' })
+      expect(within(playArea).getByRole('img', { name: 'Played card, 3 mana' })).toBeInTheDocument()
+      expect(vi.getTimerCount()).toBe(0)
+      vi.useRealTimers()
+      unmount()
+    }
   }
 )
