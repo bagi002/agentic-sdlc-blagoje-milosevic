@@ -4,6 +4,7 @@ import { request } from '../api.js'
 import Card, { CardBack } from '../components/Card.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import GameBoard from '../components/GameBoard.jsx'
+import MatchInvite from '../components/MatchInvite.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
 import { HealthBar, ManaBar } from '../components/StatBar.jsx'
@@ -105,6 +106,8 @@ export default function MatchPage() {
   }
 
   const opponent = match.players.find((player) => player !== me)
+  // The second seat of a PvP match is empty until somebody joins (§5.3).
+  const waiting = opponent.player_id === null
 
   async function playCard(cardIndex) {
     try {
@@ -159,6 +162,11 @@ export default function MatchPage() {
               <p role="status" className="banner banner--game-over">
                 {match.winner_id === me.player_id ? 'You won' : 'You lost'}
               </p>
+            ) : waiting ? (
+              <>
+                <p className="banner banner--waiting">Waiting for an opponent</p>
+                <MatchInvite matchId={match.match_id} />
+              </>
             ) : (
               <p className={`banner ${isMyTurn ? 'banner--your-turn' : 'banner--waiting'}`}>
                 {isMyTurn ? 'Your turn' : "Opponent's turn"}

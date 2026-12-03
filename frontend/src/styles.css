@@ -763,6 +763,37 @@ a.menu__entry:hover {
   text-align: center;
 }
 
+/* Match ID to share while the second seat is empty (§5.4 MatchInvite). */
+.invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.invite p {
+  margin: 0;
+}
+
+.invite__hint {
+  color: var(--color-text-muted);
+}
+
+.invite__id {
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: 1rem;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px dashed rgba(226, 176, 74, 0.6);
+  border-radius: var(--radius-md);
+}
+
 /* Played, revealed and discarded cards on the table. */
 .play-area__cards {
   display: flex;
