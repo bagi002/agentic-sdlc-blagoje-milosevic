@@ -74,7 +74,7 @@ export default function MatchPage() {
     <main>
       <h1>Match</h1>
       {finished ? (
-        <p role="status">You won</p>
+        <p role="status">{match.winner_id === me.player_id ? 'You won' : 'You lost'}</p>
       ) : (
         <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
       )}

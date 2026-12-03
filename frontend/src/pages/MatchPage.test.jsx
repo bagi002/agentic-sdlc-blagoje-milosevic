@@ -341,3 +341,38 @@ test(
     expect(screen.queryByText('Your turn')).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.1-S2
+// Given: the end-turn response has status=FINISHED and winner_id = computer
+// When:  the response is received
+// Then:  the status element shows "You lost"; every card button and End Turn
+//        are disabled
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_1_s2_given_end_turn_response_finished_with_computer_as_winner_when_received_then_you_lost_and_controls_disabled',
+  async () => {
+    // GIVEN
+    const lost = matchForAlice({ mana: 1, handCosts: [1, 2] })
+    lost.mode = 'PvC'
+    lost.players[1].player_id = 'computer'
+    lost.status = 'FINISHED'
+    lost.winner_id = 'computer'
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 1, handCosts: [1, 2] })))
+      .mockResolvedValueOnce(jsonResponse(200, lost))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You lost')
+    const hand = screen.getByRole('list', { name: 'Your hand' })
+    for (const card of within(hand).getAllByRole('button')) {
+      expect(card).toBeDisabled()
+    }
+    expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
+  }
+)
