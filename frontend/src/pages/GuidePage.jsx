@@ -78,7 +78,16 @@ export default function GuidePage() {
       <Section title="Winning">
         <p>When a player's health drops to 0 or below, the other player wins the match.</p>
       </Section>
-      <Section title="Player vs Computer and Player vs Player" />
+      <Section title="Player vs Computer and Player vs Player">
+        <p>
+          <strong>Player vs Computer:</strong> the computer takes its turn right after you end
+          yours and keeps playing the most expensive card it can afford until none is left.
+        </p>
+        <p>
+          <strong>Player vs Player:</strong> create a match and share its match ID, or join a
+          friend's match with its ID.
+        </p>
+      </Section>
     </main>
   )
 }

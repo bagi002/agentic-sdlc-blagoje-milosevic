@@ -280,3 +280,28 @@ test(
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S6
+// Given: <App> is rendered at /guide
+// When:  the section "Player vs Computer and Player vs Player" is read
+// Then:  it contains the sentence about each game mode
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s6_given_guide_when_game_modes_read_then_both_modes_described',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const modes = section('Player vs Computer and Player vs Player')
+
+    // THEN
+    expect(modes).toHaveTextContent(
+      'Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.'
+    )
+    expect(modes).toHaveTextContent(
+      "Player vs Player: create a match and share its match ID, or join a friend's match with its ID."
+    )
+  }
+)
