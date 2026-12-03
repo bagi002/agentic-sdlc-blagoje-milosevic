@@ -310,6 +310,191 @@ input[type='radio'] {
   font-weight: 600;
 }
 
+/* ── Game board (§5.4 GameBoard, 08 §8.6 Board layout) ─────────────────── */
+
+.match-page {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.match-page > h1 {
+  margin-bottom: var(--space-3);
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.match-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(200px, 1fr) auto;
+  gap: var(--space-3);
+  min-height: 640px;
+  padding: var(--space-4);
+  border-radius: 28px;
+  border: 10px solid var(--color-felt-edge);
+  background:
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0.07) 0%, transparent 65%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%);
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 0 0 2px rgba(226, 176, 74, 0.35),
+    inset 0 0 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.board__area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.board__area--opponent {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px dashed rgba(226, 176, 74, 0.25);
+}
+
+.board__area--play {
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--space-4);
+  border: 2px solid rgba(226, 176, 74, 0.18);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18), transparent 70%);
+}
+
+.board__area--you {
+  padding-top: var(--space-3);
+  border-top: 1px dashed rgba(226, 176, 74, 0.25);
+}
+
+.board__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-4);
+  width: 100%;
+}
+
+.board__stats .stat {
+  flex: 0 1 220px;
+}
+
+.board__stats .stat--slots {
+  flex-basis: 140px;
+}
+
+.board__hand-size {
+  margin: 0;
+  padding: 2px var(--space-3);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-pill);
+}
+
+.end-turn {
+  min-width: 140px;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Turn banner and game-over banner in the play area. */
+.banner {
+  margin: 0;
+  padding: var(--space-1) var(--space-5);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.banner--your-turn {
+  color: var(--color-accent-strong);
+  border-color: rgba(226, 176, 74, 0.6);
+  box-shadow: 0 0 18px rgba(226, 176, 74, 0.35);
+}
+
+.banner--waiting {
+  color: var(--color-text-muted);
+}
+
+.banner--game-over {
+  padding: var(--space-3) var(--space-8);
+  font-size: 2rem;
+  color: var(--color-accent-strong);
+  background: linear-gradient(180deg, rgba(20, 14, 4, 0.92), rgba(0, 0, 0, 0.85));
+  border: 2px solid var(--color-accent);
+  box-shadow: var(--shadow-lg), 0 0 40px rgba(226, 176, 74, 0.45);
+}
+
+.board__area--play .error-message {
+  max-width: 420px;
+  text-align: center;
+}
+
+/* Event log beside the board. */
+.event-log {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.event-log h2 {
+  margin-bottom: var(--space-3);
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-accent-strong);
+}
+
+.event-log ol {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.event-log li {
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-left: 2px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.event-log li:last-child {
+  border-left-color: var(--color-accent);
+  color: var(--color-text);
+}
+
 /* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
 
 .card {

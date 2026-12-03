@@ -406,3 +406,37 @@ test(
     expect(damageIndicatorNextTo(yourHealth)).toHaveTextContent('−1')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S1
+// Given: a match in PLAY phase
+// When:  the match view renders
+// Then:  the regions "Opponent area", "Play area" and "Your area" exist in
+//        this DOM order; "Your hand", "Your health", "Your mana" and End Turn
+//        are inside "Your area"; "Opponent's hand" and "Opponent health" are
+//        inside "Opponent area"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s1_given_match_in_play_phase_when_view_renders_then_board_regions_in_order_with_their_content',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, boardMatch()))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    await screen.findByRole('list', { name: 'Your hand' })
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(
+      ['Opponent area', 'Play area', 'Your area']
+    )
+    const yourArea = screen.getByRole('region', { name: 'Your area' })
+    expect(within(yourArea).getByRole('list', { name: 'Your hand' })).toBeInTheDocument()
+    expect(within(yourArea).getByRole('meter', { name: 'Your health' })).toBeInTheDocument()
+    expect(within(yourArea).getByRole('meter', { name: 'Your mana' })).toBeInTheDocument()
+    expect(within(yourArea).getByRole('button', { name: 'End Turn' })).toBeInTheDocument()
+    const opponentArea = screen.getByRole('region', { name: 'Opponent area' })
+    expect(within(opponentArea).getByRole('list', { name: "Opponent's hand" })).toBeInTheDocument()
+    expect(within(opponentArea).getByRole('meter', { name: 'Opponent health' })).toBeInTheDocument()
+  }
+)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import GameBoard from '../components/GameBoard.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
 import { HealthBar, ManaBar } from '../components/StatBar.jsx'
@@ -123,42 +124,67 @@ export default function MatchPage() {
   }
 
   return (
-    <main>
+    <main className="match-page">
       <h1>Match</h1>
-      {finished ? (
-        <p role="status">{match.winner_id === me.player_id ? 'You won' : 'You lost'}</p>
-      ) : (
-        <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
-      )}
-      <HealthBar
-        label="Your health"
-        text={`Health: ${me.health}`}
-        health={me.health}
-        damage={damageTaken(match.events, me.player_id)}
+      <GameBoard
+        opponentArea={
+          <>
+            <div className="board__stats">
+              <HealthBar
+                label="Opponent health"
+                text={`Opponent health: ${opponent.health}`}
+                health={opponent.health}
+                damage={damageTaken(match.events, opponent.player_id)}
+              />
+              <p className="board__hand-size">Opponent hand size: {opponent.hand_size}</p>
+            </div>
+            <OpponentHand handSize={opponent.hand_size} />
+          </>
+        }
+        playArea={
+          <>
+            {finished ? (
+              <p role="status" className="banner banner--game-over">
+                {match.winner_id === me.player_id ? 'You won' : 'You lost'}
+              </p>
+            ) : (
+              <p className={`banner ${isMyTurn ? 'banner--your-turn' : 'banner--waiting'}`}>
+                {isMyTurn ? 'Your turn' : "Opponent's turn"}
+              </p>
+            )}
+            <ErrorMessage message={error} />
+          </>
+        }
+        yourArea={
+          <>
+            <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
+            <div className="board__stats board__stats--you">
+              <HealthBar
+                label="Your health"
+                text={`Health: ${me.health}`}
+                health={me.health}
+                damage={damageTaken(match.events, me.player_id)}
+              />
+              <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
+              {(isMyTurn || finished) && (
+                <button type="button" className="end-turn" onClick={endTurn} disabled={finished}>
+                  End Turn
+                </button>
+              )}
+            </div>
+          </>
+        }
+        aside={
+          <aside className="event-log">
+            <h2>Event log</h2>
+            <ol aria-label="Event log">
+              {eventLog.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ol>
+          </aside>
+        }
       />
-      <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
-      <section className="board__area board__area--opponent" aria-label="Opponent area">
-        <HealthBar
-          label="Opponent health"
-          text={`Opponent health: ${opponent.health}`}
-          health={opponent.health}
-          damage={damageTaken(match.events, opponent.player_id)}
-        />
-        <p>Opponent hand size: {opponent.hand_size}</p>
-        <OpponentHand handSize={opponent.hand_size} />
-      </section>
-      <ErrorMessage message={error} />
-      <PlayerHand hand={me.hand} disabled={finished || !isMyTurn} onPlay={playCard} />
-      {(isMyTurn || finished) && (
-        <button type="button" onClick={endTurn} disabled={finished}>
-          End Turn
-        </button>
-      )}
-      <ol aria-label="Event log">
-        {eventLog.map((line, index) => (
-          <li key={index}>{line}</li>
-        ))}
-      </ol>
     </main>
   )
 }
