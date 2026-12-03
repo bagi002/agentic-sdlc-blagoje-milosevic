@@ -1,13 +1,27 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { request } from '../api.js'
 
 // Main menu (§5.4 MenuPage): the player's starting point after login.
 export default function MenuPage() {
+  const [creating, setCreating] = useState(false)
+
+  async function playVsComputer() {
+    setCreating(true)
+    await request('POST', '/matches', { mode: 'PvC' })
+  }
+
   return (
     <main className="page menu">
       <p className="menu__game-title">Trading Card Game</p>
       <h1>Main menu</h1>
       <div className="menu__entries">
-        <button type="button" className="menu__entry">
+        <button
+          type="button"
+          className="menu__entry"
+          disabled={creating}
+          onClick={playVsComputer}
+        >
           Play vs Computer
         </button>
         <Link to="/matches" className="menu__entry">

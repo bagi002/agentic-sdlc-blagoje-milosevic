@@ -199,3 +199,38 @@ test(
     expect(global.fetch).not.toHaveBeenCalled()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S2
+// Given: alice is on /menu; POST /api/matches stays pending until the test
+//        resolves it
+// When:  alice clicks "Play vs Computer" twice
+// Then:  fetch was called exactly once, with POST /api/matches, the header
+//        Authorization: Bearer <token> and the body { "mode": "PvC" }; while
+//        the request is pending the button is disabled
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_2_s2_given_create_pending_when_click_play_vs_computer_twice_then_one_pvc_request_and_button_disabled',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    global.fetch = vi.fn().mockReturnValue(new Promise(() => {}))
+    renderApp('/menu')
+    const playVsComputer = screen.getByRole('button', { name: 'Play vs Computer' })
+
+    // WHEN
+    await userEvent.dblClick(playVsComputer)
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/matches',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ Authorization: `Bearer ${TOKEN}` }),
+        body: JSON.stringify({ mode: 'PvC' }),
+      })
+    )
+    expect(playVsComputer).toBeDisabled()
+  }
+)
