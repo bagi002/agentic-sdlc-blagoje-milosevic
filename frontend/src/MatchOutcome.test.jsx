@@ -262,3 +262,35 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(2)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-014-S4
+// Given: alice's view of m-1 still shows an active match, but the match has
+//        finished meanwhile; POST /api/matches/m-1/end-turn returns 409 with
+//        code MATCH_FINISHED
+// When:  alice clicks End Turn
+// Then:  the alert "This match is already finished." is shown; the text 409
+//        is not shown (QS-U6)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_014_s4_given_active_view_of_finished_match_when_click_end_turn_and_409_then_readable_alert_without_409',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice()))
+      .mockResolvedValueOnce(
+        jsonResponse(409, {
+          error: { code: 'MATCH_FINISHED', message: 'The match is already finished.' },
+        })
+      )
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('This match is already finished.')
+    expect(screen.queryByText(/409/)).not.toBeInTheDocument()
+  }
+)
