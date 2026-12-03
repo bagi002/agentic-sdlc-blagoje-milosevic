@@ -733,6 +733,7 @@ a.menu__entry:hover {
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.06em;
+  text-align: center;
   text-transform: uppercase;
   border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.45);
@@ -797,6 +798,11 @@ a.menu__entry:hover {
 /* Keeps its line while empty, so the board does not jump after copying. */
 .invite__result {
   min-height: 1.5em;
+}
+
+/* No card can be on the table while waiting, so no row is kept for cards. */
+.invite + .play-area__cards {
+  display: none;
 }
 
 /* Played, revealed and discarded cards on the table. */
