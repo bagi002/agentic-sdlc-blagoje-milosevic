@@ -10,9 +10,11 @@ from game.match import (
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
+    Shuffle,
     active_and_opponent,
     new_match,
     seat_second_player,
+    shuffle_deck,
     take_card_from_hand,
 )
 from game.match_repository import MatchRepository
@@ -26,11 +28,14 @@ _logger = logging.getLogger(__name__)
 class MatchService:
     """Orchestrates match use cases; loads and persists via MatchRepository."""
 
-    def __init__(self, repository: MatchRepository) -> None:
+    def __init__(
+        self, repository: MatchRepository, shuffle: Shuffle = shuffle_deck
+    ) -> None:
         self._repository = repository
+        self._shuffle = shuffle
 
     def create_match(self, player_id: str, mode: str) -> Match:
-        match = new_match(player_id, mode)
+        match = new_match(player_id, mode, shuffle=self._shuffle)
         if mode == "PvC":
             match = _begin_turn(match)
         self._repository.save(match)

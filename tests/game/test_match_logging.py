@@ -171,7 +171,8 @@ def _alice_client_with_pvc_match():
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    service = MatchService(MatchRepository(conn), shuffle=lambda deck: None)
+    register_match_blueprint(app, service)
     header = {"Authorization": f"Bearer {token_service.issue_token(UUID(_ALICE_ID))}"}
     client = app.test_client()
     match_id = client.post("/matches", json={"mode": "PvC"}, headers=header).get_json()[

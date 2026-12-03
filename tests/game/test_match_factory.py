@@ -1,5 +1,8 @@
 """GAME-BE-001.2 / 014.1 / 018.1: new_match builds a Match with opening hands."""
 
+import random
+from unittest.mock import patch
+
 from game.match import COMPUTER_ID, new_match
 
 _ALICE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -99,3 +102,15 @@ def test_game_be_018_1_s3_given_no_injected_shuffle_when_new_match_then_each_pla
     # THEN
     for player in match.players:
         assert sorted(_costs(player.hand + player.deck)) == _KATA_DECK
+
+
+def test_game_be_018_1_s4_given_patched_system_random_when_new_match_then_default_shuffle_uses_it():  # noqa: E501
+    # GIVEN
+    with patch.object(
+        random.SystemRandom, "getrandbits", return_value=0
+    ) as getrandbits:
+        # WHEN
+        new_match(_ALICE_ID, "PvC")
+
+    # THEN
+    getrandbits.assert_called()

@@ -3,6 +3,7 @@
 Pure domain code — no Flask, no SQLite (CV-04).
 """
 
+import random
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -122,12 +123,11 @@ class Match:
 # Reorders a deck in place (05 §5.3 Deck shuffle).
 Shuffle = Callable[[list[Card]], None]
 
+# The default shuffle: the operating system's random source (QS-C11).
+shuffle_deck: Shuffle = random.SystemRandom().shuffle
 
-def _keep_order(_deck: list[Card]) -> None:
-    """Leave the deck in ascending cost order."""
 
-
-def new_match(creator_id: str, mode: str, shuffle: Shuffle = _keep_order) -> Match:
+def new_match(creator_id: str, mode: str, shuffle: Shuffle = shuffle_deck) -> Match:
     """Create an ACTIVE match awaiting its first turn, with opening hands dealt.
 
     PvC: the computer is the second participant; PvP: the seat stays empty
