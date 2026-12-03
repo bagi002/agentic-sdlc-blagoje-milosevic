@@ -138,3 +138,31 @@ test(
     expect(global.fetch).toHaveBeenCalledWith('/api/matches/m-1', expect.any(Object))
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-STORY-004-S4
+// Given: a visitor is on /login
+// When:  the visitor follows the link Register, then on the registration page
+//        follows the link Log in
+// Then:  the registration form is shown after the first click and the login
+//        form after the second click
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_story_004_s4_given_visitor_on_login_when_follow_register_then_log_in_links_then_both_forms_shown',
+  async () => {
+    // GIVEN
+    renderApp('/login')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Register' }))
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Log in' }))
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
