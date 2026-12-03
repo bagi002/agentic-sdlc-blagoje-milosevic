@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 import App from './App.jsx'
 import { clearSession, getToken, setSession } from './auth.js'
 import Card, { CardBack } from './components/Card.jsx'
+import { expectGuideMotionOff, readSource, reducedMotionBlock } from './test-stylesheet.js'
 
 // GAME-STORY-016 (Rules Guide), verified as App-level integration tests:
 // <App> in a MemoryRouter, fetch replaced by a spy that must not be called.
@@ -85,6 +86,10 @@ function expectSpecialRulesExplained() {
 beforeEach(() => {
   clearSession()
   global.fetch = vi.fn()
+})
+
+afterEach(() => {
+  delete window.matchMedia
 })
 
 // ---------------------------------------------------------------------------
@@ -449,5 +454,35 @@ test(
 
     // WHEN / THEN
     expectSpecialRulesExplained()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-016-S5
+// Given: window.matchMedia('(prefers-reduced-motion: reduce)') matches
+// When:  the visitor opens /guide
+// Then:  the same headings, regions, texts and images as in GAME-STORY-016-S1
+//        and S2 are shown (QS-U8); the stylesheet's reduced-motion block
+//        switches animation and transition off for .guide and its card tiles
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_016_s5_given_reduced_motion_when_open_guide_then_same_content_and_animation_off',
+  () => {
+    // GIVEN
+    window.matchMedia = vi.fn((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+
+    // WHEN
+    renderApp('/guide')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'How to play' })).toBeInTheDocument()
+    expectSectionsInOrder(screen.getAllByRole('region'))
+    expectKataDeckTiles(screen.getByRole('list', { name: 'Deck of 20 cards' }))
+    expectGuideMotionOff(reducedMotionBlock(readSource('./styles.css')))
   }
 )
