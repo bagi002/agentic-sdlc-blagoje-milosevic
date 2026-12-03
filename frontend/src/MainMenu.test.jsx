@@ -80,6 +80,10 @@ beforeEach(() => {
   global.fetch = vi.fn()
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 // ---------------------------------------------------------------------------
 // GAME-FE-015.1-S1
 // Given: the session holds a token for alice
@@ -599,6 +603,38 @@ test.each([
     // THEN
     expect(screen.getByRole('heading', { name: expectedHeading })).toBeInTheDocument()
     expect(screen.getByTestId('current-path')).toHaveTextContent(expectedPath)
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S6
+// Given: alice is signed in and on /matches/m-1, an ACTIVE match where it is
+//        her turn
+// When:  alice clicks the link "Main menu" in the header
+// Then:  the browser is on /menu and the heading "Main menu" is shown; no
+//        request to /api/matches/m-1 is sent after the click
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_015_s6_given_alice_on_match_m1_when_click_header_main_menu_then_menu_shown_and_no_more_match_requests',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    setSession(TOKEN, 'alice')
+    global.fetch = vi.fn().mockResolvedValue(jsonResponse(200, PVC_MATCH_M1))
+    renderApp('/matches/m-1')
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    global.fetch.mockClear()
+
+    // WHEN
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Main menu' })
+    )
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(10000)
     expect(global.fetch).not.toHaveBeenCalled()
   }
 )
