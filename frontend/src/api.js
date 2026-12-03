@@ -13,6 +13,7 @@ const MESSAGES = {
   MATCH_NOT_FOUND: 'Match not found. Check the match ID.',
   MATCH_FULL: 'This match already has two players.',
   MATCH_FINISHED: 'This match is already finished.',
+  WAITING_FOR_OPPONENT: 'Your opponent has not joined yet.',
   CANNOT_JOIN_OWN_MATCH:
     'You cannot join your own match — share the match ID with your opponent.',
   USERNAME_TAKEN: 'Username already taken.',

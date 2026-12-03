@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { request } from './api.js'
+import { ApiError, request } from './api.js'
 import { clearSession, setSession } from './auth.js'
 
 function jsonResponse(status, body) {
@@ -138,5 +138,31 @@ test(
       ])
     )
     expect(pagesCallingFetch).toEqual([])
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-018.1-S1
+// Given: fetch returns 409 with error code WAITING_FOR_OPPONENT
+// When:  request('POST', '/matches/m-1/end-turn') is called
+// Then:  it rejects with an ApiError whose message is
+//        "Your opponent has not joined yet."
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_018_1_s1_given_409_waiting_for_opponent_when_post_end_turn_then_readable_message',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(409, { error: { code: 'WAITING_FOR_OPPONENT', message: '...' } })
+      )
+
+    // WHEN
+    const error = await request('POST', '/matches/m-1/end-turn').catch((caught) => caught)
+
+    // THEN
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe('Your opponent has not joined yet.')
   }
 )
