@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
-import Card from '../components/Card.jsx'
+import Card, { CardBack } from '../components/Card.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import GameBoard from '../components/GameBoard.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
@@ -62,8 +62,16 @@ function playAreaCards(events = [], viewerId, mode) {
   const opponent = mode === 'PvC' ? 'Computer' : 'Opponent'
   let revealOrder = 0
   return events
-    .filter((event) => event.type === 'CardPlayed')
+    .filter(
+      (event) =>
+        event.type === 'CardPlayed' ||
+        (event.type === 'CardDiscarded' && event.player_id === viewerId)
+    )
     .map((event) => {
+      // Overload: the drawn card is shown briefly face down, then fades.
+      if (event.type === 'CardDiscarded') {
+        return { faceDown: true, label: 'Discarded card', className: 'card--discarded' }
+      }
       if (event.player_id === viewerId) {
         return {
           manaCost: event.mana_cost,
@@ -190,15 +198,19 @@ export default function MatchPage() {
               </p>
             )}
             <div className="play-area__cards">
-              {playAreaCards(match.events, me.player_id, match.mode).map((card, index) => (
-                <Card
-                  key={index}
-                  manaCost={card.manaCost}
-                  label={card.label}
-                  className={card.className}
-                  style={card.style}
-                />
-              ))}
+              {playAreaCards(match.events, me.player_id, match.mode).map((card, index) =>
+                card.faceDown ? (
+                  <CardBack key={index} label={card.label} className={card.className} />
+                ) : (
+                  <Card
+                    key={index}
+                    manaCost={card.manaCost}
+                    label={card.label}
+                    className={card.className}
+                    style={card.style}
+                  />
+                )
+              )}
             </div>
             <ErrorMessage message={error} />
           </>

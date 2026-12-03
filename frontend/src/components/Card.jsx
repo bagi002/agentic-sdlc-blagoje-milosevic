@@ -32,3 +32,8 @@ export default function Card({ manaCost, label, className = '', onClick, disable
     </div>
   )
 }
+
+// Card back (glossary Card Back): a face-down card that carries no value.
+export function CardBack({ label = 'Face-down card', className = '' }) {
+  return <div className={`card card--back ${className}`.trim()} role="img" aria-label={label} />
+}

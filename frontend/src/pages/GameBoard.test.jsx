@@ -594,3 +594,41 @@ test(
     expect(within(playArea).queryAllByRole('img', { name: /^Computer played card/ })).toHaveLength(0)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S5
+// Given: a response contains CardDiscarded (viewer)
+// When:  the response is received
+// Then:  "Play area" contains an element named "Discarded card" with the
+//        class card--discarded and no mana value
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s5_given_response_with_card_discarded_by_viewer_when_received_then_face_down_discarded_card_in_play_area',
+  async () => {
+    // GIVEN
+    const afterEndTurn = pvcBoardMatch({
+      handCosts: [1, 2, 3, 4, 5],
+      mana: 4,
+      events: [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'TurnEnded', player_id: 'computer' },
+        { type: 'CardDiscarded', player_id: ALICE_ID },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcBoardMatch({ handCosts: [1, 2, 3, 4, 5] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterEndTurn))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // WHEN
+    await screen.findByText('Mana: 4')
+
+    // THEN
+    const playArea = screen.getByRole('region', { name: 'Play area' })
+    const discarded = within(playArea).getByRole('img', { name: 'Discarded card' })
+    expect(discarded).toHaveClass('card--discarded')
+    expect(discarded.textContent).not.toMatch(/mana|damage|\d/)
+  }
+)
