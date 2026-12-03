@@ -166,3 +166,36 @@ test(
     expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S1
+// Given: the session holds a token for alice
+// When:  <App> is rendered at /menu
+// Then:  the heading "Main menu" is shown; the entries are, in this order, the
+//        button "Play vs Computer", the link "Play vs Player" (href /matches),
+//        the link "Guide" (href /guide) and the button "Log out"; fetch was
+//        not called on render
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_2_s1_given_token_for_alice_when_render_menu_then_four_entries_in_order_and_no_fetch',
+  () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+
+    // WHEN
+    renderApp('/menu')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    const entries = [...screen.getByRole('main').querySelectorAll('a, button')]
+    expect(entries.map((entry) => [entry.tagName, entry.textContent])).toEqual([
+      ['BUTTON', 'Play vs Computer'],
+      ['A', 'Play vs Player'],
+      ['A', 'Guide'],
+      ['BUTTON', 'Log out'],
+    ])
+    expect(screen.getByRole('link', { name: 'Play vs Player' })).toHaveAttribute('href', '/matches')
+    expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide')
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)

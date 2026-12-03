@@ -274,6 +274,60 @@ input[type='radio'] {
   color: var(--color-danger);
 }
 
+/* ── Main menu (§5.4 MenuPage) ───────────────────────────────────────── */
+
+.menu__game-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--color-accent-strong);
+  text-shadow: 0 4px 18px rgba(226, 176, 74, 0.35);
+}
+
+.menu h1 {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.menu__entries {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.menu__entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Links look like the raised menu buttons next to them. */
+a.menu__entry {
+  color: var(--color-text);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+a.menu__entry:hover {
+  text-decoration: none;
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
 /* ── App header ──────────────────────────────────────────────────────── */
 
 .app-header {
