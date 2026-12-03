@@ -17,6 +17,10 @@ function Section({ title, children }) {
   )
 }
 
+function CardBacks({ count, label }) {
+  return Array.from({ length: count }, (_, index) => <CardBack key={index} label={label} />)
+}
+
 // Rules guide (§5.4 GuidePage): a public, static page without API requests.
 // The session is read only to choose the back link.
 export default function GuidePage() {
@@ -44,9 +48,7 @@ export default function GuidePage() {
         </ul>
       </Section>
       <Section title="The start">
-        <CardBack label="Starting card" />
-        <CardBack label="Starting card" />
-        <CardBack label="Starting card" />
+        <CardBacks count={3} label="Starting card" />
         <p>Each player starts with 3 cards in hand and 0 mana slots.</p>
       </Section>
       <Section title="Each turn">
@@ -65,11 +67,7 @@ export default function GuidePage() {
         <p>If your deck is empty when you have to draw, you take 1 damage instead.</p>
       </Section>
       <Section title="Overload">
-        <CardBack label="Card in hand" />
-        <CardBack label="Card in hand" />
-        <CardBack label="Card in hand" />
-        <CardBack label="Card in hand" />
-        <CardBack label="Card in hand" />
+        <CardBacks count={5} label="Card in hand" />
         <CardBack label="Discarded card" />
         <p>If you already hold 5 cards, the card you draw is discarded.</p>
       </Section>
