@@ -1,0 +1,128 @@
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { vi } from 'vitest'
+import App from './App.jsx'
+import { clearSession, setSession } from './auth.js'
+
+// GAME-STORY-013 acceptance scenarios S1-S4, verified as App-level
+// integration tests: <App> in a MemoryRouter, fetch stubbed with responses of
+// the _match_view shape.
+
+const ALICE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+
+function jsonResponse(status, body) {
+  return { ok: status < 400, status, json: async () => body }
+}
+
+function renderApp(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>
+  )
+}
+
+// alice's view of the PvC match m-1 in PLAY phase.
+function pvcMatchForAlice({
+  handCosts = [1, 3, 0],
+  health = 30,
+  mana = 2,
+  manaSlots = 2,
+  computerHealth = 27,
+  computerHandSize = 4,
+  events = [],
+} = {}) {
+  return {
+    match_id: 'm-1',
+    mode: 'PvC',
+    status: 'ACTIVE',
+    phase: 'PLAY',
+    active_player_id: ALICE_ID,
+    winner_id: null,
+    players: [
+      {
+        player_id: ALICE_ID,
+        health,
+        mana_slots: manaSlots,
+        mana,
+        hand_size: handCosts.length,
+        deck_size: 10,
+        hand: handCosts.map((cost) => ({ mana_cost: cost })),
+      },
+      {
+        player_id: 'computer',
+        health: computerHealth,
+        mana_slots: 2,
+        mana: 0,
+        hand_size: computerHandSize,
+        deck_size: 10,
+      },
+    ],
+    events,
+  }
+}
+
+function tileNames() {
+  const hand = screen.getByRole('list', { name: 'Your hand' })
+  return within(hand)
+    .getAllByRole('button')
+    .map((tile) => tile.getAttribute('aria-label'))
+}
+
+beforeEach(() => {
+  setSession('header.payload.signature', 'alice')
+})
+
+afterEach(() => {
+  clearSession()
+  vi.useRealTimers()
+})
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-013-S1
+// Given: alice is signed in; GET /api/matches/m-1 returns a PvC match in PLAY
+//        phase where alice has hand [1, 3, 0], health 30, mana 2, mana slots
+//        2, and the computer has health 27 and hand_size 4
+// When:  alice opens /matches/m-1
+// Then:  the board regions appear in order; "Your area" holds the three card
+//        tiles; "Opponent area" holds 4 face-down cards without mana values;
+//        the health and mana meters show their values, also as text
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_013_s1_given_alice_signed_in_and_pvc_match_when_open_match_then_board_with_hidden_opponent_cards',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice()))
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    await screen.findByRole('list', { name: 'Your hand' })
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(
+      ['Opponent area', 'Play area', 'Your area']
+    )
+    const yourArea = screen.getByRole('region', { name: 'Your area' })
+    const hand = within(yourArea).getByRole('list', { name: 'Your hand' })
+    for (const name of ['Play card, 1 mana', 'Play card, 3 mana', 'Play card, 0 mana']) {
+      expect(within(hand).getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(tileNames()).toHaveLength(3)
+    const opponentArea = screen.getByRole('region', { name: 'Opponent area' })
+    const opponentHand = within(opponentArea).getByRole('list', { name: "Opponent's hand" })
+    expect(within(opponentHand).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(opponentHand).getAllByRole('img', { name: 'Face-down card' })).toHaveLength(4)
+    expect(opponentHand.textContent).not.toMatch(/mana|\d/)
+    const meters = [
+      ['Your health', '30', '30', 'Health: 30'],
+      ['Your mana', '2', '2', 'Mana: 2'],
+      ['Opponent health', '27', '30', 'Opponent health: 27'],
+    ]
+    for (const [name, now, max, text] of meters) {
+      const meter = screen.getByRole('meter', { name })
+      expect(meter).toHaveAttribute('aria-valuenow', now)
+      expect(meter).toHaveAttribute('aria-valuemax', max)
+      expect(screen.getByText(text)).toBeInTheDocument()
+    }
+  }
+)
