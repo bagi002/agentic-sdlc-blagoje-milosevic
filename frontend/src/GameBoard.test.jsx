@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -124,5 +125,65 @@ test(
       expect(meter).toHaveAttribute('aria-valuemax', max)
       expect(screen.getByText(text)).toBeInTheDocument()
     }
+  }
+)
+
+// POST /api/matches/m-1/cards response for card_index=1 (the 3-mana card).
+function afterPlayingThree() {
+  return pvcMatchForAlice({
+    handCosts: [1, 0],
+    mana: 0,
+    manaSlots: 3,
+    computerHealth: 24,
+    events: [
+      { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+      { type: 'PlayerDamaged', player_id: 'computer', damage: 3, health: 24 },
+    ],
+  })
+}
+
+// Then-part shared by GAME-STORY-013-S2 and GAME-STORY-013-S4.
+function expectStateAfterPlayingThree() {
+  expect(tileNames()).toEqual(['Play card, 1 mana', 'Play card, 0 mana'])
+  const playArea = screen.getByRole('region', { name: 'Play area' })
+  expect(within(playArea).getByRole('img', { name: 'Played card, 3 mana' })).toHaveClass(
+    'card--played'
+  )
+  const opponentHealth = screen.getByRole('meter', { name: 'Opponent health' })
+  expect(opponentHealth).toHaveAttribute('aria-valuenow', '24')
+  expect(opponentHealth.closest('.stat').querySelector('.damage-indicator')).toHaveTextContent(
+    '−3'
+  )
+  expect(screen.getByText('Opponent health: 24')).toBeInTheDocument()
+  expect(screen.getByText('Mana: 0')).toBeInTheDocument()
+}
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-013-S2
+// Given: alice's hand on screen is [1, 3, 0], she has mana 3, the computer
+//        has health 27; POST /api/matches/m-1/cards with card_index=1 returns
+//        hand [1, 0], mana 0, computer health 24 and events CardPlayed
+//        (alice, 3) and PlayerDamaged (computer, 3, health 24)
+// When:  alice clicks "Play card, 3 mana"
+// Then:  "Your hand" shows exactly the returned hand (TD-07); "Play area"
+//        holds "Played card, 3 mana" with card--played; "Opponent health" has
+//        value 24 and a −3 damage indicator in the same render
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_013_s2_given_hand_1_3_0_and_mana_3_when_click_play_card_3_mana_then_returned_hand_played_card_and_damage_shown',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 3, manaSlots: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, afterPlayingThree()))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+
+    // THEN
+    await screen.findByText('Opponent health: 24')
+    expectStateAfterPlayingThree()
   }
 )
