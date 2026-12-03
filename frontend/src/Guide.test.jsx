@@ -53,6 +53,16 @@ function expectSectionsInOrder(regions) {
   })
 }
 
+function expectKataDeckTiles(deck) {
+  const tiles = within(deck).getAllByRole('img')
+  expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual(
+    KATA_MANA_COSTS.map((cost) => `Card, ${cost} mana`)
+  )
+  KATA_MANA_COSTS.forEach((cost, index) => {
+    expect(tiles[index]).toHaveTextContent(`${cost} damage`)
+  })
+}
+
 function expectSpecialRulesExplained() {
   const bleedingOut = section('Bleeding Out')
   expect(bleedingOut).toHaveTextContent(
@@ -221,10 +231,7 @@ test(
 
     // THEN
     expect(within(deck).getAllByRole('listitem')).toHaveLength(20)
-    const names = within(deck)
-      .getAllByRole('img')
-      .map((image) => image.getAttribute('aria-label'))
-    expect(names).toEqual(KATA_MANA_COSTS.map((cost) => `Card, ${cost} mana`))
+    expectKataDeckTiles(deck)
     expect(section('Your deck')).toHaveTextContent('Each player has a deck of 20 cards.')
     expect(section('Your deck')).toHaveTextContent(
       "A card's mana cost is also the damage it deals."
@@ -367,5 +374,27 @@ test(
     expectSectionsInOrder(screen.getAllByRole('region'))
     expect(global.fetch).not.toHaveBeenCalled()
     expect(screen.getByRole('link', { name: 'Back to login' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-016-S2
+// Given: the visitor is on /guide
+// When:  the visitor reads the section "Your deck"
+// Then:  the list "Deck of 20 cards" contains exactly 20 images, named "Card,
+//        <N> mana" with the kata's mana costs in order; each tile shows its
+//        damage on the face
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_016_s2_given_visitor_on_guide_when_deck_section_read_then_20_card_tiles_with_damage_shown',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const deck = within(section('Your deck')).getByRole('list', { name: 'Deck of 20 cards' })
+
+    // THEN
+    expectKataDeckTiles(deck)
   }
 )
