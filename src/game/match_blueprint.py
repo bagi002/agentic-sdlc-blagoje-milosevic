@@ -3,6 +3,7 @@ from dataclasses import asdict
 from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from game.match import (
+    CannotJoinOwnMatchError,
     Match,
     MatchFinishedError,
     MatchFullError,
@@ -89,6 +90,13 @@ def _match_not_found(_error: MatchNotFoundError):
 @match_bp.errorhandler(MatchFullError)
 def _match_full(_error: MatchFullError):
     return _error_response("MATCH_FULL", "The match already has two players.", 409)
+
+
+@match_bp.errorhandler(CannotJoinOwnMatchError)
+def _cannot_join_own_match(_error: CannotJoinOwnMatchError):
+    return _error_response(
+        "CANNOT_JOIN_OWN_MATCH", "You are already a player in this match.", 409
+    )
 
 
 @match_bp.errorhandler(MatchFinishedError)

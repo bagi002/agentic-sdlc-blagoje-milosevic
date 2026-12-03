@@ -1,4 +1,4 @@
-"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2: Match Blueprint routes."""
+"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1: Match Blueprint routes."""
 
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 
 from game.match import (
+    CannotJoinOwnMatchError,
     Card,
     CardPlayed,
     MatchFinishedError,
@@ -278,3 +279,20 @@ def test_game_be_011_2_s1_given_bob_holds_cards_5_7_when_alice_gets_match_then_2
     )
     assert opponent["hand_size"] == 2
     assert "hand" not in opponent
+
+
+def test_game_be_012_1_s5_given_service_raises_cannot_join_own_match_when_post_join_then_409_cannot_join_own_match(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.join_match.side_effect = CannotJoinOwnMatchError("m-1")
+
+    # WHEN
+    response = client.post("/matches/m-1/join", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 409
+    error = response.get_json()["error"]
+    assert error["code"] == "CANNOT_JOIN_OWN_MATCH"
+    assert error["message"]
