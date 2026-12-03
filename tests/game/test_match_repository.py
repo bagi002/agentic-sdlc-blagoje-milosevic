@@ -106,3 +106,21 @@ def test_game_be_014_1_s5_given_finished_match_with_winner_alice_when_save_then_
     state = json.loads(state_json)
     assert "winner_id" in state
     assert "events" not in state
+
+
+def test_game_be_014_1_s6_given_row_written_without_winner_id_when_load_then_winner_id_none():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    match = new_match(_ALICE_ID, "PvC")
+    repository.save(match)
+    (state_json,) = conn.execute("SELECT state FROM matches").fetchone()
+    old_state = json.loads(state_json)
+    del old_state["winner_id"]
+    conn.execute("UPDATE matches SET state = ?", (json.dumps(old_state),))
+    conn.commit()
+
+    # WHEN
+    loaded = repository.load(match.match_id)
+
+    # THEN
+    assert loaded.winner_id is None
