@@ -200,3 +200,65 @@ test(
     }
   }
 )
+
+const BOB_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+
+// bob's view of the PvP match m-1 while it is alice's turn.
+function pvpMatchForBob() {
+  return {
+    match_id: 'm-1',
+    mode: 'PvP',
+    status: 'ACTIVE',
+    phase: 'PLAY',
+    active_player_id: ALICE_ID,
+    winner_id: null,
+    players: [
+      { player_id: ALICE_ID, health: 5, mana_slots: 4, mana: 4, hand_size: 3, deck_size: 12 },
+      {
+        player_id: BOB_ID,
+        health: 3,
+        mana_slots: 3,
+        mana: 0,
+        hand_size: 2,
+        deck_size: 12,
+        hand: [{ mana_cost: 1 }, { mana_cost: 6 }],
+      },
+    ],
+    events: [],
+  }
+}
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-014-S3
+// Given: bob waits on /matches/m-1 while it is alice's turn, so the view
+//        polls every 2 s; the next GET /api/matches/m-1 returns
+//        status=FINISHED, winner_id=alice and no events
+// When:  the poll interval elapses
+// Then:  the banner "You lost" is shown; after further poll intervals fetch
+//        is not called again (QS-U4)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_014_s3_given_bob_waits_while_alice_plays_when_poll_returns_finished_then_you_lost_and_polling_stopped',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    setSession('bob.payload.signature', 'bob')
+    const finished = { ...pvpMatchForBob(), status: 'FINISHED', winner_id: ALICE_ID }
+    finished.players = [{ ...finished.players[0] }, { ...finished.players[1], health: -2 }]
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvpMatchForBob()))
+      .mockResolvedValue(jsonResponse(200, finished))
+    renderApp('/matches/m-1')
+    expect(await screen.findByText("Opponent's turn")).toBeInTheDocument()
+
+    // WHEN
+    await vi.advanceTimersByTimeAsync(2000)
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You lost')
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(3 * 2000)
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+  }
+)
