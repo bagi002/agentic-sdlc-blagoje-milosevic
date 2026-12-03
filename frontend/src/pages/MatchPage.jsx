@@ -9,7 +9,8 @@ import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
 import { HealthBar, ManaBar } from '../components/StatBar.jsx'
 
-// While it is not the player's turn the view polls the match (12 Polling).
+// While the player cannot act (opponent's turn or waiting for an opponent) the
+// view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
 
 function loadMatch(id) {
@@ -85,16 +86,20 @@ export default function MatchPage() {
   }, [id])
 
   const me = match?.players.find((player) => Array.isArray(player.hand))
+  const opponent = match?.players.find((player) => player !== me)
   const loaded = match !== null
   const isMyTurn = match?.active_player_id === me?.player_id
   const finished = match?.status === 'FINISHED'
+  // The second seat of a PvP match is empty until somebody joins (§5.3).
+  const waiting = opponent?.player_id === null
+  const canAct = isMyTurn && !waiting && !finished
 
   useEffect(() => {
     // A finished match never changes again, so polling stops (QS-U4).
-    if (!loaded || isMyTurn || finished) return undefined
+    if (!loaded || canAct || finished) return undefined
     const timer = setInterval(() => loadMatch(id).then(applyMatch, () => {}), POLL_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [id, loaded, isMyTurn, finished])
+  }, [id, loaded, canAct, finished])
 
   // A failed initial load replaces the loading text, so the page never hangs.
   if (!match) {
@@ -104,10 +109,6 @@ export default function MatchPage() {
       </main>
     )
   }
-
-  const opponent = match.players.find((player) => player !== me)
-  // The second seat of a PvP match is empty until somebody joins (§5.3).
-  const waiting = opponent.player_id === null
 
   async function playCard(cardIndex) {
     try {
@@ -194,7 +195,7 @@ export default function MatchPage() {
           <>
             <PlayerHand
               hand={me.hand}
-              disabled={finished || waiting || !isMyTurn}
+              disabled={!canAct}
               onPlay={playCard}
               cardDrawn={cardDrawn}
             />
@@ -207,7 +208,7 @@ export default function MatchPage() {
               />
               <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
               {(isMyTurn || finished) && (
-                <button type="button" className="end-turn" onClick={endTurn} disabled={finished || waiting}>
+                <button type="button" className="end-turn" onClick={endTurn} disabled={!canAct}>
                   End Turn
                 </button>
               )}
