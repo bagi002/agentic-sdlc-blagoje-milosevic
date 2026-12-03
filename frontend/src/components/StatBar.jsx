@@ -1,6 +1,6 @@
 // HealthBar / ManaBar (§5.4): a role="meter" bar whose fill width is the value
 // as a percentage of the maximum; the number stays visible as text (§8.6).
-function StatBar({ label, text, value, max, variant }) {
+function StatBar({ label, text, value, max, variant, damage = 0 }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (value * 100) / max)) : 0
   return (
     <div className={`stat stat--${variant}`}>
@@ -15,6 +15,11 @@ function StatBar({ label, text, value, max, variant }) {
         <div className="bar__fill" style={{ width: `${percent}%` }} />
         <span className="bar__text">{text}</span>
       </div>
+      {damage > 0 && (
+        <span className="damage-indicator" aria-hidden="true">
+          −{damage}
+        </span>
+      )}
     </div>
   )
 }
@@ -22,8 +27,19 @@ function StatBar({ label, text, value, max, variant }) {
 export const MAX_HEALTH = 30
 export const MAX_MANA_SLOTS = 10
 
-export function HealthBar({ label, text, health }) {
-  return <StatBar label={label} text={text} value={health} max={MAX_HEALTH} variant="health" />
+// A −N damage indicator is shown over the bar of a player hit in the latest
+// response (§8.6 Game board and animations).
+export function HealthBar({ label, text, health, damage }) {
+  return (
+    <StatBar
+      label={label}
+      text={text}
+      value={health}
+      max={MAX_HEALTH}
+      variant="health"
+      damage={damage}
+    />
+  )
 }
 
 export function ManaBar({ mana, manaSlots }) {

@@ -324,3 +324,49 @@ test(
     }
   }
 )
+
+// Damage indicator rendered next to a health meter, or null.
+function damageIndicatorNextTo(meter) {
+  return meter.closest('.stat').querySelector('.damage-indicator')
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.4-S2
+// Given: the play-card response contains PlayerDamaged (opponent, damage 3,
+//        health 24)
+// When:  the response is received
+// Then:  the meter "Opponent health" has aria-valuenow 24; a −3 label with
+//        the class damage-indicator is next to it, none next to "Your health"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_4_s2_given_play_card_response_damages_opponent_by_3_when_received_then_minus_3_indicator_on_opponent_health',
+  async () => {
+    // GIVEN
+    const afterPlay = boardMatch({
+      handCosts: [1, 0],
+      mana: 0,
+      opponentHealth: 24,
+      events: [
+        { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+        { type: 'PlayerDamaged', player_id: BOB_ID, damage: 3, health: 24 },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, boardMatch({ handCosts: [1, 3, 0], mana: 3, opponentHealth: 27 }))
+      )
+      .mockResolvedValueOnce(jsonResponse(200, afterPlay))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+
+    // WHEN
+    await screen.findByText('Opponent health: 24')
+
+    // THEN
+    const opponentHealth = screen.getByRole('meter', { name: 'Opponent health' })
+    expect(opponentHealth).toHaveAttribute('aria-valuenow', '24')
+    expect(damageIndicatorNextTo(opponentHealth)).toHaveTextContent('−3')
+    expect(damageIndicatorNextTo(screen.getByRole('meter', { name: 'Your health' }))).toBeNull()
+  }
+)

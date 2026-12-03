@@ -41,6 +41,14 @@ function describeEvent(event, viewerId, mode) {
   }
 }
 
+// Damage a player took in the latest response; the match state is replaced
+// by every response, so the indicator lasts until the next one (§8.6).
+function damageTaken(events = [], playerId) {
+  return events
+    .filter((event) => event.type === 'PlayerDamaged' && event.player_id === playerId)
+    .reduce((total, event) => total + event.damage, 0)
+}
+
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
 // The viewer's own player entry is the one that carries the hand (08 §8.1).
 export default function MatchPage() {
@@ -117,13 +125,19 @@ export default function MatchPage() {
       ) : (
         <p>{isMyTurn ? 'Your turn' : "Opponent's turn"}</p>
       )}
-      <HealthBar label="Your health" text={`Health: ${me.health}`} health={me.health} />
+      <HealthBar
+        label="Your health"
+        text={`Health: ${me.health}`}
+        health={me.health}
+        damage={damageTaken(match.events, me.player_id)}
+      />
       <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
       <section className="board__area board__area--opponent" aria-label="Opponent area">
         <HealthBar
           label="Opponent health"
           text={`Opponent health: ${opponent.health}`}
           health={opponent.health}
+          damage={damageTaken(match.events, opponent.player_id)}
         />
         <p>Opponent hand size: {opponent.hand_size}</p>
         <OpponentHand handSize={opponent.hand_size} />
