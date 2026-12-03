@@ -1,4 +1,4 @@
-"""GAME-BE-001.2 / 014.1: new_match builds a Match aggregate with opening hands."""
+"""GAME-BE-001.2 / 014.1 / 018.1: new_match builds a Match with opening hands."""
 
 from game.match import COMPUTER_ID, new_match
 
@@ -58,3 +58,20 @@ def test_game_be_014_1_s1_given_match_factory_when_new_match_pvp_and_pvc_then_ac
     for match in matches:
         assert match.status == "ACTIVE"
         assert match.winner_id is None
+
+
+def _costs(cards) -> list[int]:
+    return [card.mana_cost for card in cards]
+
+
+def test_game_be_018_1_s1_given_reversing_shuffle_when_new_match_then_opening_hand_is_top_of_shuffled_deck():  # noqa: E501
+    # GIVEN
+    shuffle = list.reverse
+
+    # WHEN
+    match = new_match(_ALICE_ID, "PvC", shuffle=shuffle)
+
+    # THEN
+    alice = match.players[0]
+    assert _costs(alice.hand) == [8, 7, 6]
+    assert _costs(alice.deck[:3]) == [6, 5, 5]

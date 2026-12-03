@@ -4,6 +4,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 """
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 COMPUTER_ID = "computer"
@@ -118,20 +119,33 @@ class Match:
     events: tuple = field(default=(), compare=False)
 
 
-def new_match(creator_id: str, mode: str) -> Match:
+# Reorders a deck in place (05 §5.3 Deck shuffle).
+Shuffle = Callable[[list[Card]], None]
+
+
+def _keep_order(_deck: list[Card]) -> None:
+    """Leave the deck in ascending cost order."""
+
+
+def new_match(creator_id: str, mode: str, shuffle: Shuffle = _keep_order) -> Match:
     """Create an ACTIVE match awaiting its first turn, with opening hands dealt.
 
     PvC: the computer is the second participant; PvP: the seat stays empty
     until an opponent joins (GAME-STORY-002).
     """
     second_id = COMPUTER_ID if mode == "PvC" else None
+    deck = [Card(mana_cost=cost) for cost in KATA_DECK_COSTS]
+    shuffle(deck)
     return Match(
         match_id=str(uuid.uuid4()),
         mode=mode,
         status="ACTIVE",
         phase="AWAITING_START",
         active_player_id=creator_id,
-        players=(_new_player_state(creator_id), _new_player_state(second_id)),
+        players=(
+            _new_player_state(creator_id, deck),
+            _new_player_state(second_id, deck),
+        ),
     )
 
 
@@ -172,13 +186,12 @@ def take_card_from_hand(match: Match, card_index: int) -> tuple[Match, Card]:
     return replace(match, players=tuple(players)), card
 
 
-def _new_player_state(player_id: str | None) -> PlayerState:
-    deck = tuple(Card(mana_cost=cost) for cost in KATA_DECK_COSTS)
+def _new_player_state(player_id: str | None, deck: list[Card]) -> PlayerState:
     return PlayerState(
         player_id=player_id,
         health=STARTING_HEALTH,
         mana_slots=0,
         mana=0,
-        deck=deck[OPENING_HAND_SIZE:],
-        hand=deck[:OPENING_HAND_SIZE],
+        deck=tuple(deck[OPENING_HAND_SIZE:]),
+        hand=tuple(deck[:OPENING_HAND_SIZE]),
     )
