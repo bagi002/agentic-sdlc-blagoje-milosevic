@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
+import Card from '../components/Card.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import GameBoard from '../components/GameBoard.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
@@ -53,6 +54,18 @@ function damageTaken(events = [], playerId) {
       if (event.type === 'BleedingOut') return total + 1
       return total
     }, 0)
+}
+
+// Cards shown in the play area for the latest response; the next response
+// replaces them (§8.6 Game board and animations).
+function playAreaCards(events = [], viewerId) {
+  return events
+    .filter((event) => event.type === 'CardPlayed' && event.player_id === viewerId)
+    .map((event) => ({
+      manaCost: event.mana_cost,
+      label: `Played card, ${event.mana_cost} mana`,
+      className: 'card--played',
+    }))
 }
 
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
@@ -152,6 +165,16 @@ export default function MatchPage() {
                 {isMyTurn ? 'Your turn' : "Opponent's turn"}
               </p>
             )}
+            <div className="play-area__cards">
+              {playAreaCards(match.events, me.player_id).map((card, index) => (
+                <Card
+                  key={index}
+                  manaCost={card.manaCost}
+                  label={card.label}
+                  className={card.className}
+                />
+              ))}
+            </div>
             <ErrorMessage message={error} />
           </>
         }

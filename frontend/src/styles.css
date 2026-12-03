@@ -453,6 +453,21 @@ input[type='radio'] {
   text-align: center;
 }
 
+/* Played, revealed and discarded cards on the table. */
+.play-area__cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--card-height);
+  perspective: 900px;
+}
+
+.play-area__cards .card {
+  box-shadow: var(--shadow-lg), 0 0 22px rgba(245, 200, 98, 0.35);
+}
+
 /* Event log beside the board. */
 .event-log {
   position: sticky;

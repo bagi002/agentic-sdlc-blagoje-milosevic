@@ -440,3 +440,45 @@ test(
     expect(within(opponentArea).getByRole('meter', { name: 'Opponent health' })).toBeInTheDocument()
   }
 )
+
+// Play-card response: alice played the 3-mana card of [1, 3, 0].
+function afterPlayingThree() {
+  return boardMatch({
+    handCosts: [1, 0],
+    mana: 0,
+    opponentHealth: 24,
+    events: [
+      { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+      { type: 'PlayerDamaged', player_id: BOB_ID, damage: 3, health: 24 },
+    ],
+  })
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S2
+// Given: the play-card response contains CardPlayed (viewer, 3)
+// When:  the response is received
+// Then:  "Play area" contains an element named "Played card, 3 mana" with the
+//        class card--played
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s2_given_play_card_response_with_card_played_by_viewer_when_received_then_played_card_in_play_area',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [1, 3, 0], mana: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, afterPlayingThree()))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await screen.findByText('Mana: 0')
+
+    // THEN
+    const playArea = screen.getByRole('region', { name: 'Play area' })
+    expect(within(playArea).getByRole('img', { name: 'Played card, 3 mana' })).toHaveClass(
+      'card--played'
+    )
+  }
+)
