@@ -547,3 +547,30 @@ test(
     expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S4
+// Given: alice is signed in and on /menu
+// When:  alice clicks "Log out"
+// Then:  getToken() and getUsername() return null; the login form is shown;
+//        opening /menu again shows the login form (guarded route)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_015_s4_given_alice_on_menu_when_click_log_out_then_session_ended_and_menu_guarded',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(getUsername()).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    cleanup()
+    renderApp('/menu')
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
