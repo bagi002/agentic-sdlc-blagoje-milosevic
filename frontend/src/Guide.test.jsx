@@ -45,6 +45,14 @@ function section(name) {
   return screen.getByRole('region', { name })
 }
 
+function expectSectionsInOrder(regions) {
+  expect(regions).toHaveLength(SECTIONS.length)
+  SECTIONS.forEach((name, index) => {
+    expect(regions[index]).toHaveAccessibleName(name)
+    expect(within(regions[index]).getByRole('heading', { level: 2, name })).toBeInTheDocument()
+  })
+}
+
 function expectSpecialRulesExplained() {
   const bleedingOut = section('Bleeding Out')
   expect(bleedingOut).toHaveTextContent(
@@ -160,11 +168,7 @@ test(
     const regions = screen.getAllByRole('region')
 
     // THEN
-    expect(regions).toHaveLength(SECTIONS.length)
-    SECTIONS.forEach((name, index) => {
-      expect(regions[index]).toHaveAccessibleName(name)
-      expect(within(regions[index]).getByRole('heading', { level: 2, name })).toBeInTheDocument()
-    })
+    expectSectionsInOrder(regions)
   }
 )
 
@@ -336,5 +340,32 @@ test(
     expect(card).toHaveTextContent('3 damage')
     expect(drawnCard.outerHTML).toBe(shared.children[1].outerHTML)
     expect(drawnCard).toBeEmptyDOMElement()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-016-S1
+// Given: the SPA holds no session and the visitor is on /login
+// When:  the visitor clicks the link "Guide"
+// Then:  the current route is /guide and the heading "How to play" is shown;
+//        the ten regions are shown in order (QS-U10); fetch was not called;
+//        the link "Back to login" is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_016_s1_given_no_session_on_login_when_click_guide_then_all_sections_shown_without_request',
+  async () => {
+    // GIVEN
+    clearSession()
+    renderApp('/login')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Guide' }))
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/guide')
+    expect(screen.getByRole('heading', { name: 'How to play' })).toBeInTheDocument()
+    expectSectionsInOrder(screen.getAllByRole('region'))
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: 'Back to login' })).toBeInTheDocument()
   }
 )
