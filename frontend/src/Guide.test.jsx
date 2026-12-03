@@ -38,6 +38,10 @@ function renderApp(path) {
   )
 }
 
+function section(name) {
+  return screen.getByRole('region', { name })
+}
+
 beforeEach(() => {
   clearSession()
   global.fetch = vi.fn()
@@ -139,5 +143,36 @@ test(
       expect(regions[index]).toHaveAccessibleName(name)
       expect(within(regions[index]).getByRole('heading', { level: 2, name })).toBeInTheDocument()
     })
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S2
+// Given: <App> is rendered at /guide
+// When:  the sections "Goal", "The start" and "Each turn" are read
+// Then:  each contains its sentences with the numbers of the kata; "The start"
+//        has exactly 3 images "Starting card" and "Each turn" one image "Drawn
+//        card"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s2_given_guide_when_goal_start_and_turn_read_then_kata_numbers_and_card_backs_shown',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const goal = section('Goal')
+    const start = section('The start')
+    const turn = section('Each turn')
+
+    // THEN
+    expect(goal).toHaveTextContent('Both players start with 30 health.')
+    expect(goal).toHaveTextContent("Bring your opponent's health to 0 to win.")
+    expect(start).toHaveTextContent('Each player starts with 3 cards in hand and 0 mana slots.')
+    expect(within(start).getAllByRole('img', { name: 'Starting card' })).toHaveLength(3)
+    expect(turn).toHaveTextContent('You get one more mana slot, up to 10.')
+    expect(turn).toHaveTextContent('Your mana is refilled to your number of mana slots.')
+    expect(turn).toHaveTextContent('You draw one card from your deck.')
+    expect(within(turn).getAllByRole('img', { name: 'Drawn card' })).toHaveLength(1)
   }
 )
