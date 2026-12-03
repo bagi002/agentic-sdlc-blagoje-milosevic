@@ -519,3 +519,31 @@ test(
     ])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S3
+// Given: alice is signed in and on /menu
+// When:  alice clicks "Play vs Player"
+// Then:  the browser is on /matches and shows the create form (button
+//        "Create") and the join form (field "Match ID"); no request was sent
+//        by the click; back on /menu, the link "Guide" points to /guide
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_015_s3_given_alice_on_menu_when_click_play_vs_player_then_matches_page_and_guide_link_back_on_menu',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Play vs Player' }))
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches')
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Match ID')).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('link', { name: 'Main menu' }))
+    expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide')
+  }
+)
