@@ -559,3 +559,51 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.2-S3
+// Given: a PvP match; one response contains CardPlayed (viewer, 0) without
+//        PlayerDamaged; a later end-turn response contains TurnEnded (viewer)
+//        and BleedingOut (opponent, health 9)
+// When:  both responses are received
+// Then:  the log contains the Dud line, "You ended the turn" and the
+//        Bleeding Out line for the opponent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_2_s3_given_pvp_match_when_dud_and_bleeding_out_responses_received_then_log_describes_both',
+  async () => {
+    // GIVEN
+    const pvp = (handCosts, events) => ({
+      ...matchForAlice({ mana: 1, handCosts }),
+      mode: 'PvP',
+      events,
+    })
+    const afterDud = pvp([1], [{ type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 0 }])
+    const afterEndTurn = pvp(
+      [1],
+      [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'BleedingOut', player_id: BOB_ID, health: 9 },
+      ]
+    )
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvp([0, 1], [])))
+      .mockResolvedValueOnce(jsonResponse(200, afterDud))
+      .mockResolvedValueOnce(jsonResponse(200, afterEndTurn))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '0 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    await waitFor(() =>
+      expect(eventLogLines()).toEqual([
+        'You played a Dud: 0-mana card dealt no damage',
+        'You ended the turn',
+        'Bleeding Out: Opponent took 1 damage from an empty deck',
+      ])
+    )
+  }
+)

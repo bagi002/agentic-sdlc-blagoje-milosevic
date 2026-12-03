@@ -30,9 +30,14 @@ function describeEvent(event, viewerId, mode) {
   }
   switch (event.type) {
     case 'CardPlayed':
+      if (event.mana_cost === 0) {
+        return `${actor(event.player_id)} played a Dud: 0-mana card dealt no damage`
+      }
       return `${actor(event.player_id)} played a ${event.mana_cost}-mana card`
     case 'PlayerDamaged':
       return `${actor(event.player_id)} took ${event.damage} damage`
+    case 'BleedingOut':
+      return `Bleeding Out: ${actor(event.player_id)} took 1 damage from an empty deck`
     case 'CardDiscarded':
       return `Overload: ${actor(event.player_id)} discarded the drawn card`
     case 'TurnEnded':
