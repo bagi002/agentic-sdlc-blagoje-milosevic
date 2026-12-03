@@ -579,7 +579,7 @@ Implement `POST /matches/{id}/join`, protected by `require_auth` (GAME-BE-001.1)
 
 ## FE Stories
 
-Not applicable in the kata scope. The scope decision limits FE work to GAME-STORY-001 and GAME-STORY-011; the join action is exercised through the API with a match ID shared out of band (there is no match listing, `docs/architecture/11-risks-and-technical-debts.md` — TD-05).
+Not applicable in the kata scope. The scope decision limits FE work to GAME-STORY-001 and GAME-STORY-011; the join action is exercised through the API with a match ID shared out of band (there is no match listing, `docs/architecture/11-risks-and-technical-debts.md` — TD-05). UI join added later by GAME-STORY-012.
 
 ---
 
@@ -2800,3 +2800,1149 @@ On the player's turn the view shows an End Turn button. Clicking it sends `POST 
 
 **THEN**
 * the view shows health 25, mana 3 and 5 cards without a page reload
+
+---
+
+# GAME-STORY-012: Join a PvP Match from the UI
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchesPage — join planned, API client); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 4; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07
+**Pareto**: Supporting
+
+```
+AS A logged-in player
+I WANT to join an open Player vs Player match by entering its match ID on the Matches page
+SO THAT I can play against a friend without using the API directly
+```
+
+> **Scope note:** GAME-STORY-002 delivered the join endpoint without UI; the match ID is still shared out of band (from the creator's URL `/matches/{id}`, ADR-007), because there is no match listing (TD-05). This story depends on IDENTITY-STORY-004 (API client and message table).
+>
+> **Test note:** the end-to-end scenarios are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with the responses of GAME-BE-002.2). The API side is already covered by `tests/e2e/test_join_match_e2e.py` (GAME-STORY-002).
+>
+> **Open question (not part of this story):** the API does not reject a creator who joins their own PvP match (`seat_second_player` only checks that the seat is empty), and the architecture defines no rule for it. The UI makes this reachable; a rule and a BE sub-story need an architecture decision first.
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: The second player joins an open PvP match and lands in the match view
+
+**Scenario ID**: GAME-STORY-012-S1
+
+**GIVEN**
+* bob is signed in and on `/matches`
+* alice created the PvP match `m-1`, which has no second participant
+* `POST /api/matches/m-1/join` returns `200 OK` with the match state for bob, where alice is the active player
+* `GET /api/matches/m-1` returns the same state
+
+**WHEN**
+* bob enters `m-1` into the field `Match ID` and clicks `Join`
+
+**THEN**
+* the browser is on `/matches/m-1`
+* the match view shows `Opponent's turn`
+
+---
+
+### SCENARIO 2: An unknown match ID shows a readable message
+
+**Scenario ID**: GAME-STORY-012-S2
+
+**GIVEN**
+* bob is signed in and on `/matches`
+* `POST /api/matches/unknown-id/join` returns `404` with code `MATCH_NOT_FOUND`
+
+**WHEN**
+* bob enters `unknown-id` and clicks `Join`
+
+**THEN**
+* the alert `Match not found. Check the match ID.` is shown
+* bob stays on `/matches`
+
+---
+
+### SCENARIO 3: A full match shows a readable message
+
+**Scenario ID**: GAME-STORY-012-S3
+
+**GIVEN**
+* charlie is signed in and on `/matches`
+* `POST /api/matches/m-1/join` returns `409` with code `MATCH_FULL` (alice and bob already play, or `m-1` is a PvC match)
+
+**WHEN**
+* charlie enters `m-1` and clicks `Join`
+
+**THEN**
+* the alert `This match already has two players.` is shown
+* charlie stays on `/matches`
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-012.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
+
+No new container; the join form ships in the existing `spa` bundle and calls the existing `/api/matches/{id}/join` route through the nginx proxy (reachability verified by GAME-INFRA-002.1-S1).
+
+---
+
+### GAME-INFRA-012.2: Data store — shared with GAME-INFRA-002.2
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (MatchRepository)
+
+The join request updates the existing `matches` row exactly as in GAME-STORY-002; no schema change.
+
+---
+
+### GAME-INFRA-012.3: Domain events — not applicable
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
+
+§8.5 defines no event for joining; the join form ignores the `events` of the response.
+
+---
+
+### GAME-INFRA-012.4: Monitoring — shared with GAME-INFRA-002.4
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+A successful join is logged by the API as `match_joined` (GAME-INFRA-002.4-S1); the SPA adds no logging.
+
+---
+
+### GAME-INFRA-012.5: Docker build and frontend test execution — shared with IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new tests.
+
+#### SCENARIO 1: Join tests pass in the spa image build
+
+**Scenario ID**: GAME-INFRA-012.5-S1
+
+**GIVEN**
+* the GAME-STORY-012 Vitest tests exist under `frontend/src/`
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-012 tests as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+None — the existing endpoint `POST /matches/{id}/join` (GAME-BE-002.2) already returns `200`, `404 MATCH_NOT_FOUND` and `409 MATCH_FULL` with the §8.2 envelope.
+
+---
+
+## FE Stories
+
+### GAME-FE-012.1: Join form on the Matches page
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchesPage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 4; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Accessibility and testability)
+
+Below the existing create form, `MatchesPage` shows a second form with the heading `Join a match`, a text field labelled `Match ID` and a `<button>` `Join`. Surrounding whitespace is trimmed. An empty ID shows `Match ID is required` and sends nothing. Otherwise the page sends `POST /matches/{id}/join` through the API client (IDENTITY-FE-004.5) and, on `200`, navigates to `/matches/{id}`. The create form keeps working unchanged (GAME-FE-001.1).
+
+#### SCENARIO 1: Join sends the request for the entered ID
+
+**Scenario ID**: GAME-FE-012.1-S1
+
+**GIVEN**
+* the signed-in player is on `/matches`
+
+**WHEN**
+* the player types ` m-1 ` (with surrounding spaces) into `Match ID` and clicks `Join`
+
+**THEN**
+* the SPA sends `POST /api/matches/m-1/join` with header `Authorization: Bearer <token>`
+
+#### SCENARIO 2: A successful join opens the match view
+
+**Scenario ID**: GAME-FE-012.1-S2
+
+**GIVEN**
+* `POST /api/matches/m-1/join` returns `200 OK` with the match state
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the browser navigates to `/matches/m-1`
+
+#### SCENARIO 3: An empty match ID is rejected on the client
+
+**Scenario ID**: GAME-FE-012.1-S3
+
+**GIVEN**
+* the signed-in player is on `/matches` and the field `Match ID` is empty
+
+**WHEN**
+* the player clicks `Join`
+
+**THEN**
+* the message `Match ID is required` is shown
+* `fetch` was not called
+
+---
+
+### GAME-FE-012.2: Join error messages
+
+**Parent**: GAME-STORY-012
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U6
+
+Errors of the join request are shown in the shared error element (`role="alert"`) with the message from the API client; the player stays on `/matches` and the entered ID stays in the field so it can be corrected. A `401` is handled by the API client (IDENTITY-FE-004.5-S3).
+
+#### SCENARIO 1: `404` shows "Match not found"
+
+**Scenario ID**: GAME-FE-012.2-S1
+
+**GIVEN**
+* `POST /api/matches/unknown-id/join` returns `404` with `{ "error": { "code": "MATCH_NOT_FOUND", ... } }`
+
+**WHEN**
+* the player submits the join form with `unknown-id`
+
+**THEN**
+* the alert shows `Match not found. Check the match ID.`
+* the route is still `/matches` and the field `Match ID` still contains `unknown-id`
+
+#### SCENARIO 2: `409 MATCH_FULL` shows "already has two players"
+
+**Scenario ID**: GAME-FE-012.2-S2
+
+**GIVEN**
+* `POST /api/matches/m-1/join` returns `409` with `{ "error": { "code": "MATCH_FULL", ... } }`
+
+**WHEN**
+* the player submits the join form with `m-1`
+
+**THEN**
+* the alert shows `This match already has two players.`
+* the text `409` is not shown
+
+#### SCENARIO 3: An unexpected error shows the generic message
+
+**Scenario ID**: GAME-FE-012.2-S3
+
+**GIVEN**
+* `POST /api/matches/m-1/join` returns `500` (or the network request fails)
+
+**WHEN**
+* the player submits the join form with `m-1`
+
+**THEN**
+* the alert shows `Something went wrong. Please try again.`
+
+---
+
+# GAME-STORY-013: Game Board
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GameBoard, PlayerHand, Card, OpponentHand, HealthBar / ManaBar, Shared UI components + global stylesheet, MatchPage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 5–7 and "Board and animations"; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Visual design, Game board and animations, Accessibility and testability); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U2, QS-U7, QS-U8, QS-T4; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Game Board, Card Tile, Card Back, Reduced Motion
+**Pareto**: Supporting
+
+```
+AS A player in a match
+I WANT to see the match as a card-game board — my cards face up at the bottom, my opponent's cards face down at the top, health and mana as bars — with short animations for plays, damage and draws
+SO THAT I can read the state of the game at a glance and follow what happens, also with reduced motion
+```
+
+> **Scope note:** today `MatchPage` renders plain text lines and one button per card, has no stylesheet, and after a card play rebuilds the hand from the cards on screen (`withPlayedCardRemoved`) instead of using the hand returned by the API (TD-07). This story replaces the view's layout and fixes TD-07. It keeps every accessible name and text that earlier scenarios test (`Your hand`, `Your turn`, `Opponent's turn`, `Health: 30`, `Mana: 2`, `Mana slots: 2`, `Opponent health: 27`, `Opponent hand size: 4`, `End Turn`, the `role="alert"` messages), so GAME-FE-004.1, GAME-FE-011.1 and GAME-FE-011.2 keep passing (QS-T4). It is independent of GAME-STORY-014; if the game-over banner and event log exist, the board places them (banner in the play area, log beside the board).
+>
+> **Test note:** jsdom does not run CSS animations, so no scenario waits for or measures an animation. Scenarios check state, labels, roles and the animation class names applied to elements; the stylesheet rules (`:root` variables, `prefers-reduced-motion`) are checked by reading the CSS file in a Vitest test. The end-to-end scenarios are App-level integration tests (Vitest + React Testing Library, `fetch` stubbed with `_match_view` responses).
+
+Animation class names used by this story (defined in the global stylesheet):
+
+| Class | Applied to | Trigger |
+|---|---|---|
+| `card--played` | The played card in the play area | `CardPlayed` of the viewer in the play-card response |
+| `damage-indicator` | The `−N` label over a health bar | `PlayerDamaged` or `BleedingOut` for that player |
+| `card--drawn` | The newest tile of the player's hand | The hand grew compared with the previous state (end-turn or poll) |
+| `card--discarded` | A face-down card in the play area | `CardDiscarded` of the viewer |
+| `card--revealed` | Each computer card in the play area | `CardPlayed` of the computer in the end-turn response |
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: The match is shown as a board with hidden opponent cards
+
+**Scenario ID**: GAME-STORY-013-S1
+
+**GIVEN**
+* alice is signed in; `GET /api/matches/m-1` returns a PvC match in `PLAY` phase where alice has hand mana costs `[1, 3, 0]`, `health=30`, `mana=2`, `mana_slots=2`, and the computer has `health=27` and `hand_size=4`
+
+**WHEN**
+* alice opens `/matches/m-1`
+
+**THEN**
+* the regions `Opponent area`, `Play area` and `Your area` appear in this order
+* `Your area` contains the list `Your hand` with three card buttons named `Play card, 1 mana`, `Play card, 3 mana` and `Play card, 0 mana`
+* `Opponent area` contains the list `Opponent's hand` with exactly 4 items named `Face-down card` and no mana value (QS-U7)
+* the meters `Your health` (30 of 30), `Your mana` (2 of 2) and `Opponent health` (27 of 30) are present, with their numbers also shown as text
+
+---
+
+### SCENARIO 2: Playing a card renders the hand returned by the API and marks the animations
+
+**Scenario ID**: GAME-STORY-013-S2
+
+**GIVEN**
+* alice's hand on screen is `[1, 3, 0]`, she has `mana=3`, and the computer has `health=27`
+* `POST /api/matches/m-1/cards` with `card_index=1` returns `200` with alice's `hand` `[1, 0]`, `mana=0`, computer `health=24`, and events `CardPlayed` (alice, 3) and `PlayerDamaged` (computer, 3, health 24)
+
+**WHEN**
+* alice clicks `Play card, 3 mana`
+
+**THEN**
+* `Your hand` shows exactly the tiles of the returned hand (`Play card, 1 mana`, `Play card, 0 mana`) (TD-07)
+* `Play area` contains a card named `Played card, 3 mana` with the class `card--played`
+* the `Opponent health` meter has value 24 and a `−3` damage indicator in the same render as the response
+
+---
+
+### SCENARIO 3: The computer's cards are revealed after End Turn
+
+**Scenario ID**: GAME-STORY-013-S3
+
+**GIVEN**
+* it is alice's turn in a PvC match with 2 cards in hand
+* `POST /api/matches/m-1/end-turn` returns `200` with alice holding 3 cards and events `TurnEnded` (alice), `CardPlayed` (computer, 5), `PlayerDamaged` (alice, 5), `CardPlayed` (computer, 2), `PlayerDamaged` (alice, 2), `TurnEnded` (computer)
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* `Play area` shows `Computer played card, 5 mana` and `Computer played card, 2 mana` in this order, each with the class `card--revealed`
+* `Your hand` has 3 tiles and the newest tile has the class `card--drawn`
+* the `Your health` meter shows the health returned by the API
+
+---
+
+### SCENARIO 4: With reduced motion the same state is shown
+
+**Scenario ID**: GAME-STORY-013-S4
+
+**GIVEN**
+* `window.matchMedia('(prefers-reduced-motion: reduce)')` matches
+* the play-card response of GAME-STORY-013-S2
+
+**WHEN**
+* alice clicks `Play card, 3 mana`
+
+**THEN**
+* the same tiles, meters, texts and play-area card as in GAME-STORY-013-S2 are shown (QS-U8)
+* the global stylesheet contains a `@media (prefers-reduced-motion: reduce)` block that sets `animation: none` and `transition: none` for the board
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-013.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers; `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery)
+
+No new container. The global stylesheet is imported by the entry point and bundled by `vite build` into `dist/`, which the existing nginx stage serves.
+
+#### SCENARIO 1: The built bundle contains the stylesheet
+
+**Scenario ID**: GAME-INFRA-013.1-S1
+
+**GIVEN**
+* `src/main.jsx` imports the global stylesheet
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm run build` step emits a CSS asset in `dist/assets/` and `dist/index.html` links it
+
+---
+
+### GAME-INFRA-013.2: Data store — not applicable
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/04-solution-strategy.md` — §4.6 Frontend Strategy
+
+The board renders the state returned by the API; nothing is stored in the browser and no table changes.
+
+---
+
+### GAME-INFRA-013.3: Domain events — consumed in the SPA, produced by GAME-INFRA-004.3 and GAME-INFRA-005.3
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; §8.6 Frontend Concepts (React SPA) (Game board and animations)
+
+The animations are triggered by the `events` already returned by the API (`CardPlayed`, `PlayerDamaged`, `BleedingOut`, `CardDiscarded`) and by comparing the hand size with the previous state. No event infrastructure changes; the presence of the events in the responses is verified by GAME-INFRA-014.3-S1.
+
+---
+
+### GAME-INFRA-013.4: Monitoring — not applicable in the SPA
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+The board is presentation only; API logging of card plays and turns (GAME-INFRA-004.4, GAME-INFRA-003.4) is unchanged and the SPA adds no logging.
+
+---
+
+### GAME-INFRA-013.5: Docker build and frontend test execution — shared with IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No UI framework, CSS-in-JS or animation library is added (ADR-007); `package.json` keeps its current dependencies.
+
+#### SCENARIO 1: Board tests pass in the spa image build without new dependencies
+
+**Scenario ID**: GAME-INFRA-013.5-S1
+
+**GIVEN**
+* the GAME-STORY-013 Vitest tests exist under `frontend/src/`
+* `package.json` lists only `react`, `react-dom` and `react-router-dom` as runtime dependencies
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-013 tests as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+None — the existing endpoints `GET /matches/{id}` (GAME-BE-011.2), `POST /matches/{id}/cards` (GAME-BE-004.4) and `POST /matches/{id}/end-turn` (GAME-BE-005.3) already return the viewer's updated `hand`, the opponent's `hand_size` without card values (§8.1 Hand visibility) and the `events` the animations need.
+
+---
+
+## FE Stories
+
+### GAME-FE-013.1: Global stylesheet with CSS variables and reduced motion
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Shared UI components + global stylesheet); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Visual design, Game board and animations); `docs/architecture/09-architecture-decisions.md` — ADR-007; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U8
+
+Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx`. It declares the design tokens as CSS custom properties on `:root` (colours, spacing, radius), styles the shared components, defines the animation classes of this story with `transition` / `@keyframes`, and switches all of them off under `@media (prefers-reduced-motion: reduce)`. A shared `ErrorMessage` component renders the alert (`role="alert"`) used by all pages.
+
+#### SCENARIO 1: Design tokens are declared on `:root`
+
+**Scenario ID**: GAME-FE-013.1-S1
+
+**GIVEN**
+* the global stylesheet file
+
+**WHEN**
+* a Vitest test reads its content
+
+**THEN**
+* it contains a `:root` rule declaring at least one `--color-`, one `--space-` and one `--radius-` custom property
+* `src/main.jsx` imports the stylesheet exactly once
+
+#### SCENARIO 2: Every animation class is disabled under reduced motion
+
+**Scenario ID**: GAME-FE-013.1-S2
+
+**GIVEN**
+* the global stylesheet file
+
+**WHEN**
+* a Vitest test reads its content
+
+**THEN**
+* it defines `card--played`, `damage-indicator`, `card--drawn`, `card--discarded` and `card--revealed`
+* it contains a `@media (prefers-reduced-motion: reduce)` block that sets `animation: none` and `transition: none` (QS-U8)
+
+#### SCENARIO 3: The shared error component is an alert
+
+**Scenario ID**: GAME-FE-013.1-S3
+
+**GIVEN**
+* `ErrorMessage` is rendered with the message `It is not your turn.`
+
+**WHEN**
+* the test queries by role
+
+**THEN**
+* `getByRole('alert')` has the text `It is not your turn.`
+* with an empty message nothing is rendered
+
+---
+
+### GAME-FE-013.2: Card tiles in the player's hand, using the hand from the API
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (PlayerHand, Card, MatchPage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Card Tile
+
+`PlayerHand` renders the viewer's hand as the list `Your hand`, one `Card` tile per card. A tile is a `<button>` with the accessible name `Play card, <n> mana`; its face shows the mana cost and the damage (`<n> damage`, `0 damage` for a Dud). Tiles are `disabled` when it is not the viewer's turn or the match is `FINISHED`. After every successful response `MatchPage` renders the `hand` returned by the API; `withPlayedCardRemoved` is removed (TD-07).
+
+#### SCENARIO 1: Tiles show mana cost and damage
+
+**Scenario ID**: GAME-FE-013.2-S1
+
+**GIVEN**
+* the viewer's hand has mana costs `[3, 0]` and it is the viewer's turn
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* the list `Your hand` has two buttons named `Play card, 3 mana` and `Play card, 0 mana`
+* the first tile shows `3 damage`, the second `0 damage`
+
+#### SCENARIO 2: Tiles are disabled on the opponent's turn
+
+**Scenario ID**: GAME-FE-013.2-S2
+
+**GIVEN**
+* the viewer's hand has mana costs `[1, 2]` and `active_player_id` is the opponent
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* both tiles have the `disabled` attribute and clicking them sends no request
+
+#### SCENARIO 3: The hand returned by the API replaces the hand on screen
+
+**Scenario ID**: GAME-FE-013.2-S3
+
+**GIVEN**
+* the hand on screen is `[1, 3, 0]`
+* the play-card response for `card_index=1` returns the viewer's `hand` `[0]` (different from the on-screen hand minus the played card)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* `Your hand` contains exactly one tile, `Play card, 0 mana`
+
+#### SCENARIO 4: Clicking a tile plays that card
+
+**Scenario ID**: GAME-FE-013.2-S4
+
+**GIVEN**
+* it is the viewer's turn with hand `[1, 3, 2]`
+
+**WHEN**
+* the viewer clicks `Play card, 3 mana`
+
+**THEN**
+* the SPA sends `POST /api/matches/m-1/cards` with `{ "card_index": 1 }` (same contract as GAME-FE-004.1-S1)
+
+---
+
+### GAME-FE-013.3: Opponent hand as face-down card backs
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (OpponentHand); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authorisation within a match (Hand visibility); §8.6 Frontend Concepts (React SPA) (Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U7; `docs/architecture/12-glossary.md` — Card Back
+
+`OpponentHand` renders the list `Opponent's hand` with one item per card of the opponent's `hand_size`; each item is a card back with the accessible name `Face-down card` and no value. The text `Opponent hand size: <n>` stays visible.
+
+#### SCENARIO 1: The number of card backs equals `hand_size`
+
+**Scenario ID**: GAME-FE-013.3-S1
+
+**GIVEN**
+* the opponent has `hand_size=4`
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* the list `Opponent's hand` contains exactly 4 items named `Face-down card`
+* `Opponent hand size: 4` is shown
+
+#### SCENARIO 2: No opponent card value is in the DOM
+
+**Scenario ID**: GAME-FE-013.3-S2
+
+**GIVEN**
+* the opponent has `hand_size=3`
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* the region `Opponent area` contains no text matching `mana` or `damage` and no button
+
+#### SCENARIO 3: The card backs follow the polled state
+
+**Scenario ID**: GAME-FE-013.3-S3
+
+**GIVEN**
+* the view polls and shows 3 card backs
+* the next poll returns the opponent with `hand_size=5`
+
+**WHEN**
+* the poll interval elapses
+
+**THEN**
+* the list `Opponent's hand` contains 5 items
+
+---
+
+### GAME-FE-013.4: Health and mana bars with damage indicator
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (HealthBar / ManaBar); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Visual design, Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U2, QS-U8
+
+`HealthBar` and `ManaBar` render `role="meter"` elements with `aria-valuenow`, `aria-valuemin="0"` and `aria-valuemax`: `Your health` and `Opponent health` (max 30), `Your mana` (max = `mana_slots`) and `Your mana slots` (max 10). The fill width is the value as a percentage of the maximum. The existing text values stay visible. When a `PlayerDamaged` or `BleedingOut` event hits a player, a `−<n>` label with the class `damage-indicator` is rendered over that player's health bar until the next response.
+
+#### SCENARIO 1: Bars expose values and maxima
+
+**Scenario ID**: GAME-FE-013.4-S1
+
+**GIVEN**
+* the viewer has `health=30`, `mana=2`, `mana_slots=2`; the opponent has `health=27`
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* the meter `Your health` has `aria-valuenow="30"` and `aria-valuemax="30"`
+* the meter `Your mana` has `aria-valuenow="2"` and `aria-valuemax="2"`; `Your mana slots` has `aria-valuenow="2"` and `aria-valuemax="10"`
+* the meter `Opponent health` has `aria-valuenow="27"` and its fill has `width: 90%`
+* the texts `Health: 30`, `Mana: 2`, `Mana slots: 2` and `Opponent health: 27` are shown
+
+#### SCENARIO 2: Damage shows an indicator on the hit player's bar
+
+**Scenario ID**: GAME-FE-013.4-S2
+
+**GIVEN**
+* the play-card response contains `PlayerDamaged` (opponent, damage 3, health 24)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the meter `Opponent health` has `aria-valuenow="24"`
+* a `−3` label with the class `damage-indicator` is shown next to `Opponent health`, and none next to `Your health`
+
+#### SCENARIO 3: Bleeding Out shows a 1-point indicator on the viewer's bar
+
+**Scenario ID**: GAME-FE-013.4-S3
+
+**GIVEN**
+* a poll or end-turn response contains `BleedingOut` (viewer, health 9)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the meter `Your health` has `aria-valuenow="9"` and a `−1` label with the class `damage-indicator` is shown next to it
+
+---
+
+### GAME-FE-013.5: Game board layout and event-driven animations
+
+**Parent**: GAME-STORY-013
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GameBoard); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), "Board and animations"; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U7, QS-U8
+
+`GameBoard` lays out the match view in three `<section>` regions: `Opponent area` (OpponentHand, opponent health bar), `Play area` (played and revealed cards, game-over banner if present) and `Your area` (PlayerHand, health and mana bars, `End Turn`; the event log, if present, beside the board). The new state is applied in the same render as the response (state first, animation second); animation classes are added from the response's `events` and the hand-size change, and the play area is replaced on the next response. Animations never delay requests, polling or disabling of controls.
+
+#### SCENARIO 1: Board regions are rendered in order
+
+**Scenario ID**: GAME-FE-013.5-S1
+
+**GIVEN**
+* a match in `PLAY` phase
+
+**WHEN**
+* the match view renders
+
+**THEN**
+* the regions `Opponent area`, `Play area` and `Your area` exist in this DOM order
+* `Your hand`, `Your health`, `Your mana` and the `End Turn` button are inside `Your area`; `Opponent's hand` and `Opponent health` are inside `Opponent area`
+
+#### SCENARIO 2: The viewer's played card lands in the play area
+
+**Scenario ID**: GAME-FE-013.5-S2
+
+**GIVEN**
+* the play-card response contains `CardPlayed` (viewer, 3)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* `Play area` contains an element named `Played card, 3 mana` with the class `card--played`
+
+#### SCENARIO 3: A drawn card is marked as new
+
+**Scenario ID**: GAME-FE-013.5-S3
+
+**GIVEN**
+* the viewer holds 2 cards
+* the next end-turn or poll response gives the viewer 3 cards
+
+**WHEN**
+* the response is received
+
+**THEN**
+* only the last tile of `Your hand` has the class `card--drawn`
+* when the following response keeps 3 cards, no tile has the class `card--drawn`
+
+#### SCENARIO 4: The computer's played cards are revealed in order
+
+**Scenario ID**: GAME-FE-013.5-S4
+
+**GIVEN**
+* a PvC end-turn response contains `CardPlayed` (computer, 5) and `CardPlayed` (computer, 2)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* `Play area` contains `Computer played card, 5 mana` and `Computer played card, 2 mana` in this order, each with the class `card--revealed`
+* after the viewer's next card play, these two elements are no longer in the play area
+
+#### SCENARIO 5: An Overload discard is shown briefly as a face-down card
+
+**Scenario ID**: GAME-FE-013.5-S5
+
+**GIVEN**
+* a response contains `CardDiscarded` (viewer)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* `Play area` contains an element named `Discarded card` with the class `card--discarded` and no mana value
+
+#### SCENARIO 6: Animations do not delay the new state
+
+**Scenario ID**: GAME-FE-013.5-S6
+
+**GIVEN**
+* `window.matchMedia('(prefers-reduced-motion: reduce)')` matches in one test run and does not match in another
+* the play-card response of GAME-FE-013.5-S2 with opponent `health=24`
+
+**WHEN**
+* the response is received, without advancing any timer
+
+**THEN**
+* in both runs `Opponent health: 24`, the updated hand and `Played card, 3 mana` are shown immediately
+* the same assertions pass in both runs (QS-U8)
+
+---
+
+# GAME-STORY-014: Match Outcome & Event Log
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner, MatchPage — event log, API client); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 6–9; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, API client and error mapping); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4, QS-U5, QS-U6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Event Log, Game-Over Banner
+**Pareto**: Supporting
+
+```
+AS A player in a match
+I WANT to see clearly when the match is over and who won, read what happened in each turn, and get understandable messages when an action is rejected
+SO THAT I can follow the computer's or opponent's moves and never click on a dead match or a silent error
+```
+
+> **Scope note:** today `MatchPage` keeps all controls active on a `FINISHED` match, ignores the `events` of every response and shows feedback only for `422` (TD-07). This story depends on IDENTITY-STORY-004 (API client and message table). The board layout and animations are GAME-STORY-013; this story only needs the existing match view.
+>
+> **Outcome rule in the SPA:** the banner uses `GameWon.winner_id` when the response carries a `GameWon` event (play-card or end-turn). Events are not persisted (§8.5), so a `FINISHED` state discovered by polling or on page load has no `GameWon` event; then the viewer has lost if their own `health` is `0` or below, otherwise they have won (the API sets `FINISHED` only when one player's health reaches 0 or below; `docs/architecture/12-glossary.md` — Win Condition). The SPA does not decide that the match is over; it only reads `status` (§5.4 Dependency rules).
+>
+> **Test note:** the end-to-end scenarios are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with responses of the `_match_view` shape including `events`). The API side is covered by the pytest E2E suites of GAME-STORY-004 to GAME-STORY-010.
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: Winning with a card play shows "You won" and disables all controls
+
+**Scenario ID**: GAME-STORY-014-S1
+
+**GIVEN**
+* alice plays a PvC match on `/matches/m-1`; the computer has `health=3`; it is her turn
+* `POST /api/matches/m-1/cards` returns `200` with `status=FINISHED` and events `CardPlayed` (alice, 3), `PlayerDamaged` (computer, 3, health 0), `GameWon` (winner alice)
+
+**WHEN**
+* alice clicks the card costing 3
+
+**THEN**
+* the banner `You won` is shown in the same render as the `FINISHED` state
+* every card button and `End Turn` is disabled
+* the event log ends with `You played a 3-mana card`, `Computer took 3 damage`, `You won the match`
+
+---
+
+### SCENARIO 2: The computer's turn is listed in the event log and can end the match
+
+**Scenario ID**: GAME-STORY-014-S2
+
+**GIVEN**
+* alice has `health=4` in a PvC match and it is her turn
+* `POST /api/matches/m-1/end-turn` returns `200` with `status=FINISHED` and events `TurnEnded` (alice), `CardPlayed` (computer, 5), `PlayerDamaged` (alice, 5, health -1), `GameWon` (winner computer)
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* the event log lists `You ended the turn`, `Computer played a 5-mana card`, `You took 5 damage`, `Computer won the match` in this order
+* the banner `You lost` is shown and all controls are disabled
+* no raw event type name (e.g. `CardPlayed`) appears on the page (QS-U5)
+
+---
+
+### SCENARIO 3: The losing PvP player discovers the end by polling
+
+**Scenario ID**: GAME-STORY-014-S3
+
+**GIVEN**
+* bob waits on `/matches/m-1` while it is alice's turn, so the view polls every 2 s
+* the next `GET /api/matches/m-1` returns `status=FINISHED`, bob's `health=0` and no events
+
+**WHEN**
+* the poll interval elapses
+
+**THEN**
+* the banner `You lost` is shown
+* after further poll intervals `fetch` is not called again (polling stopped, QS-U4)
+
+---
+
+### SCENARIO 4: A rejected action in the match view shows a readable message
+
+**Scenario ID**: GAME-STORY-014-S4
+
+**GIVEN**
+* alice's view of `m-1` still shows an active match, but the match has finished meanwhile
+* `POST /api/matches/m-1/end-turn` returns `409` with code `MATCH_FINISHED`
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* the alert `This match is already finished.` is shown
+* the text `409` is not shown (QS-U6)
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-014.1: Deployment — shared with IDENTITY-INFRA-001.1
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
+
+No new container; the banner, event log and error handling ship in the existing `spa` bundle.
+
+---
+
+### GAME-INFRA-014.2: Data store — not applicable
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; §8.6 Frontend Concepts (React SPA) (Domain events in the UI)
+
+The `FINISHED` status is already persisted (GAME-INFRA-009.2). Events are not persisted by the API, and the event log lives in page state only; it covers what happened since the page was opened. No storage is added.
+
+---
+
+### GAME-INFRA-014.3: Domain events — consumed in the SPA, produced by GAME-INFRA-004.3 and GAME-INFRA-005.3
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Domain events raised by TurnEngine)
+
+The API already returns `events` as `{ "type": ..., ...fields }` objects in every match response (`_event_view`). This story only reads them; no event infrastructure changes.
+
+#### SCENARIO 1: Every event type of §8.5 reaches the SPA in the response
+
+**Scenario ID**: GAME-INFRA-014.3-S1
+
+**GIVEN**
+* the backend test suite of GAME-STORY-004 to GAME-STORY-010 (`tests/game/test_match_events.py`, `tests/e2e/`)
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0, confirming that `CardPlayed`, `PlayerDamaged`, `BleedingOut`, `CardDiscarded`, `TurnEnded` and `GameWon` are returned with the fields the event log reads (`player_id`, `mana_cost`, `damage`, `winner_id`)
+
+---
+
+### GAME-INFRA-014.4: Monitoring — shared with GAME-INFRA-009.4
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+The end of a match is logged by the API as `game_won` (GAME-INFRA-009.4); rejected actions are logged at `WARNING` (GAME-INFRA-004.4, GAME-INFRA-005.4). The SPA adds no logging.
+
+---
+
+### GAME-INFRA-014.5: Docker build and frontend test execution — shared with IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new npm dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new tests.
+
+#### SCENARIO 1: Outcome and event-log tests pass in the spa image build
+
+**Scenario ID**: GAME-INFRA-014.5-S1
+
+**GIVEN**
+* the GAME-STORY-014 Vitest tests exist under `frontend/src/`
+
+**WHEN**
+* `docker build -t tcg-spa ./frontend` is executed
+
+**THEN**
+* the `npm test` step lists the GAME-STORY-014 tests as passed and the image is created with exit code 0
+
+---
+
+## BE Stories
+
+None — the existing endpoints `POST /matches/{id}/cards` (GAME-BE-004.4), `POST /matches/{id}/end-turn` (GAME-BE-005.3) and `GET /matches/{id}` (GAME-BE-011.2) already return `status`, `players` and `events`, and map every domain error to the §8.2 envelope (`400`, `401`, `403`, `404`, `409`, `422`).
+
+---
+
+## FE Stories
+
+### GAME-FE-014.1: Game-over banner, disabled controls and stopped polling
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 8; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4
+
+When the match state has `status: FINISHED` (from a card play, an end-turn, a poll or the initial load), `MatchPage` shows a banner element with `role="status"` and the text `You won` or `You lost` (outcome rule in the scope note), replaces the turn indicator, sets `disabled` on every card button and on `End Turn` (End Turn is shown disabled even on the viewer's turn), and stops polling.
+
+#### SCENARIO 1: `GameWon` for the viewer shows "You won"
+
+**Scenario ID**: GAME-FE-014.1-S1
+
+**GIVEN**
+* it is the viewer's turn with hand mana costs `[3, 1]`
+* the play-card response has `status=FINISHED` and a `GameWon` event whose `winner_id` is the viewer
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the `status` element shows `You won`
+* the remaining card button and `End Turn` have the `disabled` attribute
+* `Your turn` is no longer shown
+
+#### SCENARIO 2: `GameWon` for the opponent shows "You lost"
+
+**Scenario ID**: GAME-FE-014.1-S2
+
+**GIVEN**
+* the end-turn response has `status=FINISHED` and a `GameWon` event whose `winner_id` is `computer`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the `status` element shows `You lost`
+* every card button and `End Turn` are disabled
+
+#### SCENARIO 3: A finished state without events uses the viewer's health
+
+**Scenario ID**: GAME-FE-014.1-S3
+
+**GIVEN**
+* `GET /api/matches/m-1` returns `status=FINISHED`, `events: []`, the viewer with `health=0` and the opponent with `health=12`
+
+**WHEN**
+* the viewer opens `/matches/m-1`
+
+**THEN**
+* the `status` element shows `You lost`
+* with the viewer at `health=12` and the opponent at `health=0` instead, it shows `You won`
+
+#### SCENARIO 4: Polling stops when the match is finished
+
+**Scenario ID**: GAME-FE-014.1-S4
+
+**GIVEN**
+* the view polls because it is the opponent's turn (fake timers)
+* the next poll returns `status=FINISHED`
+
+**WHEN**
+* three more poll intervals (3 × 2 s) elapse
+
+**THEN**
+* `fetch` was called exactly once for the poll that returned `FINISHED` and not again afterwards
+
+---
+
+### GAME-FE-014.2: Event log
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — event log); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U5; `docs/architecture/12-glossary.md` — Event Log
+
+`MatchPage` shows an ordered list `<ol aria-label="Event log">`. The `events` of every play-card and end-turn response are appended in response order, one `<li>` per event; responses with no events (initial load, polling) append nothing. The log is page state and starts empty. The actor of an event is `You` when its `player_id` (or `winner_id`) is the viewer, otherwise `Computer` in a PvC match and `Opponent` in a PvP match.
+
+| Event | Line |
+|---|---|
+| `CardPlayed` with `mana_cost` > 0 | `<Actor> played a <mana_cost>-mana card` |
+| `CardPlayed` with `mana_cost` = 0 (Dud) | `<Actor> played a Dud: 0-mana card dealt no damage` |
+| `PlayerDamaged` | `<Actor> took <damage> damage` |
+| `BleedingOut` | `Bleeding Out: <Actor> took 1 damage from an empty deck` |
+| `CardDiscarded` (Overload) | `Overload: <Actor> discarded the drawn card` |
+| `TurnEnded` | `<Actor> ended the turn` |
+| `GameWon` | `<Actor> won the match` |
+| unknown type | not shown |
+
+#### SCENARIO 1: A card play adds its lines
+
+**Scenario ID**: GAME-FE-014.2-S1
+
+**GIVEN**
+* a PvC match where the event log is empty
+* the play-card response contains `CardPlayed` (viewer, 3) and `PlayerDamaged` (computer, 3)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the list `Event log` contains exactly `You played a 3-mana card` and `Computer took 3 damage`, in this order
+
+#### SCENARIO 2: The computer's turn after End Turn is listed line by line
+
+**Scenario ID**: GAME-FE-014.2-S2
+
+**GIVEN**
+* a PvC match
+* the end-turn response contains `TurnEnded` (viewer), `CardDiscarded` (computer), `CardPlayed` (computer, 5), `PlayerDamaged` (viewer, 5), `TurnEnded` (computer)
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the list `Event log` shows `You ended the turn`, `Overload: Computer discarded the drawn card`, `Computer played a 5-mana card`, `You took 5 damage`, `Computer ended the turn` in this order
+* the texts `TurnEnded`, `CardDiscarded`, `CardPlayed` and `PlayerDamaged` do not appear on the page
+
+#### SCENARIO 3: Dud and Bleeding Out are described
+
+**Scenario ID**: GAME-FE-014.2-S3
+
+**GIVEN**
+* a PvP match
+* one response contains `CardPlayed` (viewer, 0) without `PlayerDamaged`
+* a later end-turn response contains `TurnEnded` (viewer) and `BleedingOut` (opponent, health 9)
+
+**WHEN**
+* both responses are received
+
+**THEN**
+* the list `Event log` contains `You played a Dud: 0-mana card dealt no damage`, `You ended the turn` and `Bleeding Out: Opponent took 1 damage from an empty deck`
+
+#### SCENARIO 4: The log accumulates and ignores responses without events
+
+**Scenario ID**: GAME-FE-014.2-S4
+
+**GIVEN**
+* the log already contains two lines from a card play
+
+**WHEN**
+* a second card play returns `CardPlayed` (viewer, 1) and `PlayerDamaged` (computer, 1)
+* a `GET /api/matches/m-1` returns `events: []`
+
+**THEN**
+* the log contains four lines, the new two appended after the first two
+* the `GET` added no line
+
+---
+
+### GAME-FE-014.3: Readable error messages in the match view
+
+**Parent**: GAME-STORY-014
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U1, QS-U6, QS-S4; `docs/architecture/11-risks-and-technical-debts.md` — TD-07
+
+All requests of `MatchPage` (`GET` on load and while polling, play-card, end-turn) go through the API client (IDENTITY-FE-004.5) and show its message in the `role="alert"` element; the displayed state stays unchanged after an error. If the initial `GET` fails, the alert replaces `Loading match…` so the page never hangs. `422` keeps the existing message built from the values on screen (GAME-FE-004.1-S3). A `401` ends the session (IDENTITY-FE-004.5-S3).
+
+#### SCENARIO 1: `400` names the field
+
+**Scenario ID**: GAME-FE-014.3-S1
+
+**GIVEN**
+* the play-card response is `400` with `{ "error": { "code": "INVALID_FIELD", "field": "card_index", ... } }`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the alert shows `Please check card_index.` and the hand is unchanged
+
+#### SCENARIO 2: `403 NOT_YOUR_TURN` explains the turn
+
+**Scenario ID**: GAME-FE-014.3-S2
+
+**GIVEN**
+* the end-turn (or play-card) response is `403` with code `NOT_YOUR_TURN`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the alert shows `It is not your turn.`
+
+#### SCENARIO 3: `403 NOT_PARTICIPANT` on load replaces the loading text
+
+**Scenario ID**: GAME-FE-014.3-S3
+
+**GIVEN**
+* `GET /api/matches/m-1` returns `403` with code `NOT_PARTICIPANT`
+
+**WHEN**
+* the player opens `/matches/m-1`
+
+**THEN**
+* the alert shows `You are not a player in this match.`
+* `Loading match…` is no longer shown
+
+#### SCENARIO 4: `404` on load shows "Match not found"
+
+**Scenario ID**: GAME-FE-014.3-S4
+
+**GIVEN**
+* `GET /api/matches/unknown-id` returns `404` with code `MATCH_NOT_FOUND`
+
+**WHEN**
+* the player opens `/matches/unknown-id`
+
+**THEN**
+* the alert shows `Match not found. Check the match ID.`
+
+#### SCENARIO 5: `409 MATCH_FINISHED` on an action
+
+**Scenario ID**: GAME-FE-014.3-S5
+
+**GIVEN**
+* the play-card response is `409` with code `MATCH_FINISHED`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the alert shows `This match is already finished.`
+* the text `409` is not shown
+
+#### SCENARIO 6: `401` while playing ends the session
+
+**Scenario ID**: GAME-FE-014.3-S6
+
+**GIVEN**
+* the session holds a token and the play-card response is `401` with code `UNAUTHORIZED`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* `getToken()` returns `null` and the login form is shown
+
+#### SCENARIO 7: An unexpected error shows the generic message
+
+**Scenario ID**: GAME-FE-014.3-S7
+
+**GIVEN**
+* the end-turn response is `500`
+
+**WHEN**
+* the response is received
+
+**THEN**
+* the alert shows `Something went wrong. Please try again.` and the displayed state is unchanged

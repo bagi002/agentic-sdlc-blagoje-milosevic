@@ -12,7 +12,7 @@
 ## Pareto Analysis
 
 > **20% of stories = 80% of system value.**
-> 13 stories total → 20% = ~2.6, rounded to 3 stories in the core set.
+> 17 stories total → 20% = ~3.4, rounded down to 3 stories in the core set. The four frontend stories added from the React SPA architecture (§5.4, §8.6) are Supporting: they make existing features usable in the browser, but none is needed for the MVP or blocks a core story, so the core set is unchanged.
 > Core is selected by applying all four criteria: (1) needed for MVP, (2) blocks other stories, (3) delivers the most user value, (4) exercises the most architecture components.
 
 ### Core Stories (~20% → ~80% value)
@@ -37,6 +37,10 @@
 | GAME-STORY-009 | Win Condition (health ≤ 0 → match FINISHED) | Game |
 | GAME-STORY-010 | Computer Opponent Turn (PvC greedy loop) | Game |
 | GAME-STORY-011 | View Match State (hand, mana, health) | Game |
+| IDENTITY-STORY-004 | Session & Navigation (route guard, header, logout, API client) | Identity |
+| GAME-STORY-012 | Join a PvP Match from the UI | Game |
+| GAME-STORY-013 | Game Board (card tiles, card backs, bars, CSS animations) | Game |
+| GAME-STORY-014 | Match Outcome & Event Log (game-over banner, event log, error messages) | Game |
 
 ---
 
@@ -59,14 +63,21 @@ Listed in implementation (dependency) order.
 | GAME-STORY-009 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-010 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-011 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
+| IDENTITY-STORY-004 | [identity.md](identity.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-012 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-014 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-013 | [game.md](game.md) | ✅ Done | ⏳ Not started |
 
-**Implementation progress:** 13/13 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario).
+**Implementation progress:** 13/17 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario); the 4 frontend stories IDENTITY-STORY-004, GAME-STORY-012, GAME-STORY-014 and GAME-STORY-013 are written and not started.
+
+The frontend stories follow their dependency order: IDENTITY-STORY-004 provides the route guard, session module and shared API client with the error-message table that the others use; GAME-STORY-012 (join) only extends the Matches page; GAME-STORY-014 fixes the functional gaps of the match view (finished matches, events, errors, TD-07) before GAME-STORY-013 restyles the same view as a game board, whose tests rely on the labels and roles that are already in place (QS-T4).
 
 ---
 
 ## Scope decisions
 
-- **IDENTITY-STORY-003 (Authenticated Request Rejection) is not a separate story.** Rejecting requests with a missing, malformed or expired JWT is a cross-cutting concern, not a user-facing feature: every match endpoint requires a valid JWT (`docs/architecture/08-crosscutting-concepts.md` — §8.1 Request authentication). It is implemented as the `require_auth` decorator inside GAME-STORY-001 (GAME-BE-001.1, `401 Unauthorized` for missing, expired or invalid tokens) and is reused by every later match endpoint. The inventory therefore has 13 stories.
+- **IDENTITY-STORY-003 (Authenticated Request Rejection) is not a separate story.** Rejecting requests with a missing, malformed or expired JWT is a cross-cutting concern, not a user-facing feature: every match endpoint requires a valid JWT (`docs/architecture/08-crosscutting-concepts.md` — §8.1 Request authentication). It is implemented as the `require_auth` decorator inside GAME-STORY-001 (GAME-BE-001.1, `401 Unauthorized` for missing, expired or invalid tokens) and is reused by every later match endpoint. The ID stays reserved; the SPA session story added later is therefore IDENTITY-STORY-004.
+- **Frontend stories (IDENTITY-STORY-004, GAME-STORY-012 to GAME-STORY-014)** cover every building block marked *Planned* in `docs/architecture/05-building-block-view.md` — §5.4 and §8.6 (TD-07). All backend endpoints already exist, so these stories have no BE sub-stories; their INFRA sub-stories reuse the `spa` container and its Vitest build stage (IDENTITY-INFRA-004.5). The inventory now has 17 stories.
 
 ---
 
@@ -74,3 +85,5 @@ Listed in implementation (dependency) order.
 
 📊 **Pareto Progress**: 3/3 core stories written (100% of core stories)
 🎯 **Core functionality coverage**: ~80% of 80% target  _(formula: 3/3 × 80%)_
+
+Supporting stories: 14/14 written, 10/14 implemented. The 4 new frontend stories are Supporting and add no core story, so the core coverage stays at 3/3.
