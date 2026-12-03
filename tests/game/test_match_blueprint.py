@@ -1,4 +1,7 @@
-"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1: Match routes."""
+"""Match routes.
+
+GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1 / 018.2.
+"""
 
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -15,6 +18,7 @@ from game.match import (
     NotYourTurnError,
     PlayerDamaged,
     TurnEnded,
+    WaitingForOpponentError,
     new_match,
     seat_second_player,
 )
@@ -321,3 +325,22 @@ def test_game_be_014_1_s9_given_finished_match_won_by_alice_when_bob_gets_it_and
     assert finished["winner_id"] == _ALICE_ID
     assert finished["events"] == []
     assert post_response.get_json()["winner_id"] is None
+
+
+def test_game_be_018_2_s4_given_service_raises_waiting_for_opponent_when_post_cards_then_409_waiting_for_opponent(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.play_card.side_effect = WaitingForOpponentError("m-1")
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 409
+    error = response.get_json()["error"]
+    assert error["code"] == "WAITING_FOR_OPPONENT"
+    assert error["message"]

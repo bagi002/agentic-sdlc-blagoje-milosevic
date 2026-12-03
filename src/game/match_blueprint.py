@@ -11,6 +11,7 @@ from game.match import (
     NotParticipantError,
     NotYourTurnError,
     PlayerState,
+    WaitingForOpponentError,
 )
 from game.match_service import MatchService
 from game.turn_engine import InsufficientManaError
@@ -108,6 +109,13 @@ def _match_finished(_error: MatchFinishedError):
 def _not_participant(_error: NotParticipantError):
     return _error_response(
         "NOT_PARTICIPANT", "You are not a participant of this match.", 403
+    )
+
+
+@match_bp.errorhandler(WaitingForOpponentError)
+def _waiting_for_opponent(_error: WaitingForOpponentError):
+    return _error_response(
+        "WAITING_FOR_OPPONENT", "No opponent has joined this match yet.", 409
     )
 
 
