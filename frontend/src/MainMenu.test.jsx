@@ -134,3 +134,35 @@ test(
     expect(screen.getByTestId('current-path')).not.toHaveTextContent('/menu')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.1-S5
+// Given: the session holds no token
+// When:  <App> is rendered at /menu, and the player then logs in with valid
+//        credentials
+// Then:  the login form is shown on the first render and fetch was not called
+//        before the login; after the login the current route is /menu
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_1_s5_given_no_token_when_render_menu_and_log_in_then_login_first_and_back_on_menu',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, { token: TOKEN }))
+
+    // WHEN
+    renderApp('/menu')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    // WHEN
+    await logInAsAlice()
+
+    // THEN
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    )
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+  }
+)
