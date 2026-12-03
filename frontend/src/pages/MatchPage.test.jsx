@@ -761,3 +761,29 @@ test(
     expect(global.fetch).toHaveBeenCalledWith('/api/matches/unknown-id', expect.anything())
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S5
+// Given: the play-card response is 409 with code MATCH_FINISHED
+// When:  the response is received
+// Then:  the alert shows "This match is already finished."; the text 409 is
+//        not shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s5_given_play_card_response_409_match_finished_when_received_then_alert_already_finished_without_409',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 3, handCosts: [3, 1] })))
+      .mockResolvedValueOnce(errorResponse(409, 'MATCH_FINISHED'))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('This match is already finished.')
+    expect(screen.queryByText(/409/)).not.toBeInTheDocument()
+  }
+)
