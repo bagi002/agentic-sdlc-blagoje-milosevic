@@ -1,7 +1,7 @@
 """MatchService tests.
 
-GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1,
-GAME-INFRA-009.2.
+GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1 /
+018.2, GAME-INFRA-009.2.
 """
 
 import sqlite3
@@ -19,6 +19,7 @@ from game.match import (
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
+    WaitingForOpponentError,
     new_match,
     seat_second_player,
 )
@@ -346,3 +347,24 @@ def test_game_be_012_1_s4_given_no_match_unknown_id_when_alice_joins_then_match_
     # WHEN / THEN
     with pytest.raises(MatchNotFoundError):
         service.join_match("unknown-id", _ALICE_ID)
+
+
+def _saved_waiting_match():
+    """Return (repository, service, match): alice's PvP match with an empty
+    second seat and a 0-mana card at index 0 of her hand."""
+    repository, _ = _service_on_memory_db()
+    service = MatchService(repository, shuffle=lambda deck: None)
+    return repository, service, service.create_match(_ALICE_ID, "PvP")
+
+
+def test_game_be_018_2_s1_given_waiting_match_when_alice_plays_0_mana_card_then_waiting_for_opponent_error_and_unchanged():  # noqa: E501
+    # GIVEN
+    repository, service, match = _saved_waiting_match()
+    assert match.players[0].hand[0] == Card(mana_cost=0)
+
+    # WHEN
+    with pytest.raises(WaitingForOpponentError):
+        service.play_card(match.match_id, _ALICE_ID, 0)
+
+    # THEN
+    assert repository.load(match.match_id) == match

@@ -11,6 +11,7 @@ from game.match import (
     NotParticipantError,
     NotYourTurnError,
     Shuffle,
+    WaitingForOpponentError,
     active_and_opponent,
     new_match,
     seat_second_player,
@@ -93,9 +94,10 @@ class MatchService:
 
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
-    """Participant, finished and turn checks before a turn action (08 §8.1)."""
+    """Checks before a turn action, in the order of 08 §8.1."""
     _ensure_participant(match, player_id)
     _ensure_not_finished(match)
+    _ensure_opponent_joined(match)
     _ensure_players_turn(match, player_id)
 
 
@@ -109,6 +111,12 @@ def _ensure_not_finished(match: Match) -> None:
     """Finished check (QS-C5): a FINISHED match accepts no further moves."""
     if match.status == "FINISHED":
         raise MatchFinishedError(match.match_id)
+
+
+def _ensure_opponent_joined(match: Match) -> None:
+    """Waiting check (QS-C12): no turn action while the second seat is empty."""
+    if match.players[1].player_id is None:
+        raise WaitingForOpponentError(match.match_id)
 
 
 def _ensure_players_turn(match: Match, player_id: str) -> None:
