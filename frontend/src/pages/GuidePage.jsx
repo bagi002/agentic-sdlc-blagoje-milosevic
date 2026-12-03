@@ -55,11 +55,17 @@ export default function GuidePage() {
         <CardBack label="Drawn card" />
         <p>You draw one card from your deck.</p>
       </Section>
-      <Section title="Playing cards" />
+      <Section title="Playing cards">
+        <Card manaCost={3} label="Card, 3 mana" />
+        <p>Play a card by paying its mana cost; it deals that much damage to your opponent.</p>
+        <p>Play as many cards as your mana allows, then end your turn.</p>
+      </Section>
       <Section title="Bleeding Out" />
       <Section title="Overload" />
       <Section title="Dud" />
-      <Section title="Winning" />
+      <Section title="Winning">
+        <p>When a player's health drops to 0 or below, the other player wins the match.</p>
+      </Section>
       <Section title="Player vs Computer and Player vs Player" />
     </main>
   )

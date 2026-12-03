@@ -207,3 +207,36 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S4
+// Given: <App> is rendered at /guide
+// When:  the sections "Playing cards" and "Winning" are read
+// Then:  "Playing cards" contains its two sentences and the image "Card, 3
+//        mana" containing "3 damage"; "Winning" contains its sentence
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s4_given_guide_when_playing_and_winning_read_then_rules_and_3_mana_card_shown',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const playing = section('Playing cards')
+    const winning = section('Winning')
+
+    // THEN
+    expect(playing).toHaveTextContent(
+      'Play a card by paying its mana cost; it deals that much damage to your opponent.'
+    )
+    expect(playing).toHaveTextContent(
+      'Play as many cards as your mana allows, then end your turn.'
+    )
+    expect(within(playing).getByRole('img', { name: 'Card, 3 mana' })).toHaveTextContent(
+      '3 damage'
+    )
+    expect(winning).toHaveTextContent(
+      "When a player's health drops to 0 or below, the other player wins the match."
+    )
+  }
+)
