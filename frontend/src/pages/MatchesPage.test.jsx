@@ -149,3 +149,25 @@ test(
     expect(await screen.findByTestId('match-view')).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.1-S3
+// Given: the signed-in player is on /matches and the field Match ID is empty
+// When:  the player clicks Join
+// Then:  the message "Match ID is required" is shown; fetch was not called
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_1_s3_given_empty_match_id_when_click_join_then_required_message_and_no_fetch',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn()
+    renderMatchesPage()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+
+    // THEN
+    expect(await screen.findByText('Match ID is required')).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)

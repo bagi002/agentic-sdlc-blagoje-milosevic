@@ -6,6 +6,7 @@ export default function MatchesPage() {
   const navigate = useNavigate()
   const [mode, setMode] = useState('PvP')
   const [matchId, setMatchId] = useState('')
+  const [error, setError] = useState(null)
 
   async function handleCreate(e) {
     e.preventDefault()
@@ -20,6 +21,10 @@ export default function MatchesPage() {
   async function handleJoin(e) {
     e.preventDefault()
     const id = matchId.trim()
+    if (id === '') {
+      setError('Match ID is required')
+      return
+    }
     await request('POST', `/matches/${id}/join`)
     navigate(`/matches/${id}`)
   }
@@ -62,6 +67,7 @@ export default function MatchesPage() {
           onChange={(e) => setMatchId(e.target.value)}
         />
         <button type="submit">Join</button>
+        {error && <p role="alert">{error}</p>}
       </form>
     </>
   )
