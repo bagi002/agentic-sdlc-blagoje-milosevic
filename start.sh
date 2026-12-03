@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start, stop or inspect the Trading Card Game locally with Docker Compose.
 #
-#   ./start.sh          build and start the game (spa + api) and print the links
+#   ./start.sh          build and start the game (spa + api) and print its home page link
 #   ./start.sh stop     stop the containers (the SQLite data on the tcg_data volume is kept)
 #   ./start.sh logs     follow the container logs
 #   ./start.sh status   show the container status
@@ -10,7 +10,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 URL="http://localhost"
-DOCS_URL="https://bagi002.github.io/agentic-sdlc-blagoje-milosevic/"
 BUILD_LOG="${TMPDIR:-/tmp}/tcg-start.log"
 
 require() {
@@ -25,7 +24,7 @@ require() {
 }
 
 progress() {
-    # Overwrite the same terminal line, so only the final links stay on screen.
+    # Overwrite the same terminal line, so only the home page link stays on screen.
     printf '\r\033[K%s' "$1"
 }
 
@@ -52,20 +51,7 @@ start() {
     for i in $(seq 1 60); do
         if curl -fs -o /dev/null "$URL"; then
             printf '\r\033[K'
-            cat <<EOF
-
-  Trading Card Game is running
-
-    Play        $URL
-    Register    $URL/register
-    Log in      $URL/login
-    Matches     $URL/matches      (after logging in)
-    API         $URL/api
-    Docs        $DOCS_URL
-
-  Stop it with ./start.sh stop
-
-EOF
+            echo "$URL"
             return 0
         fi
         progress "Waiting for the game to answer on $URL ... ${i}s"
