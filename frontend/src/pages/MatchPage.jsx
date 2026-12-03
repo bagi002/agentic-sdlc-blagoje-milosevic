@@ -15,34 +15,6 @@ function loadMatch(id) {
   return request('GET', `/matches/${id}`)
 }
 
-// Event log line per domain event (§8.6 Domain events in the UI); the
-// player never sees a raw event type name (QS-U5).
-function describeEvent(event, viewerId, mode) {
-  const actor = (playerId) => {
-    if (playerId === viewerId) return 'You'
-    return mode === 'PvC' ? 'Computer' : 'Opponent'
-  }
-  switch (event.type) {
-    case 'CardPlayed':
-      if (event.mana_cost === 0) {
-        return `${actor(event.player_id)} played a Dud: 0-mana card dealt no damage`
-      }
-      return `${actor(event.player_id)} played a ${event.mana_cost}-mana card`
-    case 'PlayerDamaged':
-      return `${actor(event.player_id)} took ${event.damage} damage`
-    case 'BleedingOut':
-      return `Bleeding Out: ${actor(event.player_id)} took 1 damage from an empty deck`
-    case 'CardDiscarded':
-      return `Overload: ${actor(event.player_id)} discarded the drawn card`
-    case 'TurnEnded':
-      return `${actor(event.player_id)} ended the turn`
-    case 'GameWon':
-      return `${actor(event.winner_id)} won the match`
-    default:
-      return null
-  }
-}
-
 // Damage a player took in the latest response; the match state is replaced
 // by every response, so the indicator lasts until the next one (§8.6).
 // Bleeding Out always costs exactly 1 health (empty deck).
@@ -95,7 +67,6 @@ export default function MatchPage() {
   const { id } = useParams()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
-  const [eventLog, setEventLog] = useState([])
   const [cardDrawn, setCardDrawn] = useState(false)
   const handSize = useRef(null)
 
@@ -135,21 +106,12 @@ export default function MatchPage() {
 
   const opponent = match.players.find((player) => player !== me)
 
-  // Appends the events of an action response to the page-state log.
-  function logEvents(updated) {
-    const lines = updated.events
-      .map((event) => describeEvent(event, me.player_id, updated.mode))
-      .filter((line) => line !== null)
-    setEventLog((log) => [...log, ...lines])
-  }
-
   async function playCard(cardIndex) {
     try {
       const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
       setError(null)
       // The hand returned by the API replaces the hand on screen (TD-07).
       applyMatch(updated)
-      logEvents(updated)
     } catch (apiError) {
       // The 422 message uses the mana values on screen (GAME-FE-004.1-S3).
       if (apiError.status === 422) {
@@ -168,7 +130,6 @@ export default function MatchPage() {
       const updated = await request('POST', `/matches/${id}/end-turn`)
       setError(null)
       applyMatch(updated)
-      logEvents(updated)
     } catch (apiError) {
       setError(apiError.message)
     }
@@ -244,16 +205,6 @@ export default function MatchPage() {
               )}
             </div>
           </>
-        }
-        aside={
-          <aside className="event-log">
-            <h2>Event log</h2>
-            <ol aria-label="Event log">
-              {eventLog.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ol>
-          </aside>
         }
       />
     </main>

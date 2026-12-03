@@ -389,10 +389,11 @@ function finishedMatchForAlice(winnerId) {
 //        winner_id equal to the opponent's player_id
 // When:  the viewer opens (or reloads) /matches/m-1
 // Then:  "You lost" and all controls disabled; with winner_id of the viewer
-//        it shows "You won"; the event log is empty (no GameWon line invented)
+//        it shows "You won"; no event log is shown (removed on the user's
+//        request, see docs/user-stories/README.md Scope decisions)
 // ---------------------------------------------------------------------------
 test(
-  'test_game_fe_014_1_s3_given_get_returns_finished_without_events_when_open_match_then_banner_from_winner_id_and_empty_log',
+  'test_game_fe_014_1_s3_given_get_returns_finished_without_events_when_open_match_then_banner_from_winner_id_and_no_event_log',
   async () => {
     // GIVEN
     global.fetch = vi
@@ -410,8 +411,7 @@ test(
       expect(card).toBeDisabled()
     }
     expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
-    const log = screen.getByRole('list', { name: 'Event log' })
-    expect(within(log).queryAllByRole('listitem')).toHaveLength(0)
+    expect(screen.queryByRole('list', { name: 'Event log' })).not.toBeInTheDocument()
 
     // WHEN (reload with the viewer as winner)
     unmount()
@@ -419,8 +419,7 @@ test(
 
     // THEN
     expect(await screen.findByRole('status')).toHaveTextContent('You won')
-    expect(within(screen.getByRole('list', { name: 'Event log' })).queryAllByRole('listitem'))
-      .toHaveLength(0)
+    expect(screen.queryByRole('list', { name: 'Event log' })).not.toBeInTheDocument()
   }
 )
 
@@ -455,203 +454,6 @@ test(
 
     // THEN
     expect(global.fetch).toHaveBeenCalledTimes(2)
-  }
-)
-
-// PvC match state for alice: the second participant is the computer.
-function pvcMatchForAlice({ mana, handCosts, events = [] }) {
-  const match = matchForAlice({ mana, handCosts })
-  match.mode = 'PvC'
-  match.players[1].player_id = 'computer'
-  match.events = events
-  return match
-}
-
-function eventLogLines() {
-  const log = screen.getByRole('list', { name: 'Event log' })
-  return within(log)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent)
-}
-
-// ---------------------------------------------------------------------------
-// GAME-FE-014.2-S1
-// Given: a PvC match where the event log is empty; the play-card response
-//        contains CardPlayed (viewer, 3) and PlayerDamaged (computer, 3)
-// When:  the response is received
-// Then:  the list "Event log" contains exactly "You played a 3-mana card" and
-//        "Computer took 3 damage", in this order
-// ---------------------------------------------------------------------------
-test(
-  'test_game_fe_014_2_s1_given_pvc_match_and_empty_log_when_card_play_response_received_then_log_lists_card_played_and_damage',
-  async () => {
-    // GIVEN
-    const afterPlay = pvcMatchForAlice({
-      mana: 0,
-      handCosts: [1],
-      events: [
-        { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
-        { type: 'PlayerDamaged', player_id: 'computer', damage: 3, health: 27 },
-      ],
-    })
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 3, handCosts: [3, 1] })))
-      .mockResolvedValueOnce(jsonResponse(200, afterPlay))
-    renderMatchPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
-
-    // WHEN
-    await screen.findByText('Mana: 0')
-
-    // THEN
-    expect(eventLogLines()).toEqual(['You played a 3-mana card', 'Computer took 3 damage'])
-  }
-)
-
-// ---------------------------------------------------------------------------
-// GAME-FE-014.2-S2
-// Given: a PvC match; the end-turn response contains TurnEnded (viewer),
-//        CardDiscarded (computer), CardPlayed (computer, 5), PlayerDamaged
-//        (viewer, 5), TurnEnded (computer)
-// When:  the response is received
-// Then:  the log shows the five lines in this order; the raw event type names
-//        do not appear on the page
-// ---------------------------------------------------------------------------
-test(
-  'test_game_fe_014_2_s2_given_pvc_match_when_end_turn_response_with_computer_turn_received_then_log_lists_each_event_without_type_names',
-  async () => {
-    // GIVEN
-    const afterComputerTurn = pvcMatchForAlice({
-      mana: 2,
-      handCosts: [1, 4],
-      events: [
-        { type: 'TurnEnded', player_id: ALICE_ID },
-        { type: 'CardDiscarded', player_id: 'computer' },
-        { type: 'CardPlayed', player_id: 'computer', mana_cost: 5 },
-        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 5, health: 25 },
-        { type: 'TurnEnded', player_id: 'computer' },
-      ],
-    })
-    afterComputerTurn.players[0].health = 25
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 1, handCosts: [1] })))
-      .mockResolvedValueOnce(jsonResponse(200, afterComputerTurn))
-    renderMatchPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
-
-    // WHEN
-    await screen.findByText('Health: 25')
-
-    // THEN
-    expect(eventLogLines()).toEqual([
-      'You ended the turn',
-      'Overload: Computer discarded the drawn card',
-      'Computer played a 5-mana card',
-      'You took 5 damage',
-      'Computer ended the turn',
-    ])
-    for (const typeName of ['TurnEnded', 'CardDiscarded', 'CardPlayed', 'PlayerDamaged']) {
-      expect(screen.queryByText(new RegExp(typeName))).not.toBeInTheDocument()
-    }
-  }
-)
-
-// ---------------------------------------------------------------------------
-// GAME-FE-014.2-S3
-// Given: a PvP match; one response contains CardPlayed (viewer, 0) without
-//        PlayerDamaged; a later end-turn response contains TurnEnded (viewer)
-//        and BleedingOut (opponent, health 9)
-// When:  both responses are received
-// Then:  the log contains the Dud line, "You ended the turn" and the
-//        Bleeding Out line for the opponent
-// ---------------------------------------------------------------------------
-test(
-  'test_game_fe_014_2_s3_given_pvp_match_when_dud_and_bleeding_out_responses_received_then_log_describes_both',
-  async () => {
-    // GIVEN
-    const pvp = (handCosts, events) => ({
-      ...matchForAlice({ mana: 1, handCosts }),
-      mode: 'PvP',
-      events,
-    })
-    const afterDud = pvp([1], [{ type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 0 }])
-    const afterEndTurn = pvp(
-      [1],
-      [
-        { type: 'TurnEnded', player_id: ALICE_ID },
-        { type: 'BleedingOut', player_id: BOB_ID, health: 9 },
-      ]
-    )
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(200, pvp([0, 1], [])))
-      .mockResolvedValueOnce(jsonResponse(200, afterDud))
-      .mockResolvedValueOnce(jsonResponse(200, afterEndTurn))
-    renderMatchPage()
-
-    // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 0 mana' }))
-    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
-
-    // THEN
-    await waitFor(() =>
-      expect(eventLogLines()).toEqual([
-        'You played a Dud: 0-mana card dealt no damage',
-        'You ended the turn',
-        'Bleeding Out: Opponent took 1 damage from an empty deck',
-      ])
-    )
-  }
-)
-
-// ---------------------------------------------------------------------------
-// GAME-FE-014.2-S4
-// Given: the log already contains two lines from a card play
-// When:  a second card play returns CardPlayed (viewer, 1) and PlayerDamaged
-//        (computer, 1); a GET /api/matches/m-1 returns events: []
-// Then:  the log contains four lines, the new two appended after the first
-//        two; the GET added no line
-// ---------------------------------------------------------------------------
-test(
-  'test_game_fe_014_2_s4_given_log_with_two_lines_when_second_card_play_and_get_without_events_then_four_lines_in_order',
-  async () => {
-    // GIVEN
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const played = (cost, health) => [
-      { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: cost },
-      { type: 'PlayerDamaged', player_id: 'computer', damage: cost, health },
-    ]
-    const afterFirstPlay = pvcMatchForAlice({ mana: 1, handCosts: [1, 2], events: played(3, 27) })
-    const afterSecondPlay = pvcMatchForAlice({ mana: 0, handCosts: [2], events: played(1, 26) })
-    // The second response hands the turn over so that the view polls once.
-    afterSecondPlay.active_player_id = 'computer'
-    const polled = pvcMatchForAlice({ mana: 0, handCosts: [2] })
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 4, handCosts: [3, 1, 2] })))
-      .mockResolvedValueOnce(jsonResponse(200, afterFirstPlay))
-      .mockResolvedValueOnce(jsonResponse(200, afterSecondPlay))
-      .mockResolvedValueOnce(jsonResponse(200, polled))
-    renderMatchPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
-    await waitFor(() => expect(eventLogLines()).toHaveLength(2))
-
-    // WHEN
-    await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }))
-    await screen.findByText("Opponent's turn")
-    await vi.advanceTimersByTimeAsync(2000)
-    await screen.findByText('Your turn')
-
-    // THEN
-    expect(global.fetch).toHaveBeenCalledTimes(4)
-    expect(eventLogLines()).toEqual([
-      'You played a 3-mana card',
-      'Computer took 3 damage',
-      'You played a 1-mana card',
-      'Computer took 1 damage',
-    ])
   }
 )
 

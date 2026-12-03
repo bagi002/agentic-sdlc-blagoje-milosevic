@@ -1,7 +1,7 @@
 // GameBoard (§5.4, 08 §8.6 Board layout): the match view as a card table in
 // three regions, opponent at the top, play area in the centre, the viewer at
-// the bottom. The event log is placed beside the board.
-export default function GameBoard({ opponentArea, playArea, yourArea, aside }) {
+// the bottom.
+export default function GameBoard({ opponentArea, playArea, yourArea }) {
   return (
     <div className="match-layout">
       <div className="board">
@@ -15,7 +15,6 @@ export default function GameBoard({ opponentArea, playArea, yourArea, aside }) {
           {yourArea}
         </section>
       </div>
-      {aside}
     </div>
   )
 }

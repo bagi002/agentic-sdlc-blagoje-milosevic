@@ -329,7 +329,7 @@ input[type='radio'] {
 
 .match-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -467,48 +467,6 @@ input[type='radio'] {
 
 .play-area__cards .card {
   box-shadow: var(--shadow-lg), 0 0 22px rgba(245, 200, 98, 0.35);
-}
-
-/* Event log beside the board. */
-.event-log {
-  position: sticky;
-  top: var(--space-4);
-  max-height: calc(100vh - 2 * var(--space-4));
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.event-log h2 {
-  margin-bottom: var(--space-3);
-  font-size: 1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-accent-strong);
-}
-
-.event-log ol {
-  flex: 1;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  font-size: 0.88rem;
-}
-
-.event-log li {
-  padding: var(--space-2) 0 var(--space-2) var(--space-3);
-  border-left: 2px solid var(--color-border);
-  color: var(--color-text-muted);
-}
-
-.event-log li:last-child {
-  border-left-color: var(--color-accent);
-  color: var(--color-text);
 }
 
 /* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
@@ -752,11 +710,6 @@ button.card {
 @media (max-width: 960px) {
   .match-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .event-log {
-    position: static;
-    max-height: 240px;
   }
 }
 

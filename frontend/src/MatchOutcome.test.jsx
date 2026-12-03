@@ -55,13 +55,6 @@ function pvcMatchForAlice({ health = 30, mana = 3, handCosts = [3, 1], computerH
   }
 }
 
-function eventLogLines() {
-  const log = screen.getByRole('list', { name: 'Event log' })
-  return within(log)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent)
-}
-
 function expectAllControlsDisabled() {
   const hand = screen.getByRole('list', { name: 'Your hand' })
   for (const card of within(hand).queryAllByRole('button')) {
@@ -115,11 +108,11 @@ test(
 //        PlayerDamaged (computer, 3, health 0), GameWon (winner alice)
 // When:  alice clicks the card costing 3
 // Then:  the banner "You won" is shown with the FINISHED state; every card
-//        button and End Turn are disabled; the event log ends with the three
-//        lines of the response
+//        button and End Turn are disabled; no event log is shown (removed on
+//        the user's request)
 // ---------------------------------------------------------------------------
 test(
-  'test_game_story_014_s1_given_alice_pvc_computer_health_3_when_click_card_costing_3_then_you_won_controls_disabled_and_log',
+  'test_game_story_014_s1_given_alice_pvc_computer_health_3_when_click_card_costing_3_then_you_won_and_controls_disabled',
   async () => {
     // GIVEN
     const won = pvcMatchForAlice({ mana: 0, handCosts: [1], computerHealth: 0 })
@@ -143,11 +136,7 @@ test(
     expect(await screen.findByRole('status')).toHaveTextContent('You won')
     expect(screen.getByText('Opponent health: 0')).toBeInTheDocument()
     expectAllControlsDisabled()
-    expect(eventLogLines().slice(-3)).toEqual([
-      'You played a 3-mana card',
-      'Computer took 3 damage',
-      'You won the match',
-    ])
+    expect(screen.queryByRole('list', { name: 'Event log' })).not.toBeInTheDocument()
   }
 )
 
@@ -159,12 +148,11 @@ test(
 //        (computer, 5), PlayerDamaged (alice, 5, health -1), GameWon
 //        (winner computer)
 // When:  alice clicks End Turn
-// Then:  the event log lists the four lines in order; the banner "You lost"
-//        is shown and all controls are disabled; no raw event type name
-//        appears on the page (QS-U5)
+// Then:  the banner "You lost" is shown and all controls are disabled; no
+//        event log and no raw event type name appear on the page
 // ---------------------------------------------------------------------------
 test(
-  'test_game_story_014_s2_given_alice_health_4_in_pvc_when_click_end_turn_and_computer_wins_then_log_lists_turn_and_you_lost',
+  'test_game_story_014_s2_given_alice_health_4_in_pvc_when_click_end_turn_and_computer_wins_then_you_lost_and_no_event_log',
   async () => {
     // GIVEN
     const lost = pvcMatchForAlice({ health: -1, mana: 3, handCosts: [3, 1, 2] })
@@ -188,12 +176,7 @@ test(
 
     // THEN
     expect(await screen.findByRole('status')).toHaveTextContent('You lost')
-    expect(eventLogLines()).toEqual([
-      'You ended the turn',
-      'Computer played a 5-mana card',
-      'You took 5 damage',
-      'Computer won the match',
-    ])
+    expect(screen.queryByRole('list', { name: 'Event log' })).not.toBeInTheDocument()
     expectAllControlsDisabled()
     for (const typeName of ['TurnEnded', 'CardPlayed', 'PlayerDamaged', 'GameWon']) {
       expect(screen.queryByText(new RegExp(typeName))).not.toBeInTheDocument()
