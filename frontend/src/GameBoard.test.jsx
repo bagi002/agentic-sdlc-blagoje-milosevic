@@ -187,3 +187,63 @@ test(
     expectStateAfterPlayingThree()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-013-S3
+// Given: it is alice's turn in a PvC match with 2 cards in hand;
+//        POST /api/matches/m-1/end-turn returns alice holding 3 cards and
+//        events TurnEnded (alice), CardPlayed (computer, 5), PlayerDamaged
+//        (alice, 5), CardPlayed (computer, 2), PlayerDamaged (alice, 2),
+//        TurnEnded (computer)
+// When:  alice clicks End Turn
+// Then:  "Play area" shows the two computer cards in order with
+//        card--revealed; "Your hand" has 3 tiles, the newest with
+//        card--drawn; "Your health" shows the health returned by the API
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_013_s3_given_alice_turn_with_2_cards_when_click_end_turn_then_computer_cards_revealed_and_drawn_card_marked',
+  async () => {
+    // GIVEN
+    const afterComputerTurn = pvcMatchForAlice({
+      handCosts: [1, 3, 4],
+      health: 23,
+      mana: 3,
+      manaSlots: 3,
+      events: [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 5 },
+        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 5, health: 25 },
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 2 },
+        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 2, health: 23 },
+        { type: 'TurnEnded', player_id: 'computer' },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ handCosts: [1, 3] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterComputerTurn))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    await screen.findByText('Health: 23')
+    const playArea = screen.getByRole('region', { name: 'Play area' })
+    const revealed = within(playArea).getAllByRole('img', { name: /^Computer played card/ })
+    expect(revealed.map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Computer played card, 5 mana',
+      'Computer played card, 2 mana',
+    ])
+    for (const card of revealed) {
+      expect(card).toHaveClass('card--revealed')
+    }
+    const tiles = within(screen.getByRole('list', { name: 'Your hand' })).getAllByRole('button')
+    expect(tiles).toHaveLength(3)
+    expect(tiles[2]).toHaveClass('card--drawn')
+    expect(screen.getByRole('meter', { name: 'Your health' })).toHaveAttribute(
+      'aria-valuenow',
+      '23'
+    )
+  }
+)
