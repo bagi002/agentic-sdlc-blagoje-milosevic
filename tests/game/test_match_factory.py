@@ -114,3 +114,14 @@ def test_game_be_018_1_s4_given_patched_system_random_when_new_match_then_defaul
 
     # THEN
     getrandbits.assert_called()
+
+
+def test_game_be_017_1_s1_given_match_factory_when_new_match_pvp_and_pvc_then_no_rematch_id():  # noqa: E501
+    # GIVEN
+    creator_id = _ALICE_ID
+
+    # WHEN
+    matches = [new_match(creator_id, "PvP"), new_match(creator_id, "PvC")]
+
+    # THEN
+    assert [match.rematch_id for match in matches] == [None, None]
