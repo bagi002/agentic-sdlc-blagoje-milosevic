@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { request } from '../api.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function MatchesPage() {
   const navigate = useNavigate()
@@ -72,7 +73,7 @@ export default function MatchesPage() {
           onChange={(e) => setMatchId(e.target.value)}
         />
         <button type="submit">Join</button>
-        {error && <p role="alert">{error}</p>}
+        <ErrorMessage message={error} />
       </form>
     </>
   )

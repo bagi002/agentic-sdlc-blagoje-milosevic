@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // While it is not the player's turn the view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
@@ -74,7 +75,7 @@ export default function MatchPage() {
   }, [id, loaded, isMyTurn, finished])
 
   // A failed initial load replaces the loading text, so the page never hangs.
-  if (!match) return error ? <p role="alert">{error}</p> : <p>Loading match…</p>
+  if (!match) return error ? <ErrorMessage message={error} /> : <p>Loading match…</p>
 
   const opponent = match.players.find((player) => player !== me)
 
@@ -129,7 +130,7 @@ export default function MatchPage() {
       <p>Mana slots: {me.mana_slots}</p>
       <p>Opponent health: {opponent.health}</p>
       <p>Opponent hand size: {opponent.hand_size}</p>
-      {error && <p role="alert">{error}</p>}
+      <ErrorMessage message={error} />
       <ul aria-label="Your hand">
         {me.hand.map((card, index) => (
           <li key={index}>

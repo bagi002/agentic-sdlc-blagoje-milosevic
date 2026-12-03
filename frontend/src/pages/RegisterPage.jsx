@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { request } from '../api.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -49,7 +50,7 @@ export default function RegisterPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      {error && <p>{error}</p>}
+      <ErrorMessage message={error} />
       <button type="submit">Submit</button>
       <p>
         Already registered? <Link to="/login">Log in</Link>

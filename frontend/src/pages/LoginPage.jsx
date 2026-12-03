@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { request } from '../api.js'
 import { setSession } from '../auth.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -53,7 +54,7 @@ export default function LoginPage() {
         />
         {passwordError && <span>{passwordError}</span>}
       </div>
-      {error && <p>{error}</p>}
+      <ErrorMessage message={error} />
       <button type="submit">Login</button>
       <p>
         No account yet? <Link to="/register">Register</Link>
