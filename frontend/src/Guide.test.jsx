@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -9,6 +9,20 @@ import { clearSession, setSession } from './auth.js'
 // <App> in a MemoryRouter, fetch replaced by a spy that must not be called.
 
 const TOKEN = 'header.payload.signature'
+
+// The sections of the guide in reading order.
+const SECTIONS = [
+  'Goal',
+  'Your deck',
+  'The start',
+  'Each turn',
+  'Playing cards',
+  'Bleeding Out',
+  'Overload',
+  'Dud',
+  'Winning',
+  'Player vs Computer and Player vs Player',
+]
 
 // Shows the current route so tests can assert where the router is.
 function CurrentPath() {
@@ -100,5 +114,30 @@ test(
 
     // THEN
     expect(screen.getByRole('heading', { name: 'How to play' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S1
+// Given: <App> is rendered at /guide
+// When:  the regions of the page are queried by role
+// Then:  the ten regions are present in the order of SECTIONS, each with an
+//        <h2> of the same name
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s1_given_guide_when_regions_queried_then_ten_sections_in_order_with_headings',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const regions = screen.getAllByRole('region')
+
+    // THEN
+    expect(regions).toHaveLength(SECTIONS.length)
+    SECTIONS.forEach((name, index) => {
+      expect(regions[index]).toHaveAccessibleName(name)
+      expect(within(regions[index]).getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    })
   }
 )
