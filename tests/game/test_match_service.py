@@ -380,3 +380,12 @@ def test_game_be_018_2_s2_given_waiting_match_when_alice_ends_turn_then_waiting_
 
     # THEN
     assert repository.load(match.match_id) == match
+
+
+def test_game_be_018_2_s3_given_waiting_match_when_charlie_ends_turn_then_not_participant_error():  # noqa: E501
+    # GIVEN
+    _, service, match = _saved_waiting_match()
+
+    # WHEN / THEN
+    with pytest.raises(NotParticipantError):
+        service.end_turn(match.match_id, _CHARLIE_ID)

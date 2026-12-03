@@ -75,10 +75,8 @@ class MatchService:
     def end_turn(self, match_id: str, player_id: str) -> Match:
         """End the active player's turn and start the opponent's (05 §5.3)."""
         match = self._repository.load(match_id)
-        _ensure_not_finished(match)
-        _ensure_opponent_joined(match)
         try:
-            _ensure_players_turn(match, player_id)
+            _ensure_player_may_act(match, player_id)
         except NotYourTurnError:
             # Out-of-sequence request: WARNING without a stack trace (08 §8.3).
             _log_warning("not_your_turn", match_id=match_id)
