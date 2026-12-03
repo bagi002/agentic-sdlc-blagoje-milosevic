@@ -1,7 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { vi } from 'vitest'
 import App from './App.jsx'
+import { clearSession } from './auth.js'
+
+beforeEach(() => {
+  clearSession()
+})
 
 function renderApp(path) {
   return render(
@@ -70,5 +76,26 @@ test(
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.3-S1
+// Given: the session holds no token
+// When:  <App> is rendered at /matches
+// Then:  the login form is shown on the first render and fetch was not called
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_3_s1_given_no_token_when_render_matches_then_login_form_and_no_fetch',
+  () => {
+    // GIVEN
+    global.fetch = vi.fn()
+
+    // WHEN
+    renderApp('/matches')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
   }
 )
