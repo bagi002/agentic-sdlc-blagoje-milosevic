@@ -399,3 +399,27 @@ test(
     expect(getToken()).toBe(TOKEN)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.3-S3
+// Given: the session holds no token
+// When:  <App> is rendered at /login, and separately at /register
+// Then:  no link named "Main menu" and no button named "Logout" are present
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_3_s3_given_no_token_when_render_login_and_register_then_no_main_menu_link_and_no_logout',
+  () => {
+    // GIVEN
+    clearSession()
+
+    for (const path of ['/login', '/register']) {
+      // WHEN
+      renderApp(path)
+
+      // THEN
+      expect(screen.queryByRole('link', { name: 'Main menu' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument()
+      cleanup()
+    }
+  }
+)
