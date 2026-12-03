@@ -607,3 +607,52 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.2-S4
+// Given: the log already contains two lines from a card play
+// When:  a second card play returns CardPlayed (viewer, 1) and PlayerDamaged
+//        (computer, 1); a GET /api/matches/m-1 returns events: []
+// Then:  the log contains four lines, the new two appended after the first
+//        two; the GET added no line
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_2_s4_given_log_with_two_lines_when_second_card_play_and_get_without_events_then_four_lines_in_order',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const played = (cost, health) => [
+      { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: cost },
+      { type: 'PlayerDamaged', player_id: 'computer', damage: cost, health },
+    ]
+    const afterFirstPlay = pvcMatchForAlice({ mana: 1, handCosts: [], events: played(3, 27) })
+    const afterSecondPlay = pvcMatchForAlice({ mana: 0, handCosts: [], events: played(1, 26) })
+    // The second response hands the turn over so that the view polls once.
+    afterSecondPlay.active_player_id = 'computer'
+    const polled = pvcMatchForAlice({ mana: 0, handCosts: [2] })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 4, handCosts: [3, 1, 2] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterFirstPlay))
+      .mockResolvedValueOnce(jsonResponse(200, afterSecondPlay))
+      .mockResolvedValueOnce(jsonResponse(200, polled))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await waitFor(() => expect(eventLogLines()).toHaveLength(2))
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: '1 mana' }))
+    await screen.findByText("Opponent's turn")
+    await vi.advanceTimersByTimeAsync(2000)
+    await screen.findByText('Your turn')
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledTimes(4)
+    expect(eventLogLines()).toEqual([
+      'You played a 3-mana card',
+      'Computer took 3 damage',
+      'You played a 1-mana card',
+      'Computer took 1 damage',
+    ])
+  }
+)
