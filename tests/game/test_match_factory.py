@@ -87,3 +87,15 @@ def test_game_be_018_1_s2_given_shuffle_reversing_only_first_call_when_new_match
     # THEN
     hands = sorted(_costs(player.hand) for player in match.players)
     assert hands == [[0, 0, 1], [8, 7, 6]]
+
+
+def test_game_be_018_1_s3_given_no_injected_shuffle_when_new_match_then_each_player_has_the_20_kata_costs():  # noqa: E501
+    # GIVEN
+    creator_id = _ALICE_ID
+
+    # WHEN
+    match = new_match(creator_id, "PvC")
+
+    # THEN
+    for player in match.players:
+        assert sorted(_costs(player.hand + player.deck)) == _KATA_DECK
