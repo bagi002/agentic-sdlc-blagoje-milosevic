@@ -171,3 +171,44 @@ test(
     expect(global.fetch).not.toHaveBeenCalled()
   }
 )
+
+function joinErrorResponse(status, code) {
+  return {
+    ok: false,
+    status,
+    json: async () => ({ error: { code, message: 'raw API message' } }),
+  }
+}
+
+async function submitJoin(matchId) {
+  await userEvent.type(screen.getByLabelText('Match ID'), matchId)
+  await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.2-S1
+// Given: POST /api/matches/unknown-id/join returns 404 MATCH_NOT_FOUND
+// When:  the player submits the join form with unknown-id
+// Then:  the alert shows "Match not found. Check the match ID."; the route is
+//        still /matches and the field Match ID still contains unknown-id
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_2_s1_given_join_returns_404_match_not_found_when_submit_unknown_id_then_alert_and_stays_with_id_in_field',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(joinErrorResponse(404, 'MATCH_NOT_FOUND'))
+    renderMatchesPage()
+
+    // WHEN
+    await submitJoin('unknown-id')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Match not found. Check the match ID.'
+    )
+    expect(screen.getByRole('heading', { name: 'Join a match' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Match ID')).toHaveValue('unknown-id')
+  }
+)

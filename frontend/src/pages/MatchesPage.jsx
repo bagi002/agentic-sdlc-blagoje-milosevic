@@ -25,8 +25,13 @@ export default function MatchesPage() {
       setError('Match ID is required')
       return
     }
-    await request('POST', `/matches/${id}/join`)
-    navigate(`/matches/${id}`)
+    try {
+      await request('POST', `/matches/${id}/join`)
+      navigate(`/matches/${id}`)
+    } catch (err) {
+      // The API client maps the error code to a readable message (§8.6).
+      setError(err.message)
+    }
   }
 
   return (
