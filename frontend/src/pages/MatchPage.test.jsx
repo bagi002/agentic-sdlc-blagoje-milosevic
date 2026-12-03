@@ -656,3 +656,37 @@ test(
     ])
   }
 )
+
+function errorResponse(status, code, extra = {}) {
+  return jsonResponse(status, { error: { code, message: 'raw API message', ...extra } })
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S1
+// Given: the play-card response is 400 with code INVALID_FIELD and
+//        field card_index
+// When:  the response is received
+// Then:  the alert shows "Please check card_index." and the hand is unchanged
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s1_given_play_card_response_400_invalid_card_index_when_received_then_alert_names_field_and_hand_unchanged',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 3, handCosts: [3, 1] })))
+      .mockResolvedValueOnce(errorResponse(400, 'INVALID_FIELD', { field: 'card_index' }))
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please check card_index.')
+    const hand = screen.getByRole('list', { name: 'Your hand' })
+    expect(within(hand).getAllByRole('button').map((card) => card.textContent)).toEqual([
+      '3 mana',
+      '1 mana',
+    ])
+  }
+)

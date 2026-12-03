@@ -94,6 +94,9 @@ export default function MatchPage() {
       if (apiError.status === 422) {
         const cost = me.hand[cardIndex].mana_cost
         setError(`Card costs ${cost} mana but you only have ${me.mana}.`)
+      } else {
+        // Every other error shows the API client's readable message (§8.6).
+        setError(apiError.message)
       }
     }
   }
