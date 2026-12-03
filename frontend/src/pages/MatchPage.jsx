@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { request } from '../api.js'
 import { getToken } from '../auth.js'
 
 // While it is not the player's turn the view polls the match (12 Polling).
@@ -15,9 +16,7 @@ function authHeaders() {
 // The card-play response carries no card values, so the played card is
 // removed from the hand that is already on screen.
 function loadMatch(id) {
-  return fetch(`/api/matches/${id}`, { headers: authHeaders() }).then((response) =>
-    response.json()
-  )
+  return request('GET', `/matches/${id}`)
 }
 
 function withPlayedCardRemoved(updated, me, cardIndex) {
@@ -38,7 +37,7 @@ export default function MatchPage() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    loadMatch(id).then(setMatch)
+    loadMatch(id).then(setMatch, () => {})
   }, [id])
 
   const me = match?.players.find((player) => Array.isArray(player.hand))
@@ -47,7 +46,7 @@ export default function MatchPage() {
 
   useEffect(() => {
     if (!loaded || isMyTurn) return undefined
-    const timer = setInterval(() => loadMatch(id).then(setMatch), POLL_INTERVAL_MS)
+    const timer = setInterval(() => loadMatch(id).then(setMatch, () => {}), POLL_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [id, loaded, isMyTurn])
 

@@ -258,3 +258,32 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.5-S3
+// Given: the session holds a token and <App> is rendered at /matches/m-1;
+//        GET /api/matches/m-1 returns 401 with { error: { code: UNAUTHORIZED } }
+// When:  the response is received
+// Then:  getToken() returns null, the login form is shown and fetch was
+//        called exactly once (no retry, QS-S4)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_5_s3_given_token_on_match_m1_when_get_returns_401_then_session_cleared_login_shown_no_retry',
+  async () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Token expired.' } }),
+    })
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)
