@@ -1,7 +1,10 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { getToken } from '../auth.js'
-import { CardBack } from '../components/Card.jsx'
+import Card, { CardBack } from '../components/Card.jsx'
+
+// Mana costs of the 20 cards in every player's deck (kata rules).
+const DECK = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8]
 
 // One rule of the guide: a region named by its heading.
 function Section({ title, children }) {
@@ -29,7 +32,17 @@ export default function GuidePage() {
         <p>Both players start with 30 health.</p>
         <p>Bring your opponent's health to 0 to win.</p>
       </Section>
-      <Section title="Your deck" />
+      <Section title="Your deck">
+        <p>Each player has a deck of 20 cards.</p>
+        <p>A card's mana cost is also the damage it deals.</p>
+        <ul aria-label="Deck of 20 cards">
+          {DECK.map((manaCost, index) => (
+            <li key={index}>
+              <Card manaCost={manaCost} label={`Card, ${manaCost} mana`} />
+            </li>
+          ))}
+        </ul>
+      </Section>
       <Section title="The start">
         <CardBack label="Starting card" />
         <CardBack label="Starting card" />

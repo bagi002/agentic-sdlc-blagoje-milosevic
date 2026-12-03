@@ -24,6 +24,8 @@ const SECTIONS = [
   'Player vs Computer and Player vs Player',
 ]
 
+const KATA_MANA_COSTS = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8]
+
 // Shows the current route so tests can assert where the router is.
 function CurrentPath() {
   return <output data-testid="current-path">{useLocation().pathname}</output>
@@ -174,5 +176,34 @@ test(
     expect(turn).toHaveTextContent('Your mana is refilled to your number of mana slots.')
     expect(turn).toHaveTextContent('You draw one card from your deck.')
     expect(within(turn).getAllByRole('img', { name: 'Drawn card' })).toHaveLength(1)
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S3
+// Given: <App> is rendered at /guide
+// When:  the list "Deck of 20 cards" is read
+// Then:  it has 20 list items whose images are named "Card, <N> mana" with the
+//        kata's mana costs in order; the section contains its two sentences
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s3_given_guide_when_deck_list_read_then_20_kata_mana_costs_in_order',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN
+    const deck = screen.getByRole('list', { name: 'Deck of 20 cards' })
+
+    // THEN
+    expect(within(deck).getAllByRole('listitem')).toHaveLength(20)
+    const names = within(deck)
+      .getAllByRole('img')
+      .map((image) => image.getAttribute('aria-label'))
+    expect(names).toEqual(KATA_MANA_COSTS.map((cost) => `Card, ${cost} mana`))
+    expect(section('Your deck')).toHaveTextContent('Each player has a deck of 20 cards.')
+    expect(section('Your deck')).toHaveTextContent(
+      "A card's mana cost is also the damage it deals."
+    )
   }
 )
