@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession, getToken, getUsername } from './auth.js'
+import { clearSession, getToken, getUsername, setSession } from './auth.js'
 
 // IDENTITY-STORY-004 acceptance scenarios, verified as App-level integration
 // tests: <App> in a MemoryRouter, fetch stubbed with API-shaped responses.
@@ -36,6 +36,10 @@ async function logInAsAlice() {
 
 beforeEach(() => {
   clearSession()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 // ---------------------------------------------------------------------------
@@ -102,5 +106,35 @@ test(
     renderApp('/matches')
     expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-STORY-004-S3
+// Given: alice is signed in and opens /matches/m-1; the API answers
+//        GET /api/matches/m-1 with 401 Unauthorized (token expired)
+// When:  the response is received
+// Then:  the session holds no token, the login page is shown and no further
+//        request is sent for m-1 (no retry loop, QS-S4)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_story_004_s3_given_alice_on_match_m1_when_get_returns_401_then_session_ended_login_shown_no_retry',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    setSession('header.payload.signature', 'alice')
+    global.fetch = vi.fn().mockResolvedValue(
+      jsonResponse(401, { error: { code: 'UNAUTHORIZED', message: 'Token expired.' } })
+    )
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch).toHaveBeenCalledWith('/api/matches/m-1', expect.any(Object))
   }
 )
