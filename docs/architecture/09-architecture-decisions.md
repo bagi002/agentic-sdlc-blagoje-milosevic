@@ -125,3 +125,32 @@ Implement the computer opponent as a stateless loop in `ComputerAI`. On each ite
 **Consequences:**
 - The greedy opponent is beatable with simple strategies (e.g. holding low-cost cards). This is acceptable; gameplay balance is not a requirement of the kata.
 - If a more capable AI is needed later, `next_card` is the single function to replace; the rest of the turn machinery is unchanged.
+
+---
+
+## ADR-007: Thin React SPA — React Router, No Global State Library, Token in Memory, No UI Framework
+
+**Status:** Accepted
+
+**Context:**
+TC-03 mandates a React 18 SPA, but ADR-001 does not say how the SPA is structured. The SPA has five screens (register, login, match list, match view, root redirect), all game rules live in the Flask API (§4.6), and the only state shared between screens is the session token. The SPA needs routing with deep links, a place to keep the JWT, and a consistent look, without adding weight that the kata does not need.
+
+**Decision:**
+- Use **React Router 6** (`BrowserRouter`) for client-side routing; nginx falls back to `index.html` for every non-`/api` path. Authenticated routes are wrapped by one route guard (planned).
+- Use **no global state library** (no Redux, Zustand or React Context store). Each page owns its state with `useState` / `useEffect`; the session lives in a small module (`auth.js`).
+- Keep the **JWT in memory only** — never in `localStorage`, `sessionStorage` or a cookie.
+- Use **no UI framework and no animation library** (no Material UI, Bootstrap, Tailwind, Framer Motion). One global stylesheet with CSS variables, plain CSS transitions / keyframes that respect `prefers-reduced-motion`, and a few shared components (planned).
+- Call the API through relative `/api` URLs on the same origin; a shared API client with error mapping replaces the per-page `fetch` calls (planned).
+
+**Rationale:**
+- React Router is the standard routing library for React; `BrowserRouter` gives readable URLs such as `/matches/42` that can be shared for PvP joins.
+- The server is the source of truth for match state, so there is no client-side state to synchronise across pages; a store would add boilerplate without benefit.
+- A token in memory cannot be read from storage by an injected script (XSS) and disappears when the tab closes.
+- The UI surface is small; a framework would add bundle size and a styling vocabulary that the tests and the team do not need. Plain CSS variables give a consistent look.
+- Same-origin calls through nginx avoid CORS configuration and keep the API URL out of the bundle.
+
+**Consequences:**
+- Reloading the page or opening a second tab ends the session; the player must log in again (R-06, TD-06). If this becomes a problem, the remediation is an HttpOnly refresh cookie issued by the API, not moving the JWT to `localStorage`.
+- The route guard only improves navigation; authorisation stays on the API (§8.1).
+- Without a store, data needed by two pages (e.g. the player name in the header) must live in the session module or be passed through the URL.
+- Styling and components (card tile, bars, banner) must be written by hand; they are kept in one stylesheet and a few shared components to stay consistent.

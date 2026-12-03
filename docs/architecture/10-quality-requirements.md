@@ -25,7 +25,9 @@ Trading Card Game Quality Goals
 │
 └── 5. Usability
     ├── Turn guidance          SPA shows current hand, mana, and health at all times
-    └── Error feedback         Invalid actions produce clear, actionable messages
+    ├── Error feedback         Invalid actions produce clear, actionable messages
+    ├── Navigation             Unauthenticated players always land on the login page
+    └── Outcome visibility     Game over and opponent actions are visible without guessing
 ```
 
 ---
@@ -73,3 +75,24 @@ Each scenario follows the arc42 format: stimulus → environment → response �
 |---|---|---|---|---|
 | QS-U1 | A player receives a `422` response for insufficient mana | React SPA | SPA displays which card was rejected and how much mana is missing | Error message names the card and the mana shortfall; no raw HTTP status shown to the player |
 | QS-U2 | A player opens the match view | React SPA, match in PLAY phase | SPA shows the player's hand, current mana, mana slots, and opponent health without any additional action | All four values visible on initial render; no extra click required |
+| QS-U3 | A player opens `/matches` or `/matches/{id}` without a session token (first visit, after reload, after logout) | React SPA, route guard (planned) | SPA redirects to `/login`; no match request is sent | Redirect happens on first render; component test asserts the login page is shown and `fetch` was not called |
+| QS-U4 | The match ends (`status` = `FINISHED`) after a card play, an end-turn or a poll | React SPA, match view (planned) | Banner shows the winner ("You won" / "You lost"); card buttons and End Turn are disabled; polling stops | Banner visible in the same render as the `FINISHED` state; no further `POST` possible from the UI |
+| QS-U5 | A PvC player ends their turn | React SPA, match view (planned event log) | The event log lists what the computer did (cards played, damage, Bleeding Out, Overload, Dud) | Every event in the end-turn response produces one readable log line; no raw event type names shown |
+| QS-U6 | Any API call returns `400`, `403`, `404`, `409` or `422` | React SPA, shared API client (planned) | A user-readable message is shown in an alert region | No raw status code or JSON shown; message comes from the mapping table in §8.6 |
+
+| QS-U7 | A player opens a match in the PLAY phase | React SPA, game board (planned) | Own hand shown at the bottom as face-up card tiles with mana cost / damage; opponent hand shown at the top as face-down card backs | Number of card backs equals the opponent's `hand_size`; no opponent card value present in the DOM |
+| QS-U8 | A player who has enabled reduced motion in the operating system plays a card, takes damage or ends a PvC turn | React SPA, CSS animations (planned) | State updates are shown without movement (no flying cards, sliding draws or floating damage) | Under `prefers-reduced-motion: reduce` no transition or keyframe animation runs; the same component tests pass with and without animations because state is checked through text, labels and roles |
+
+### Frontend Security
+
+| ID | Stimulus | Environment | Response | Measure |
+|---|---|---|---|---|
+| QS-S4 | The API answers `401` to a request from an authenticated page (token expired or invalid) | React SPA, shared API client (planned) | Session is cleared and the player is sent to `/login` | Token is `null` afterwards; login page shown; no retry loop |
+| QS-S5 | A script inspects browser storage after login | React SPA in a browser | No JWT is found in `localStorage`, `sessionStorage` or cookies | Token exists only in the `auth.js` module variable (ADR-007) |
+
+### Frontend Testability
+
+| ID | Stimulus | Environment | Response | Measure |
+|---|---|---|---|---|
+| QS-T3 | Developer builds the `spa` Docker image | `frontend/Dockerfile` build stage | Vitest suite runs before `vite build`; a failing test fails the build | No image is produced with a failing frontend test |
+| QS-T4 | A developer renames a CSS class or restructures markup | Component tests use labels and roles | Tests still pass as long as visible labels and roles are unchanged | Tests query by `getByLabelText` / `getByRole`; no CSS-selector queries |

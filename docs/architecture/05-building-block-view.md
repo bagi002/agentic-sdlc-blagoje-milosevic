@@ -12,7 +12,7 @@ The system is a single deployable unit composed of three containers: a React SPA
 | **Flask API** | Python 3.12 / Flask | Routes HTTP requests; enforces authentication via JWT; runs all domain logic internally |
 | **SQLite Database** | SQLite 3 | Persists player accounts (`players` table) and match state (`matches` table) |
 
-The Flask API is the only container that touches the database.
+The Flask API is the only container that touches the database. The React SPA is opened up in §5.4.
 
 ---
 
@@ -104,3 +104,49 @@ A turn has two phases. The start-of-turn phase runs automatically when the previ
 | `BleedingOut` | A player draws from an empty deck |
 | `TurnEnded` | Active player's turn completes |
 | `GameWon` | A player's health reaches ≤ 0 (checked in both `begin_turn` after Bleeding Out and `play_card` after damage) |
+
+---
+
+## 5.4 Level 2 — React SPA (White-Box)
+
+The React SPA is a thin client: it renders the state returned by the Flask API and sends the player's actions back. It holds no game rules. The built bundle is served by nginx in the `spa` container, which also proxies `/api/*` to the Flask API (the `/api` prefix is stripped), so the SPA and the API share one origin.
+
+![C4 Component — React SPA](diagrams/c4-component-spa.svg)
+
+Components marked **(planned)** do not exist in the code yet; they are the target that later user stories implement.
+
+| Component | File / Type | Responsibility | Status |
+|---|---|---|---|
+| **Entry point** | `src/main.jsx` | Mounts `<App>` inside `BrowserRouter` and `React.StrictMode` | Exists |
+| **App / Router** | `src/App.jsx`, React Router 6 | Route table: `/` → redirect to `/login`, `/register`, `/login`, `/matches`, `/matches/:id` | Exists |
+| **Route guard** | Wrapper route in `App.jsx` | `/matches` and `/matches/:id` redirect to `/login` when the session module holds no token | Planned |
+| **App Header** | Shared component | On authenticated pages: shows the logged-in player's name and a **Logout** button (clears the session, navigates to `/login`) | Planned |
+| **RegisterPage** | `src/pages/RegisterPage.jsx` | Username / password form; client-side "Username is required" check; `POST /auth/register`; `201` → `/login`; `409` → "Username already taken." Target: link to Login | Exists |
+| **LoginPage** | `src/pages/LoginPage.jsx` | Username / password form; client-side "Password is required" check; `POST /auth/login`; `200` → `setToken`, navigate to `/matches`; `401` → "Invalid username or password." Target: link to Register | Exists |
+| **MatchesPage** | `src/pages/MatchesPage.jsx` | Mode choice (PvP / PvC radio buttons); `POST /matches`; `201` → `/matches/{match_id}`. Target: join a PvP match by ID (`POST /matches/{id}/join`) | Exists (join planned) |
+| **MatchPage** | `src/pages/MatchPage.jsx` | Loads `GET /matches/{id}`; finds the viewer as the player entry that carries `hand`; shows turn indicator, health, mana, mana slots, opponent health and hand size; one button per card (`POST /matches/{id}/cards`), then removes the played card from the hand on screen instead of using the returned hand (TD-07); **End Turn** (`POST /matches/{id}/end-turn`); polls every 2 s while it is not the viewer's turn; `422` → "Card costs X mana but you only have Y." | Exists |
+| **MatchPage — game-over banner** | Part of MatchPage | When `status` is `FINISHED`: banner "You won" / "You lost" (from the `GameWon` event's `winner_id`), all controls disabled, polling stopped | Planned |
+| **MatchPage — event log** | Part of MatchPage | Lists the `events` returned by play-card and end-turn in readable form (e.g. the computer's played cards, Bleeding Out, Overload discard, Dud) | Planned |
+| **Session module** | `src/auth.js` | `getToken()` / `setToken()` on a module-level variable; the JWT lives in memory only (§8.1, §8.6). Target: also keeps the username entered at login and offers `clearSession()` | Exists (username, clear planned) |
+| **API client** | Shared module | One `fetch` wrapper: relative `/api` base URL, JSON headers, `Authorization: Bearer` from the session module, error mapping to readable messages, `401` → clear session and go to `/login` (§8.6). Today each page calls `fetch` directly | Planned |
+| **GameBoard** | Component used by MatchPage | Lays out the match view as a game board: opponent area at the top (OpponentHand, opponent health bar), a centre play area where played cards land, the player's area at the bottom (PlayerHand, health / mana bars, End Turn); hosts the game-over banner and event log | Planned |
+| **PlayerHand** | Component | The viewer's own hand as a row of `Card` tiles held at the bottom of the board; each tile is a `<button>` that plays the card | Planned |
+| **Card** (card tile) | Component | One face-up card: mana cost and damage on the face (damage = mana cost, 0 for a Dud); accessible name such as "Play card, 3 mana"; disabled when the match is finished or it is not the viewer's turn | Planned |
+| **OpponentHand** | Component | The opponent's hand at the top of the board as face-down card backs; the number of backs equals the opponent's `hand_size`; card values are never available to the SPA (§8.1 Hand visibility) | Planned |
+| **HealthBar / ManaBar** | Components | Bars for health (max 30) and mana / mana slots (max 10) with the numbers also shown as text; HealthBar shows a damage indicator when health drops | Planned |
+| **Shared UI components + global stylesheet** | Components + one CSS file | Error message (`role="alert"`), buttons, layout; one stylesheet with CSS variables and the CSS animations of §8.6; no UI framework, no animation library | Planned |
+
+### Dependency rules
+
+- Pages depend on the session module and (target) the API client; the session module and API client never import pages.
+- Pages do not share state with each other except through the URL (`/matches/:id`) and the session module.
+- The SPA never decides a game rule. It only reads `status`, `active_player_id`, `players` and `events` from the API response (`_match_view`, §8.1 Hand visibility).
+
+### Build and delivery
+
+| Step | Where | What happens |
+|---|---|---|
+| Install | `frontend/Dockerfile`, stage `build` (`node:20-alpine`) | `npm ci` from `package-lock.json` |
+| Test | same stage | `npm test` (Vitest + React Testing Library, jsdom); a failing test fails the image build |
+| Build | same stage | `npm run build` (Vite) → `dist/` |
+| Serve | stage 2 (`nginx:alpine`) | `dist/` copied to `/usr/share/nginx/html`; `nginx.conf`: `/api/` → `http://api:5000/`, every other path → `try_files ... /index.html` so deep links such as `/matches/42` load the SPA |

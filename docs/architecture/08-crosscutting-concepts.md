@@ -18,6 +18,8 @@ On successful login, `TokenService` issues a **signed JWT** (algorithm: HS256) u
 
 The signing key (`JWT_SECRET`) is injected at runtime via an environment variable and never committed to the repository.
 
+In the browser, the SPA keeps the token **in memory only** (a module variable in `frontend/src/auth.js`); it is never written to `localStorage`, `sessionStorage` or a cookie. See §8.6 for the consequences.
+
 ### Request authentication
 
 Every endpoint in the Match Blueprint requires a valid JWT. The Auth Blueprint provides a `require_auth` decorator that:
@@ -119,3 +121,93 @@ Domain events are raised by `TurnEngine` and accumulated on the `Match` aggregat
 After `MatchService` saves the updated `Match`, it serialises the accumulated event list and includes it in the API response. The SPA uses the event list to animate what happened during the turn (damage dealt, cards discarded, etc.) without having to diff two state snapshots.
 
 Events are cleared from the aggregate at the start of each new request; they are not persisted to the database.
+
+---
+
+## 8.6 Frontend Concepts (React SPA)
+
+The concepts below apply to every page of the SPA (§5.4). Items marked **(planned)** are the target and do not exist in the code yet.
+
+### Routing and route guard
+
+- Routing is client-side with React Router 6 (`BrowserRouter` in `main.jsx`, route table in `App.jsx`). nginx answers every non-`/api` path with `index.html`, so deep links and reloads of `/matches/42` load the SPA.
+- `/` redirects to `/login` (exists).
+- **(planned)** A single guard route wraps `/matches` and `/matches/:id`. If `getToken()` returns `null` it renders `<Navigate to="/login" replace />`; otherwise it renders the page inside the App Header. The guard is a convenience for the player, not a security control: the API still rejects every unauthenticated match request with `401` (§8.1).
+
+### Session token in memory
+
+| Aspect | Decision |
+|---|---|
+| Storage | Module variable in `auth.js` (`getToken` / `setToken`); **(planned)** plus the username entered at login and `clearSession()` |
+| Why | A token in `localStorage` can be read by any injected script (XSS); memory storage limits the exposure to the lifetime of the tab |
+| Logout **(planned)** | `clearSession()` + navigate to `/login`. The JWT itself stays valid until `exp` (no revocation, R-02) |
+| Reload / new tab | The module is re-initialised, the token is gone, the player must log in again (R-06, TD-06) |
+| Player name in header **(planned)** | The JWT carries only `sub` (`player_id`), not the username, so the header shows the username typed at login, kept in the session module |
+
+### API client and error mapping
+
+Today every page calls `fetch` itself and handles only the status codes of its own story (`201`, `401`, `409`, `422`). **(planned)** One API client module does this for all pages:
+
+- Base URL `/api` (same origin; nginx proxies to the Flask API).
+- `Content-Type: application/json` and `Authorization: Bearer <token>` when a token exists.
+- Parses the error envelope of §8.2 (`error.code`, `error.message`) and maps it to a user-readable message. The player never sees a raw status code.
+
+| Status | Typical `error.code` | Message shown / action |
+|---|---|---|
+| `400` | `INVALID_FIELD`, `MISSING_FIELD` | "Please check <field>." (field from the envelope) |
+| `401` | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Clear the session and navigate to `/login` (login page itself: "Invalid username or password.") |
+| `403` | `NOT_YOUR_TURN`, `NOT_PARTICIPANT` | "It is not your turn." / "You are not a player in this match." |
+| `404` | `MATCH_NOT_FOUND` | "Match not found. Check the match ID." |
+| `409` | `MATCH_FULL`, `MATCH_FINISHED`, `USERNAME_TAKEN` | "This match already has two players." / "This match is already finished." / "Username already taken." |
+| `422` | `INSUFFICIENT_MANA` | "Card costs X mana but you only have Y." (values from the hand and mana on screen) |
+| other / network | — | "Something went wrong. Please try again." |
+
+Messages are rendered in one error component with `role="alert"`.
+
+### Polling
+
+- `MatchPage` polls `GET /matches/{id}` every **2 seconds** (`POLL_INTERVAL_MS`) while the match is loaded and it is not the viewer's turn. The `useEffect` cleanup clears the interval when the turn changes or the page unmounts, so there is never more than one timer.
+- **(planned)** Polling also stops when `status` is `FINISHED`, and a `401` during polling ends the session (see API client).
+- Polling is a known trade-off (TD-01); replacing it with WebSocket or SSE would only change this concept, not the pages.
+
+### Domain events in the UI (planned)
+
+The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view turns them into an **event log** — one readable line per event, e.g. "Computer played a 5-mana card", "You took 5 damage", "Bleeding Out: empty deck, 1 damage", "Overload: drawn card discarded", "Dud: 0-mana card dealt no damage". `GameWon.winner_id` drives the game-over banner ("You won" / "You lost") and disables all controls. Events are not persisted by the API, so the log only covers what happened since the page was opened.
+
+### Accessibility and testability
+
+- Every form field has a `<label htmlFor>` matching the input `id`; radio buttons for the game mode have their own labels. Component tests find elements by label and role (`getByLabelText`, `getByRole`) rather than by CSS selectors, so the accessible names are part of the tested contract.
+- Error messages in the match view use `role="alert"`; the hand is a list with `aria-label="Your hand"`.
+- **(planned)** New controls (Join, Logout, card tiles, game-over banner) follow the same rule: a visible label or accessible name, real `<button>` elements, controls disabled with the `disabled` attribute.
+
+### Visual design (planned)
+
+- One global stylesheet with CSS custom properties (colours, spacing, radius) declared on `:root`; no UI framework or CSS-in-JS dependency (ADR-007).
+- Cards are rendered as card tiles that show the mana cost; health and mana are shown as bars (value / maximum: 30 health, 10 mana slots) next to the numbers, which stay visible as text for tests and screen readers.
+
+### Game board and animations (planned)
+
+**Board layout.** The match view is a game board rendered by `GameBoard` (§5.4):
+
+| Area | Content |
+|---|---|
+| Top — opponent | `OpponentHand`: face-down card backs, one per card of the opponent's `hand_size` (values stay hidden; the API never sends them); opponent health bar |
+| Centre — play area | Where played cards land; computer cards are revealed here briefly after End Turn; game-over banner |
+| Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn; event log beside the board |
+
+**Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
+
+| Trigger (from API state / events) | Animation |
+|---|---|
+| Player plays a card (`CardPlayed` in the play-card response) | The tile flies from the hand to the centre / towards the opponent, then leaves the hand |
+| A player loses health (`PlayerDamaged`, `BleedingOut`) | Damage indicator ("−N") floats over the hit player's health bar; the bar shrinks with a transition |
+| A card is drawn (hand grows after end-turn / polling) | The new tile slides into the hand from the side |
+| Overload (`CardDiscarded`) | The drawn card appears briefly and fades out |
+| Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | Each played card is revealed face-up in the play area for a short moment, one after another, then cleared |
+
+Rules for animations:
+
+- **State first, animation second.** The new state from the API is applied immediately; animations are decoration on top of it. Health, mana, hand size, turn and outcome are always present as accessible text and labels, so component tests check the same things whether or not an animation runs, and they never wait for an animation.
+- **`prefers-reduced-motion`.** Under `@media (prefers-reduced-motion: reduce)` all transitions and keyframes are switched off (or reduced to an instant change); the state changes and the event log stay the same.
+- Animations never block input longer than they run and never delay polling or API calls; a game-over state disables controls at once, independent of a running animation.
+- jsdom (Vitest) does not run CSS animations, so tests stay deterministic.
