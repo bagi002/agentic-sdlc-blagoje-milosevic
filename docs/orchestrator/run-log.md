@@ -153,3 +153,11 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-013.1-S1 covered by the frontend Dockerfile build (npm run build emits the stylesheet, checked with docker build); GAME-INFRA-013.5-S1 covered by the Dockerfile RUN npm test step and the docker-test hook (92/92, no new npm dependency); GAME-INFRA-013.2/013.3/013.4 N/A per the bundle. Plus 2 refactor commits (159a804, ca26131) that style the other pages with the shared stylesheet.
 - Verification: pytest 143 passed / 9 skipped, FE 92 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## Change after the run — event log removed
+
+- Decision: the user asked to remove the event log panel from the match view after GAME-STORY-014 and GAME-STORY-013 were implemented.
+- Code: ee00406 `#13 refactor(game): remove the event log from the match view` (MatchPage no longer renders the "Event log" list; GameBoard has no aside slot). Domain events still drive the play area, the damage indicator and the board animations; the game-over banner keeps using `winner_id`.
+- Scenarios withdrawn (tests removed): GAME-FE-014.2-S1, GAME-FE-014.2-S2, GAME-FE-014.2-S3, GAME-FE-014.2-S4. GAME-STORY-014-S1, GAME-STORY-014-S2 and GAME-FE-014.1-S3 now assert that no event log is shown.
+- Verification: FE 88/88 passed.
+- Docs: architecture (QS-U5 withdrawn, §5.4, §6.5, §8.6, ADR-008, TD-07, glossary, SPA component diagram) and user stories (GAME-STORY-014 retitled "Match Outcome & Error Messages", GAME-FE-014.2 marked withdrawn) updated. GAME-STORY-014 stays implemented.

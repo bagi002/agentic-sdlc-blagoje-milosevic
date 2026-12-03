@@ -40,7 +40,7 @@
 | IDENTITY-STORY-004 | Session & Navigation (route guard, header, logout, API client) | Identity |
 | GAME-STORY-012 | Join a PvP Match from the UI | Game |
 | GAME-STORY-013 | Game Board (card tiles, card backs, bars, CSS animations) | Game |
-| GAME-STORY-014 | Match Outcome & Event Log (game-over banner, event log, error messages) | Game |
+| GAME-STORY-014 | Match Outcome & Error Messages (game-over banner, error messages) | Game |
 
 ---
 
@@ -78,6 +78,7 @@ The frontend stories follow their dependency order: IDENTITY-STORY-004 provides 
 
 - **IDENTITY-STORY-003 (Authenticated Request Rejection) is not a separate story.** Rejecting requests with a missing, malformed or expired JWT is a cross-cutting concern, not a user-facing feature: every match endpoint requires a valid JWT (`docs/architecture/08-crosscutting-concepts.md` — §8.1 Request authentication). It is implemented as the `require_auth` decorator inside GAME-STORY-001 (GAME-BE-001.1, `401 Unauthorized` for missing, expired or invalid tokens) and is reused by every later match endpoint. The ID stays reserved; the SPA session story added later is therefore IDENTITY-STORY-004.
 - **Frontend stories (IDENTITY-STORY-004, GAME-STORY-012 to GAME-STORY-014)** cover every building block marked *Planned* in `docs/architecture/05-building-block-view.md` — §5.4 and §8.6 (TD-07). The backend endpoints already exist, so IDENTITY-STORY-004 and GAME-STORY-013 have no BE sub-stories. Two backend changes decided in the architecture are part of the stories that need them: GAME-BE-012.1 rejects joining a match you already sit in (`409 CANNOT_JOIN_OWN_MATCH`, §5.3 Join flow, QS-S6), and GAME-BE-014.1 persists `winner_id` on the `Match` aggregate and returns it in every match view (ADR-008, QS-C7), each with an API-level pytest E2E scenario. The INFRA sub-stories reuse the `spa` container and its Vitest build stage (IDENTITY-INFRA-004.5) and, for the backend tests, the `kata-tests` image (GAME-INFRA-004.5). The inventory now has 17 stories.
+- **The event log (GAME-FE-014.2) was removed from the match view** at the user's request after GAME-STORY-014 was implemented. Its code and tests were removed in ee00406; GAME-FE-014.2 and its scenarios GAME-FE-014.2-S1 to S4 are marked *Withdrawn* in [game.md](game.md), and GAME-STORY-014-S1/S2 and GAME-FE-014.1-S3 now check that no event log is shown. GAME-STORY-014 stays implemented. Domain events still drive the board of GAME-STORY-013 (play area, damage indicator); the architecture marks QS-U5 as withdrawn.
 
 ---
 

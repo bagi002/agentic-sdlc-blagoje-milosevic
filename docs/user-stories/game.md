@@ -3170,7 +3170,7 @@ I WANT to see the match as a card-game board — my cards face up at the bottom,
 SO THAT I can read the state of the game at a glance and follow what happens, also with reduced motion
 ```
 
-> **Scope note:** today `MatchPage` renders plain text lines and one button per card, has no stylesheet, and after a card play rebuilds the hand from the cards on screen (`withPlayedCardRemoved`) instead of using the hand returned by the API (TD-07). This story replaces the view's layout and fixes TD-07. It keeps every accessible name and text that earlier scenarios test (`Your hand`, `Your turn`, `Opponent's turn`, `Health: 30`, `Mana: 2`, `Mana slots: 2`, `Opponent health: 27`, `Opponent hand size: 4`, `End Turn`, the `role="alert"` messages), so GAME-FE-004.1, GAME-FE-011.1 and GAME-FE-011.2 keep passing (QS-T4). It is independent of GAME-STORY-014; if the game-over banner and event log exist, the board places them (banner in the play area, log beside the board).
+> **Scope note:** today `MatchPage` renders plain text lines and one button per card, has no stylesheet, and after a card play rebuilds the hand from the cards on screen (`withPlayedCardRemoved`) instead of using the hand returned by the API (TD-07). This story replaces the view's layout and fixes TD-07. It keeps every accessible name and text that earlier scenarios test (`Your hand`, `Your turn`, `Opponent's turn`, `Health: 30`, `Mana: 2`, `Mana slots: 2`, `Opponent health: 27`, `Opponent hand size: 4`, `End Turn`, the `role="alert"` messages), so GAME-FE-004.1, GAME-FE-011.1 and GAME-FE-011.2 keep passing (QS-T4). It is independent of GAME-STORY-014; if the game-over banner exists, the board places it in the play area.
 >
 > **Test note:** jsdom does not run CSS animations, so no scenario waits for or measures an animation. Scenarios check state, labels, roles and the animation class names applied to elements; the stylesheet rules (`:root` variables, `prefers-reduced-motion`) are checked by reading the CSS file in a Vitest test. The end-to-end scenarios are App-level integration tests (Vitest + React Testing Library, `fetch` stubbed with `_match_view` responses).
 
@@ -3560,7 +3560,7 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 **Parent**: GAME-STORY-013
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GameBoard); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), "Board and animations"; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U7, QS-U8
 
-`GameBoard` lays out the match view in three `<section>` regions: `Opponent area` (OpponentHand, opponent health bar), `Play area` (played and revealed cards, game-over banner if present) and `Your area` (PlayerHand, health and mana bars, `End Turn`; the event log, if present, beside the board). The new state is applied in the same render as the response (state first, animation second); animation classes are added from the response's `events` and the hand-size change, and the play area is replaced on the next response. Animations never delay requests, polling or disabling of controls.
+`GameBoard` lays out the match view in three `<section>` regions: `Opponent area` (OpponentHand, opponent health bar), `Play area` (played and revealed cards, game-over banner if present) and `Your area` (PlayerHand, health and mana bars, `End Turn`). The new state is applied in the same render as the response (state first, animation second); animation classes are added from the response's `events` and the hand-size change, and the play area is replaced on the next response. Animations never delay requests, polling or disabling of controls.
 
 #### SCENARIO 1: Board regions are rendered in order
 
@@ -3648,20 +3648,22 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 
 ---
 
-# GAME-STORY-014: Match Outcome & Event Log
+# GAME-STORY-014: Match Outcome & Error Messages
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner, MatchPage — event log, API client); §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body), Turn execution flow); `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 6–9; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, API client and error mapping); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4, QS-U5, QS-U6, QS-C7; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Event Log, Game-Over Banner, winner_id
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over banner, API client); §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body), Turn execution flow); `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), steps 6–9; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI, Polling, API client and error mapping); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U4, QS-U6, QS-C7; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Game-Over Banner, winner_id
 **Pareto**: Supporting
 
 ```
 AS A player in a match
-I WANT to see clearly when the match is over and who won — also after a reload or a poll — read what happened in each turn, and get understandable messages when an action is rejected
-SO THAT I can follow the computer's or opponent's moves and never click on a dead match or a silent error
+I WANT to see clearly when the match is over and who won — also after a reload or a poll — and get understandable messages when an action is rejected
+SO THAT I never click on a dead match or a silent error
 ```
 
 > **Scope note:** today `MatchPage` keeps all controls active on a `FINISHED` match, ignores the `events` of every response and shows feedback only for `422` (TD-07). This story depends on IDENTITY-STORY-004 (API client and message table). The board layout and animations are GAME-STORY-013; this story only needs the existing match view. The winner is announced today only by the transient `GameWon` event, so `GET /matches/{id}` (poll, reload) cannot say who won; the story therefore persists `winner_id` on the `Match` aggregate and adds it to the match view (GAME-BE-014.1, ADR-008, QS-C7).
 >
-> **Outcome rule in the SPA:** the banner is driven only by the match view's `status` and `winner_id` (§5.3 Match view (response body), §8.6 Domain events in the UI): `You won` if `winner_id` equals the viewer's `player_id`, otherwise `You lost`. The `GameWon` event only adds a line to the event log. Because `winner_id` is persisted (ADR-008), the banner is the same after a card play, an end-turn, a poll and a reload. The SPA never derives the winner from health values (§5.4 Dependency rules).
+> **Outcome rule in the SPA:** the banner is driven only by the match view's `status` and `winner_id` (§5.3 Match view (response body), §8.6 Domain events in the UI): `You won` if `winner_id` equals the viewer's `player_id`, otherwise `You lost`. The `GameWon` event is not read by the banner. Because `winner_id` is persisted (ADR-008), the banner is the same after a card play, an end-turn, a poll and a reload. The SPA never derives the winner from health values (§5.4 Dependency rules).
+>
+> **Change after implementation:** the event log (GAME-FE-014.2) was removed from the match view on the user's decision; its code and tests were removed in ee00406. GAME-FE-014.2 and its scenarios are kept below as withdrawn. Domain events now feed only the board of GAME-STORY-013 (play area, animations, damage indicator).
 >
 > **Test note:** GAME-STORY-014-S1 to S4 are verified as App-level integration tests (Vitest + React Testing Library, `<App>` in a `MemoryRouter`, `fetch` stubbed with responses of the `_match_view` shape including `winner_id` and `events`). GAME-STORY-014-S5 is an API-level pytest E2E test in `tests/e2e/` (real Flask app, real services, temporary SQLite database, no mocks), like `tests/e2e/test_win_condition_e2e.py` of GAME-STORY-009. The event fields are covered by the pytest E2E suites of GAME-STORY-004 to GAME-STORY-010.
 
@@ -3681,11 +3683,11 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 **THEN**
 * the banner `You won` is shown in the same render as the `FINISHED` state
 * every card button and `End Turn` is disabled
-* the event log ends with `You played a 3-mana card`, `Computer took 3 damage`, `You won the match`
+* no event log is shown (no log lines)
 
 ---
 
-### SCENARIO 2: The computer's turn is listed in the event log and can end the match
+### SCENARIO 2: The computer's turn can end the match
 
 **Scenario ID**: GAME-STORY-014-S2
 
@@ -3697,9 +3699,9 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 * alice clicks `End Turn`
 
 **THEN**
-* the event log lists `You ended the turn`, `Computer played a 5-mana card`, `You took 5 damage`, `Computer won the match` in this order
 * the banner `You lost` is shown and all controls are disabled
-* no raw event type name (e.g. `CardPlayed`) appears on the page (QS-U5)
+* no event log is shown (no log lines)
+* no raw event type name (e.g. `CardPlayed`) appears on the page
 
 ---
 
@@ -3762,7 +3764,7 @@ SO THAT I can follow the computer's or opponent's moves and never click on a dea
 **Parent**: GAME-STORY-014
 **Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
 
-No new container; the banner, event log and error handling ship in the existing `spa` bundle.
+No new container; the banner and error handling ship in the existing `spa` bundle.
 
 ---
 
@@ -3771,7 +3773,7 @@ No new container; the banner, event log and error handling ship in the existing 
 **Parent**: GAME-STORY-014
 **Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-008 (Consequences); `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (MatchRepository); `docs/architecture/02-constraints.md` — CV-05 Explicit migrations; `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
 
-The aggregate is stored as JSON in the `matches.state` column (GAME-INFRA-004.2), so `winner_id` needs no new SQL column. Rows written before this change are updated by an explicit, idempotent data migration in `src/game/migrations.py`; its behaviour is specified with the repository in GAME-BE-014.1 (S6 to S8). Events stay unpersisted, and the event log lives in page state only; it covers what happened since the page was opened.
+The aggregate is stored as JSON in the `matches.state` column (GAME-INFRA-004.2), so `winner_id` needs no new SQL column. Rows written before this change are updated by an explicit, idempotent data migration in `src/game/migrations.py`; its behaviour is specified with the repository in GAME-BE-014.1 (S6 to S8). Events stay unpersisted.
 
 ---
 
@@ -3793,7 +3795,7 @@ The API already returns `events` as `{ "type": ..., ...fields }` objects in ever
 * `docker run --rm kata-tests` is executed
 
 **THEN**
-* the container exits with code 0, confirming that `CardPlayed`, `PlayerDamaged`, `BleedingOut`, `CardDiscarded`, `TurnEnded` and `GameWon` are returned with the fields the event log reads (`player_id`, `mana_cost`, `damage`, `winner_id`)
+* the container exits with code 0, confirming that `CardPlayed`, `PlayerDamaged`, `BleedingOut`, `CardDiscarded`, `TurnEnded` and `GameWon` are returned with their fields (`player_id`, `mana_cost`, `damage`, `winner_id`)
 
 ---
 
@@ -3813,7 +3815,7 @@ The end of a match is logged by the API as `game_won` (GAME-INFRA-009.4); reject
 
 No new npm or Python dependency; the `spa` image build of IDENTITY-INFRA-004.5 runs the new frontend tests and the `kata-tests` image of GAME-INFRA-004.5 runs the new backend tests.
 
-#### SCENARIO 1: Outcome and event-log tests pass in the spa image build
+#### SCENARIO 1: Outcome and error-message tests pass in the spa image build
 
 **Scenario ID**: GAME-INFRA-014.5-S1
 
@@ -3848,7 +3850,7 @@ No new npm or Python dependency; the `spa` image build of IDENTITY-INFRA-004.5 r
 **Parent**: GAME-STORY-014
 **Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-008; `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match, MatchRepository, Match view (response body), Turn execution flow); `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C7
 
-Add `winner_id: str | None` to the `Match` aggregate, `None` for every new match. `TurnEngine` sets it in the same step that sets `status` to `FINISHED`: in `play_card` to the active player when the opponent's health reaches 0 or below, in `begin_turn` to the opponent when Bleeding Out brings the active player to 0 or below. `GameWon` is still raised for the event log. `MatchRepository` stores `winner_id` in the JSON `state`; `load` treats a missing `winner_id` as `None`. An explicit data migration in `src/game/migrations.py` sets `winner_id` for existing `FINISHED` rows without one to the player whose opponent's health is 0 or below. `_match_view` includes `winner_id` in the response of every match endpoint (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`). The other endpoints keep their behaviour and still map every domain error to the §8.2 envelope.
+Add `winner_id: str | None` to the `Match` aggregate, `None` for every new match. `TurnEngine` sets it in the same step that sets `status` to `FINISHED`: in `play_card` to the active player when the opponent's health reaches 0 or below, in `begin_turn` to the opponent when Bleeding Out brings the active player to 0 or below. `GameWon` is still raised as a domain event. `MatchRepository` stores `winner_id` in the JSON `state`; `load` treats a missing `winner_id` as `None`. An explicit data migration in `src/game/migrations.py` sets `winner_id` for existing `FINISHED` rows without one to the player whose opponent's health is 0 or below. `_match_view` includes `winner_id` in the response of every match endpoint (`POST /matches`, `GET /matches/{id}`, `POST /matches/{id}/join`, `POST /matches/{id}/cards`, `POST /matches/{id}/end-turn`). The other endpoints keep their behaviour and still map every domain error to the §8.2 envelope.
 
 #### SCENARIO 1: A new match has no winner
 
@@ -4028,7 +4030,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 **THEN**
 * the `status` element shows `You lost` and all controls are disabled
 * with `winner_id` equal to the viewer's `player_id` instead, it shows `You won`
-* the event log is empty (no `GameWon` line is invented)
+* no event log is shown in either case
 
 #### SCENARIO 4: Polling stops when the match is finished
 
@@ -4046,10 +4048,13 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 
 ---
 
-### GAME-FE-014.2: Event log
+### GAME-FE-014.2: Event log (withdrawn)
 
+**Status**: Withdrawn (user decision, event log removed; tests removed in ee00406)
 **Parent**: GAME-STORY-014
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — event log); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U5; `docs/architecture/12-glossary.md` — Event Log
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage, the former event log row); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Domain events in the UI); §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U5 (withdrawn); `docs/architecture/12-glossary.md` — Event Log (dropped)
+
+> The text below is kept as history only; it is no longer a requirement.
 
 `MatchPage` shows an ordered list `<ol aria-label="Event log">`. The `events` of every play-card and end-turn response are appended in response order, one `<li>` per event; responses with no events (initial load, polling) append nothing. The log is page state and starts empty. The actor of an event is `You` when its `player_id` (or `winner_id`) is the viewer, otherwise `Computer` in a PvC match and `Opponent` in a PvP match.
 
@@ -4067,6 +4072,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 #### SCENARIO 1: A card play adds its lines
 
 **Scenario ID**: GAME-FE-014.2-S1
+**Status**: Withdrawn (user decision, event log removed; tests removed in ee00406)
 
 **GIVEN**
 * a PvC match where the event log is empty
@@ -4081,6 +4087,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 #### SCENARIO 2: The computer's turn after End Turn is listed line by line
 
 **Scenario ID**: GAME-FE-014.2-S2
+**Status**: Withdrawn (user decision, event log removed; tests removed in ee00406)
 
 **GIVEN**
 * a PvC match
@@ -4096,6 +4103,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 #### SCENARIO 3: Dud and Bleeding Out are described
 
 **Scenario ID**: GAME-FE-014.2-S3
+**Status**: Withdrawn (user decision, event log removed; tests removed in ee00406)
 
 **GIVEN**
 * a PvP match
@@ -4111,6 +4119,7 @@ When the match state has `status: FINISHED` (from a card play, an end-turn, a po
 #### SCENARIO 4: The log accumulates and ignores responses without events
 
 **Scenario ID**: GAME-FE-014.2-S4
+**Status**: Withdrawn (user decision, event log removed; tests removed in ee00406)
 
 **GIVEN**
 * the log already contains two lines from a card play
