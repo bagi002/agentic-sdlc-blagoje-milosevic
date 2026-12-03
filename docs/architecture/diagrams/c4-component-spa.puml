@@ -13,10 +13,10 @@ Container_Boundary(spa, "React SPA") {
     Component(register_page, "RegisterPage", "React component", "Registration form; navigates to /login on 201; shows 409 message")
     Component(login_page, "LoginPage", "React component", "Login form; stores the JWT via the session module and navigates to /matches")
     Component(matches_page, "MatchesPage", "React component", "Creates a PvP / PvC match. Target: join a PvP match by ID")
-    Component(match_page, "MatchPage", "React component", "Match view: hand, mana, health; plays cards, ends turn, polls while waiting. Target: game-over banner and event log")
+    Component(match_page, "MatchPage", "React component", "Match view: hand, mana, health; plays cards, ends turn, polls while waiting. Target: game-over banner")
     Component(session, "Session module", "auth.js", "Holds the JWT in a module variable (memory only). Target: also username and clearSession()")
     Component(api_client, "API client", "fetch wrapper (planned)", "Adds the Bearer header and maps HTTP errors to readable messages; 401 clears the session. Today each page calls fetch directly")
-    Component(board, "GameBoard", "React component (planned)", "Board layout: OpponentHand (face-down card backs) at the top, play area in the centre, PlayerHand (Card tiles) at the bottom; banner and event log")
+    Component(board, "GameBoard", "React component (planned)", "Board layout: OpponentHand (face-down card backs) at the top, play area in the centre, PlayerHand (Card tiles) at the bottom; game-over banner in the play area")
     Component(ui, "Shared UI components", "React components + global CSS (planned)", "Card tile (mana cost / damage), card back, health / mana bars, error message; CSS variables and CSS animations, no UI or animation library")
 }
 

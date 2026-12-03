@@ -173,7 +173,7 @@ Messages are rendered in one error component with `role="alert"`.
 
 ### Domain events in the UI (planned)
 
-The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view turns them into an **event log** — one readable line per event, e.g. "Computer played a 5-mana card", "You took 5 damage", "Bleeding Out: empty deck, 1 damage", "Overload: drawn card discarded", "Dud: 0-mana card dealt no damage". The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so the log only covers what happened since the page was opened.
+The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view uses them only for the board: the play area (played cards, the computer's cards revealed after End Turn), the board animations and the damage indicator on the health bars (see Game board and animations). There is no event log: a panel listing every event as a readable line was planned, but it was dropped on the user's decision. The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so these effects only cover the response that carried the events.
 
 ### Accessibility and testability
 
@@ -194,7 +194,7 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 |---|---|
 | Top — opponent | `OpponentHand`: face-down card backs, one per card of the opponent's `hand_size` (values stay hidden; the API never sends them); opponent health bar |
 | Centre — play area | Where played cards land; computer cards are revealed here briefly after End Turn; game-over banner |
-| Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn; event log beside the board |
+| Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn |
 
 **Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
 
@@ -209,6 +209,6 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 Rules for animations:
 
 - **State first, animation second.** The new state from the API is applied immediately; animations are decoration on top of it. Health, mana, hand size, turn and outcome are always present as accessible text and labels, so component tests check the same things whether or not an animation runs, and they never wait for an animation.
-- **`prefers-reduced-motion`.** Under `@media (prefers-reduced-motion: reduce)` all transitions and keyframes are switched off (or reduced to an instant change); the state changes and the event log stay the same.
+- **`prefers-reduced-motion`.** Under `@media (prefers-reduced-motion: reduce)` all transitions and keyframes are switched off (or reduced to an instant change); the state changes and the texts, labels and banner stay the same.
 - Animations never block input longer than they run and never delay polling or API calls; a game-over state disables controls at once, independent of a running animation.
 - jsdom (Vitest) does not run CSS animations, so tests stay deterministic.

@@ -20,7 +20,7 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **Deck** | The 20-card draw pile each player starts with. Cards are drawn from the deck at the start of each turn. The fixed deck composition (mana costs: 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8) is defined by the kata. |
 | **Domain Event** | Something that happened in the domain, named in the past tense (e.g. `CardPlayed`, `TurnEnded`). Events are raised by `TurnEngine`, accumulated on the `Match` aggregate, and included in the API response. They are in-process and not persisted. |
 | **Dud** | Special rule: a card with a mana cost of 0 deals no damage when played. The mana cost (0) is still deducted. |
-| **Event Log** | The planned part of the match view that lists the domain events returned by play-card and end-turn as readable lines (e.g. the computer's cards, Bleeding Out, Overload, Dud). |
+| **Event Log** | *Dropped.* A once-planned part of the match view that would have listed the domain events as readable lines; removed on the user's decision. Domain events now feed only the board animations, the damage indicator and the play area (§8.6). |
 | **Flask Blueprint** | A Flask mechanism for grouping related routes. The system uses two: `Auth Blueprint` (Identity context) and `Match Blueprint` (Game context). |
 | **Game (Bounded Context)** | The bounded context responsible for match lifecycle, turn engine, rule enforcement, and computer AI. Its aggregate root is `Match`. |
 | **Game Board** | The planned layout of the match view: opponent hand (card backs) at the top, play area in the centre, the player's hand (card tiles), health and mana bars at the bottom. |

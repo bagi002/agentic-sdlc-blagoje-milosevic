@@ -165,7 +165,7 @@ TC-03 mandates a React 18 SPA, but ADR-001 does not say how the SPA is structure
 Domain events are transient (ADR-004, §8.5): they exist only in the response of the request that raised them. The winner of a match is announced only by the `GameWon` event. A player who learns about the end of the match by polling, by reloading the page, or by opening the match later receives `status: FINISHED` from `GET /matches/{id}` but no `GameWon` event, so neither the API nor the SPA can say who won.
 
 **Decision:**
-Add `winner_id` to the `Match` aggregate. It is `null` while the match is `ACTIVE` and is set to the winner's `player_id` in the same `TurnEngine` step that sets `status` to `FINISHED` (`play_card` after damage, `begin_turn` after Bleeding Out). `MatchRepository` stores it with the rest of the aggregate, and the match view of every match endpoint includes `winner_id`. `GameWon` stays as an event for the event log.
+Add `winner_id` to the `Match` aggregate. It is `null` while the match is `ACTIVE` and is set to the winner's `player_id` in the same `TurnEngine` step that sets `status` to `FINISHED` (`play_card` after damage, `begin_turn` after Bleeding Out). `MatchRepository` stores it with the rest of the aggregate, and the match view of every match endpoint includes `winner_id`. `GameWon` stays as a domain event; the SPA does not read it (the planned event log that would have shown it was dropped on the user's decision).
 
 **Rationale:**
 - The outcome is state, not just an event; state must survive the request.
