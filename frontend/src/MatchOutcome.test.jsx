@@ -150,3 +150,53 @@ test(
     ])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-014-S2
+// Given: alice has health=4 in a PvC match and it is her turn;
+//        POST /api/matches/m-1/end-turn returns 200 with status=FINISHED,
+//        winner_id=computer and events TurnEnded (alice), CardPlayed
+//        (computer, 5), PlayerDamaged (alice, 5, health -1), GameWon
+//        (winner computer)
+// When:  alice clicks End Turn
+// Then:  the event log lists the four lines in order; the banner "You lost"
+//        is shown and all controls are disabled; no raw event type name
+//        appears on the page (QS-U5)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_014_s2_given_alice_health_4_in_pvc_when_click_end_turn_and_computer_wins_then_log_lists_turn_and_you_lost',
+  async () => {
+    // GIVEN
+    const lost = pvcMatchForAlice({ health: -1, mana: 3, handCosts: [3, 1, 2] })
+    lost.status = 'FINISHED'
+    lost.winner_id = 'computer'
+    lost.active_player_id = 'computer'
+    lost.events = [
+      { type: 'TurnEnded', player_id: ALICE_ID },
+      { type: 'CardPlayed', player_id: 'computer', mana_cost: 5 },
+      { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 5, health: -1 },
+      { type: 'GameWon', winner_id: 'computer' },
+    ]
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ health: 4 })))
+      .mockResolvedValueOnce(jsonResponse(200, lost))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You lost')
+    expect(eventLogLines()).toEqual([
+      'You ended the turn',
+      'Computer played a 5-mana card',
+      'You took 5 damage',
+      'Computer won the match',
+    ])
+    expectAllControlsDisabled()
+    for (const typeName of ['TurnEnded', 'CardPlayed', 'PlayerDamaged', 'GameWon']) {
+      expect(screen.queryByText(new RegExp(typeName))).not.toBeInTheDocument()
+    }
+  }
+)
