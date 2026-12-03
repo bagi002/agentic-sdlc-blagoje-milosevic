@@ -24,6 +24,37 @@ function renderApp(path) {
   )
 }
 
+// alice's view of the PvC match m-1 (_match_view shape) while it is her turn.
+const ALICE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+const PVC_MATCH_M1 = {
+  match_id: 'm-1',
+  mode: 'PvC',
+  status: 'ACTIVE',
+  phase: 'PLAY',
+  active_player_id: ALICE_ID,
+  winner_id: null,
+  players: [
+    {
+      player_id: ALICE_ID,
+      health: 30,
+      mana_slots: 1,
+      mana: 1,
+      hand_size: 4,
+      deck_size: 16,
+      hand: [0, 1, 2, 3].map((cost) => ({ mana_cost: cost })),
+    },
+    {
+      player_id: 'computer',
+      health: 30,
+      mana_slots: 0,
+      mana: 0,
+      hand_size: 3,
+      deck_size: 17,
+    },
+  ],
+  events: [],
+}
+
 function jsonResponse(status, body) {
   return { ok: status < 400, status, json: async () => body }
 }
@@ -454,5 +485,37 @@ test(
     const banner = screen.getByRole('banner')
     expect(banner).toHaveTextContent('Signed in as alice')
     expect(within(banner).getByRole('link', { name: 'Main menu' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S2
+// Given: alice is signed in and on /menu; POST /api/matches returns 201 with
+//        the PvC match view of m-1 (her turn, PLAY phase) and
+//        GET /api/matches/m-1 returns the same state
+// When:  alice clicks "Play vs Computer"
+// Then:  exactly one POST /api/matches with body { "mode": "PvC" } was sent
+//        (QS-U9); the browser is on /matches/m-1 and shows "Your turn"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_015_s2_given_alice_on_menu_when_click_play_vs_computer_then_one_pvc_create_and_match_view_shows_your_turn',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    global.fetch = vi.fn(async (_url, { method }) =>
+      jsonResponse(method === 'POST' ? 201 : 200, PVC_MATCH_M1)
+    )
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Play vs Computer' }))
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
+    const posts = global.fetch.mock.calls.filter(([, options]) => options.method === 'POST')
+    expect(posts.map(([url, options]) => [url, JSON.parse(options.body)])).toEqual([
+      ['/api/matches', { mode: 'PvC' }],
+    ])
   }
 )
