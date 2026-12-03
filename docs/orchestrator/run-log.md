@@ -135,3 +135,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-012.5-S1 covered by the spa image build (Dockerfile runs npm test); GAME-INFRA-012.5-S2 covered by the kata-tests image and the docker-test hook / CI; GAME-INFRA-012.1-012.4 have no scenarios (shared or N/A per the bundle).
 - Verification: pytest 133 passed / 9 skipped, FE 50 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-014 — Match Outcome & Event Log
+
+- Started: 2026-12-03 20:21, start commit a2dc203; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 29 committed: GAME-BE-014.1-S1 e2b9f1b, GAME-BE-014.1-S2 ed8683d, GAME-BE-014.1-S3 0096012, GAME-BE-014.1-S4 6660ed3, GAME-BE-014.1-S5 c1b1911, GAME-BE-014.1-S6 572190c, GAME-BE-014.1-S7 7017d7c, GAME-BE-014.1-S8 e86d7f4, GAME-BE-014.1-S9 664a594, GAME-FE-014.1-S1 6466352, GAME-FE-014.1-S2 a55b060, GAME-FE-014.1-S3 685d5d6, GAME-FE-014.1-S4 12aacfc, GAME-FE-014.2-S1 a92364e, GAME-FE-014.2-S2 590f134, GAME-FE-014.2-S3 5b27b72, GAME-FE-014.2-S4 6285e07, GAME-FE-014.3-S1 9a9725a, GAME-FE-014.3-S2 35e9e21, GAME-FE-014.3-S3 15da785, GAME-FE-014.3-S4 c1a4774, GAME-FE-014.3-S5 b6caca5, GAME-FE-014.3-S6 eea1952, GAME-FE-014.3-S7 891b6b4, GAME-STORY-014-S1 598da67, GAME-STORY-014-S2 0f9970a, GAME-STORY-014-S3 b5fc1fc, GAME-STORY-014-S4 c8c25c8, GAME-STORY-014-S5 595d2e6
+- Covered / N/A: GAME-INFRA-014.3-S1 covered by docker run --rm kata-tests (test_match_events.py and tests/e2e); GAME-INFRA-014.5-S1 covered by the spa image build npm test step; GAME-INFRA-014.5-S2 covered by the kata-tests container run (GAME-BE-014.1 and GAME-STORY-014-S5 tests); GAME-INFRA-014.1/014.2/014.4 have no scenarios (014.2 migration tested in GAME-BE-014.1-S6..S8). Known gap: errors during background polling are not shown (no scenario covers it).
+- Verification: pytest 143 passed / 9 skipped, FE 69 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
