@@ -12,9 +12,9 @@ export default function AppHeader() {
   }
 
   return (
-    <header>
+    <header className="app-header">
       <p>Signed in as {getUsername()}</p>
-      <button type="button" onClick={logout}>
+      <button type="button" className="button-secondary" onClick={logout}>
         Logout
       </button>
     </header>

@@ -36,10 +36,10 @@ export default function MatchesPage() {
   }
 
   return (
-    <>
-      <form onSubmit={handleCreate}>
+    <main className="page">
+      <form className="panel" onSubmit={handleCreate}>
         <h1>Create a match</h1>
-        <div>
+        <div className="choice">
           <input
             id="mode-pvp"
             type="radio"
@@ -50,7 +50,7 @@ export default function MatchesPage() {
           />
           <label htmlFor="mode-pvp">Player vs Player</label>
         </div>
-        <div>
+        <div className="choice">
           <input
             id="mode-pvc"
             type="radio"
@@ -63,18 +63,20 @@ export default function MatchesPage() {
         </div>
         <button type="submit">Create</button>
       </form>
-      <form onSubmit={handleJoin}>
+      <form className="panel" onSubmit={handleJoin}>
         <h2>Join a match</h2>
-        <label htmlFor="join-match-id">Match ID</label>
-        <input
-          id="join-match-id"
-          type="text"
-          value={matchId}
-          onChange={(e) => setMatchId(e.target.value)}
-        />
+        <div>
+          <label htmlFor="join-match-id">Match ID</label>
+          <input
+            id="join-match-id"
+            type="text"
+            value={matchId}
+            onChange={(e) => setMatchId(e.target.value)}
+          />
+        </div>
         <button type="submit">Join</button>
         <ErrorMessage message={error} />
       </form>
-    </>
+    </main>
   )
 }

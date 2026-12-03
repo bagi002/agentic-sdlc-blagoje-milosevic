@@ -29,32 +29,34 @@ export default function RegisterPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Register</h1>
-      <div>
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        {usernameError && <span>{usernameError}</span>}
-      </div>
-      <div>
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </div>
-      <ErrorMessage message={error} />
-      <button type="submit">Submit</button>
-      <p>
-        Already registered? <Link to="/login">Log in</Link>
-      </p>
-    </form>
+    <main className="page">
+      <form className="panel" onSubmit={handleSubmit}>
+        <h1>Register</h1>
+        <div>
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          {usernameError && <span className="field-error">{usernameError}</span>}
+        </div>
+        <div>
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <ErrorMessage message={error} />
+        <button type="submit">Submit</button>
+        <p>
+          Already registered? <Link to="/login">Log in</Link>
+        </p>
+      </form>
+    </main>
   )
 }

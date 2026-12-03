@@ -33,32 +33,34 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Login</h1>
-      <div>
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-      </div>
-      <div>
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {passwordError && <span>{passwordError}</span>}
-      </div>
-      <ErrorMessage message={error} />
-      <button type="submit">Login</button>
-      <p>
-        No account yet? <Link to="/register">Register</Link>
-      </p>
-    </form>
+    <main className="page">
+      <form className="panel" onSubmit={handleSubmit}>
+        <h1>Login</h1>
+        <div>
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {passwordError && <span className="field-error">{passwordError}</span>}
+        </div>
+        <ErrorMessage message={error} />
+        <button type="submit">Login</button>
+        <p>
+          No account yet? <Link to="/register">Register</Link>
+        </p>
+      </form>
+    </main>
   )
 }

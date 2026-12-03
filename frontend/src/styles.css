@@ -363,6 +363,7 @@ input[type='radio'] {
 }
 
 .board__area--opponent {
+  padding-top: var(--space-4);
   padding-bottom: var(--space-3);
   border-bottom: 1px dashed rgba(226, 176, 74, 0.25);
 }
@@ -639,7 +640,7 @@ button.card {
 }
 
 .hand__slot {
-  margin: 0 -10px;
+  margin: 0 -5px;
   transform: rotate(var(--card-tilt, 0deg));
   transform-origin: 50% 120%;
 }
@@ -734,8 +735,8 @@ button.card {
 /* −N label floating over the hit player's health bar. */
 .damage-indicator {
   position: absolute;
-  top: -10px;
-  left: 50%;
+  top: -20px;
+  left: 86%;
   z-index: 3;
   transform: translate(-50%, -8px);
   font-family: var(--font-display);
@@ -744,6 +745,95 @@ button.card {
   color: var(--color-damage);
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 2px 0 #5a0d12;
   pointer-events: none;
+}
+
+/* ── Responsive: tablet and phone widths ──────────────────────────────── */
+
+@media (max-width: 960px) {
+  .match-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-log {
+    position: static;
+    max-height: 240px;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --card-width: 68px;
+    --card-height: 96px;
+  }
+
+  .match-page {
+    padding: var(--space-2);
+  }
+
+  .board {
+    min-height: 0;
+    padding: var(--space-2);
+    border-width: 6px;
+    border-radius: var(--radius-lg);
+  }
+
+  .board__area--play {
+    min-height: 150px;
+    padding: var(--space-2);
+  }
+
+  .hand {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+    padding: var(--space-3) var(--space-2) 0;
+  }
+
+  .hand__slot {
+    margin: 0 -6px;
+  }
+
+  .opponent-hand .card {
+    --card-width: 44px;
+    --card-height: 62px;
+  }
+
+  .opponent-hand__slot {
+    margin: 0 -10px;
+  }
+
+  .card__gem {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .card__art {
+    top: 12px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .card__damage {
+    font-size: 0.6rem;
+    padding: 1px var(--space-1);
+  }
+
+  .board__stats .stat {
+    flex: 1 1 100%;
+  }
+
+  .end-turn {
+    width: 100%;
+  }
+
+  .banner--game-over {
+    padding: var(--space-2) var(--space-5);
+    font-size: 1.5rem;
+  }
+
+  .panel {
+    padding: var(--space-5) var(--space-4);
+  }
 }
 
 /* ── Animations (08 §8.6 Game board and animations) ──────────────────────
