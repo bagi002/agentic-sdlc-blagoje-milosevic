@@ -1,4 +1,4 @@
-"""GAME-BE-001.2: new_match builds a Match aggregate with opening hands."""
+"""GAME-BE-001.2 / 014.1: new_match builds a Match aggregate with opening hands."""
 
 from game.match import COMPUTER_ID, new_match
 
@@ -45,3 +45,16 @@ def test_game_be_001_2_s2_given_pvp_mode_when_new_match_then_no_second_participa
     assert match.players[1].player_id is None
     assert match.status == "ACTIVE"
     assert match.phase == "AWAITING_START"
+
+
+def test_game_be_014_1_s1_given_match_factory_when_new_match_pvp_and_pvc_then_active_and_no_winner():  # noqa: E501
+    # GIVEN
+    creator_id = _ALICE_ID
+
+    # WHEN
+    matches = [new_match(creator_id, "PvP"), new_match(creator_id, "PvC")]
+
+    # THEN
+    for match in matches:
+        assert match.status == "ACTIVE"
+        assert match.winner_id is None

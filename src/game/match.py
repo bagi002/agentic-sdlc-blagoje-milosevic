@@ -111,6 +111,8 @@ class Match:
     phase: str
     active_player_id: str
     players: tuple[PlayerState, PlayerState]
+    # Persisted winner (ADR-008): None while ACTIVE, set together with FINISHED.
+    winner_id: str | None = None
     # Transient domain events of the current request (08 §8.5); not part of
     # the aggregate's persisted state, so they do not take part in equality.
     events: tuple = field(default=(), compare=False)
