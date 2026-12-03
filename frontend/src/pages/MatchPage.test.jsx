@@ -787,3 +787,41 @@ test(
     expect(screen.queryByText(/409/)).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S7
+// Given: the end-turn response is 500
+// When:  the response is received
+// Then:  the alert shows "Something went wrong. Please try again." and the
+//        displayed state is unchanged
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s7_given_end_turn_response_500_when_received_then_generic_alert_and_state_unchanged',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ mana: 2, handCosts: [1, 4] })))
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new SyntaxError('Unexpected token <')
+        },
+      })
+    renderMatchPage()
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.'
+    )
+    expect(screen.getByText('Your turn')).toBeInTheDocument()
+    expect(screen.getByText('Mana: 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '4 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'End Turn' })).toBeEnabled()
+  }
+)
