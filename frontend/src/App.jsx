@@ -4,6 +4,7 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MatchesPage from './pages/MatchesPage.jsx'
 import MatchPage from './pages/MatchPage.jsx'
+import MenuPage from './pages/MenuPage.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import { onUnauthorized } from './api.js'
 import { getToken } from './auth.js'
@@ -23,6 +24,11 @@ function RequireSession() {
   )
 }
 
+// The root URL follows the session: the menu with a token, otherwise login.
+function RootRedirect() {
+  return <Navigate to={getToken() === null ? '/login' : '/menu'} replace />
+}
+
 export default function App() {
   const navigate = useNavigate()
 
@@ -33,10 +39,11 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<RootRedirect />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireSession />}>
+        <Route path="/menu" element={<MenuPage />} />
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/matches/:id" element={<MatchPage />} />
       </Route>

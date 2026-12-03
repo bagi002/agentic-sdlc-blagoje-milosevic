@@ -129,7 +129,14 @@ test(
     )
 
     // THEN
-    expect(Object.keys(pageSources)).toHaveLength(4)
+    expect(Object.keys(pageSources)).toEqual(
+      expect.arrayContaining([
+        './pages/RegisterPage.jsx',
+        './pages/LoginPage.jsx',
+        './pages/MatchesPage.jsx',
+        './pages/MatchPage.jsx',
+      ])
+    )
     expect(pagesCallingFetch).toEqual([])
   }
 )
