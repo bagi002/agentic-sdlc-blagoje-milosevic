@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import PlayerHand from '../components/PlayerHand.jsx'
 
 // While it is not the player's turn the view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
@@ -131,15 +132,7 @@ export default function MatchPage() {
       <p>Opponent health: {opponent.health}</p>
       <p>Opponent hand size: {opponent.hand_size}</p>
       <ErrorMessage message={error} />
-      <ul aria-label="Your hand">
-        {me.hand.map((card, index) => (
-          <li key={index}>
-            <button type="button" onClick={() => playCard(index)} disabled={finished}>
-              {card.mana_cost} mana
-            </button>
-          </li>
-        ))}
-      </ul>
+      <PlayerHand hand={me.hand} disabled={finished} onPlay={playCard} />
       {(isMyTurn || finished) && (
         <button type="button" onClick={endTurn} disabled={finished}>
           End Turn

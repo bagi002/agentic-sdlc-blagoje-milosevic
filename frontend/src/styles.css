@@ -310,6 +310,135 @@ input[type='radio'] {
   font-weight: 600;
 }
 
+/* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
+
+.card {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: var(--card-width);
+  height: var(--card-height);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  user-select: none;
+}
+
+.card--face {
+  color: var(--color-card-ink);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.7), transparent 55%),
+    linear-gradient(160deg, var(--color-card-face) 0%, #eadbb8 100%);
+  border: 3px solid var(--color-card-face-edge);
+  outline: 1px solid rgba(0, 0, 0, 0.45);
+  outline-offset: -1px;
+}
+
+/* A hand tile is a button: reset the generic button look. */
+button.card {
+  min-height: 0;
+  font-weight: 400;
+  letter-spacing: normal;
+  filter: none;
+  transform: none;
+}
+
+.card__gem {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(circle at 35% 30%, #9cc8ff 0%, var(--color-mana) 45%, var(--color-mana-dark) 100%);
+  border: 2px solid #dbe9ff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(61, 139, 253, 0.55);
+}
+
+.card__art {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 2px solid rgba(90, 29, 43, 0.55);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(circle, rgba(224, 72, 79, 0.85) 0 22%, transparent 24%),
+    repeating-linear-gradient(45deg, rgba(90, 29, 43, 0.18) 0 4px, transparent 4px 8px);
+}
+
+.card__damage {
+  position: relative;
+  padding: 2px var(--space-2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: linear-gradient(180deg, var(--color-health), var(--color-health-dark));
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* ── Player hand: fanned, slightly overlapping tiles ─────────────────── */
+
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: calc(var(--card-height) + var(--space-5));
+  margin: 0;
+  padding: var(--space-4) var(--space-4) 0;
+  list-style: none;
+}
+
+.hand__slot {
+  margin: 0 -10px;
+  transform: rotate(var(--card-tilt, 0deg));
+  transform-origin: 50% 120%;
+}
+
+.hand__slot:nth-child(odd) {
+  --card-tilt: -3deg;
+}
+
+.hand__slot:nth-child(even) {
+  --card-tilt: 3deg;
+}
+
+.hand__slot:hover,
+.hand__slot:focus-within {
+  z-index: 2;
+}
+
+.hand .card {
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.hand .card:hover:not(:disabled),
+.hand .card:focus-visible {
+  transform: translateY(-22px) scale(1.06);
+  box-shadow: var(--shadow-lg), 0 0 18px rgba(245, 200, 98, 0.55);
+}
+
+.hand .card:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.45) brightness(0.72);
+}
+
 /* ── Animations (08 §8.6 Game board and animations) ──────────────────────
    State first, animation second: every class only decorates a state that
    is already rendered, so nothing waits for an animation. */
@@ -368,7 +497,7 @@ input[type='radio'] {
   }
   100% {
     opacity: 1;
-    transform: translateX(0) rotate(var(--card-tilt, 0deg));
+    transform: translateX(0) rotate(0deg);
   }
 }
 

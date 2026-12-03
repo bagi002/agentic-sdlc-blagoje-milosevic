@@ -70,7 +70,7 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
 
     // THEN
     await waitFor(() =>
@@ -125,13 +125,13 @@ test(
     expect(screen.getByText('Opponent health: 30')).toBeInTheDocument()
 
     // WHEN
-    await userEvent.click(screen.getByRole('button', { name: '3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play card, 3 mana' }))
 
     // THEN
     expect(await screen.findByText('Mana: 0')).toBeInTheDocument()
     expect(screen.getByText('Opponent health: 27')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '3 mana' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play card, 3 mana' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 1 mana' })).toBeInTheDocument()
     expect(heading).toBeInTheDocument()
     expect(global.fetch).toHaveBeenCalledTimes(2)
   }
@@ -163,7 +163,7 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '4 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 4 mana' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -171,8 +171,8 @@ test(
     )
     expect(screen.queryByText(/422/)).not.toBeInTheDocument()
     expect(screen.getByText('Mana: 2')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '4 mana' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 4 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 1 mana' })).toBeInTheDocument()
   }
 )
 
@@ -197,8 +197,8 @@ test(
     renderMatchPage()
 
     // THEN
-    expect(await screen.findByRole('button', { name: '1 mana' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '3 mana' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Play card, 1 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 3 mana' })).toBeInTheDocument()
     expect(screen.getByText('Mana: 2')).toBeInTheDocument()
     expect(screen.getByText('Mana slots: 2')).toBeInTheDocument()
     expect(screen.getByText('Opponent health: 27')).toBeInTheDocument()
@@ -332,11 +332,11 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
 
     // THEN
     expect(await screen.findByRole('status')).toHaveTextContent('You won')
-    expect(screen.getByRole('button', { name: '1 mana' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Play card, 1 mana' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
     expect(screen.queryByText('Your turn')).not.toBeInTheDocument()
   }
@@ -501,7 +501,7 @@ test(
       .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 3, handCosts: [3, 1] })))
       .mockResolvedValueOnce(jsonResponse(200, afterPlay))
     renderMatchPage()
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
 
     // WHEN
     await screen.findByText('Mana: 0')
@@ -594,7 +594,7 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '0 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 0 mana' }))
     await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
 
     // THEN
@@ -637,11 +637,11 @@ test(
       .mockResolvedValueOnce(jsonResponse(200, afterSecondPlay))
       .mockResolvedValueOnce(jsonResponse(200, polled))
     renderMatchPage()
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
     await waitFor(() => expect(eventLogLines()).toHaveLength(2))
 
     // WHEN
-    await userEvent.click(screen.getByRole('button', { name: '1 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }))
     await screen.findByText("Opponent's turn")
     await vi.advanceTimersByTimeAsync(2000)
     await screen.findByText('Your turn')
@@ -679,14 +679,14 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent('Please check card_index.')
     const hand = screen.getByRole('list', { name: 'Your hand' })
-    expect(within(hand).getAllByRole('button').map((card) => card.textContent)).toEqual([
-      '3 mana',
-      '1 mana',
+    expect(within(hand).getAllByRole('button').map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Play card, 3 mana',
+      'Play card, 1 mana',
     ])
   }
 )
@@ -780,7 +780,7 @@ test(
     renderMatchPage()
 
     // WHEN
-    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent('This match is already finished.')
@@ -820,8 +820,8 @@ test(
     )
     expect(screen.getByText('Your turn')).toBeInTheDocument()
     expect(screen.getByText('Mana: 2')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '1 mana' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '4 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 1 mana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play card, 4 mana' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'End Turn' })).toBeEnabled()
   }
 )

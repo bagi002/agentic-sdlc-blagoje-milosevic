@@ -1,0 +1,105 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { vi } from 'vitest'
+import MatchPage from './MatchPage.jsx'
+import { setToken } from '../auth.js'
+
+// GAME-STORY-013 FE scenarios: the match view rendered as a game board
+// (GameBoard, PlayerHand, Card, OpponentHand, HealthBar / ManaBar).
+
+const ALICE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+const BOB_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+
+// alice's view of match m-1 as GET /api/matches/m-1 returns it (_match_view).
+function boardMatch({
+  handCosts = [1, 3, 0],
+  health = 30,
+  mana = 2,
+  manaSlots = 2,
+  opponentHealth = 30,
+  opponentHandSize = 3,
+  activePlayerId = ALICE_ID,
+  events = [],
+} = {}) {
+  return {
+    match_id: 'm-1',
+    mode: 'PvP',
+    status: 'ACTIVE',
+    phase: 'PLAY',
+    active_player_id: activePlayerId,
+    winner_id: null,
+    players: [
+      {
+        player_id: ALICE_ID,
+        health,
+        mana_slots: manaSlots,
+        mana,
+        hand_size: handCosts.length,
+        deck_size: 10,
+        hand: handCosts.map((cost) => ({ mana_cost: cost })),
+      },
+      {
+        player_id: BOB_ID,
+        health: opponentHealth,
+        mana_slots: 2,
+        mana: 0,
+        hand_size: opponentHandSize,
+        deck_size: 10,
+      },
+    ],
+    events,
+  }
+}
+
+function jsonResponse(status, body) {
+  return { ok: status < 400, status, json: async () => body }
+}
+
+function renderMatchPage() {
+  return render(
+    <MemoryRouter initialEntries={['/matches/m-1']}>
+      <Routes>
+        <Route path="/matches/:id" element={<MatchPage />} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
+beforeEach(() => {
+  setToken('header.payload.signature')
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.2-S1
+// Given: the viewer's hand has mana costs [3, 0] and it is the viewer's turn
+// When:  the match view renders
+// Then:  the list "Your hand" has two buttons named "Play card, 3 mana" and
+//        "Play card, 0 mana"; the first tile shows "3 damage", the second
+//        "0 damage"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_2_s1_given_hand_3_0_on_viewers_turn_when_view_renders_then_tiles_show_mana_cost_and_damage',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [3, 0] })))
+
+    // WHEN
+    renderMatchPage()
+
+    // THEN
+    const hand = await screen.findByRole('list', { name: 'Your hand' })
+    const tiles = within(hand).getAllByRole('button')
+    expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual([
+      'Play card, 3 mana',
+      'Play card, 0 mana',
+    ])
+    expect(within(hand).getByRole('button', { name: 'Play card, 3 mana' })).toBe(tiles[0])
+    expect(within(tiles[0]).getByText('3 damage')).toBeInTheDocument()
+    expect(within(tiles[1]).getByText('0 damage')).toBeInTheDocument()
+  }
+)
