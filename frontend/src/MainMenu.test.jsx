@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -341,5 +341,37 @@ test(
     expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.3-S1
+// Given: the session holds a token and the username alice
+// When:  <App> is rendered at /menu, at /matches and at /matches/m-1 (each
+//        separately)
+// Then:  on each page the banner landmark contains a link "Main menu" with
+//        href /menu, the text "Signed in as alice" and the button "Logout"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_3_s1_given_session_for_alice_when_render_each_guarded_page_then_banner_has_main_menu_link',
+  () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    global.fetch = vi.fn().mockReturnValue(new Promise(() => {}))
+
+    for (const path of ['/menu', '/matches', '/matches/m-1']) {
+      // WHEN
+      renderApp(path)
+
+      // THEN
+      const banner = screen.getByRole('banner')
+      expect(within(banner).getByRole('link', { name: 'Main menu' })).toHaveAttribute(
+        'href',
+        '/menu'
+      )
+      expect(banner).toHaveTextContent('Signed in as alice')
+      expect(within(banner).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
+      cleanup()
+    }
   }
 )

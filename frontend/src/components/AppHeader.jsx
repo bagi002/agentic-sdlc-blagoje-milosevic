@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { getUsername } from '../auth.js'
 import { useLogout } from '../useLogout.js'
 
@@ -7,6 +8,7 @@ export default function AppHeader() {
 
   return (
     <header className="app-header">
+      <Link to="/menu">Main menu</Link>
       <p>Signed in as {getUsername()}</p>
       <button type="button" className="button-secondary" onClick={logout}>
         Logout
