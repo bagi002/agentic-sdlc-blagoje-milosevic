@@ -60,9 +60,23 @@ export default function GuidePage() {
         <p>Play a card by paying its mana cost; it deals that much damage to your opponent.</p>
         <p>Play as many cards as your mana allows, then end your turn.</p>
       </Section>
-      <Section title="Bleeding Out" />
-      <Section title="Overload" />
-      <Section title="Dud" />
+      <Section title="Bleeding Out">
+        <div className="guide__empty-deck" role="img" aria-label="Empty deck" />
+        <p>If your deck is empty when you have to draw, you take 1 damage instead.</p>
+      </Section>
+      <Section title="Overload">
+        <CardBack label="Card in hand" />
+        <CardBack label="Card in hand" />
+        <CardBack label="Card in hand" />
+        <CardBack label="Card in hand" />
+        <CardBack label="Card in hand" />
+        <CardBack label="Discarded card" />
+        <p>If you already hold 5 cards, the card you draw is discarded.</p>
+      </Section>
+      <Section title="Dud">
+        <Card manaCost={0} label="Card, 0 mana" />
+        <p>A 0-mana card costs nothing and deals no damage.</p>
+      </Section>
       <Section title="Winning">
         <p>When a player's health drops to 0 or below, the other player wins the match.</p>
       </Section>

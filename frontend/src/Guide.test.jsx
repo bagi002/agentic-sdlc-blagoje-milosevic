@@ -44,6 +44,25 @@ function section(name) {
   return screen.getByRole('region', { name })
 }
 
+function expectSpecialRulesExplained() {
+  const bleedingOut = section('Bleeding Out')
+  expect(bleedingOut).toHaveTextContent(
+    'If your deck is empty when you have to draw, you take 1 damage instead.'
+  )
+  expect(within(bleedingOut).getAllByRole('img', { name: 'Empty deck' })).toHaveLength(1)
+
+  const overload = section('Overload')
+  expect(overload).toHaveTextContent(
+    'If you already hold 5 cards, the card you draw is discarded.'
+  )
+  expect(within(overload).getAllByRole('img', { name: 'Card in hand' })).toHaveLength(5)
+  expect(within(overload).getAllByRole('img', { name: 'Discarded card' })).toHaveLength(1)
+
+  const dud = section('Dud')
+  expect(dud).toHaveTextContent('A 0-mana card costs nothing and deals no damage.')
+  expect(within(dud).getByRole('img', { name: 'Card, 0 mana' })).toHaveTextContent('0 damage')
+}
+
 beforeEach(() => {
   clearSession()
   global.fetch = vi.fn()
@@ -238,5 +257,26 @@ test(
     expect(winning).toHaveTextContent(
       "When a player's health drops to 0 or below, the other player wins the match."
     )
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-016.2-S5
+// Given: <App> is rendered at /guide
+// When:  the sections "Bleeding Out", "Overload" and "Dud" are read
+// Then:  each contains its sentence; "Bleeding Out" has one image "Empty
+//        deck", "Overload" exactly 5 images "Card in hand" and 1 "Discarded
+//        card", "Dud" one image "Card, 0 mana" containing "0 damage"; no
+//        element in the guide is a button
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_016_2_s5_given_guide_when_special_rules_read_then_sentences_and_illustrations_shown_without_buttons',
+  () => {
+    // GIVEN
+    renderApp('/guide')
+
+    // WHEN / THEN
+    expectSpecialRulesExplained()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   }
 )
