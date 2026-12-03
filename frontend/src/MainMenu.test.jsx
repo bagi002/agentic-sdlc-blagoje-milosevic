@@ -34,6 +34,16 @@ async function logInAsAlice() {
   await userEvent.click(screen.getByRole('button', { name: 'Login' }))
 }
 
+function expectMenuEntriesInOrder() {
+  const entries = [...screen.getByRole('main').querySelectorAll('a, button')]
+  expect(entries.map((entry) => [entry.tagName, entry.textContent])).toEqual([
+    ['BUTTON', 'Play vs Computer'],
+    ['A', 'Play vs Player'],
+    ['A', 'Guide'],
+    ['BUTTON', 'Log out'],
+  ])
+}
+
 beforeEach(() => {
   clearSession()
   global.fetch = vi.fn()
@@ -187,13 +197,7 @@ test(
 
     // THEN
     expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
-    const entries = [...screen.getByRole('main').querySelectorAll('a, button')]
-    expect(entries.map((entry) => [entry.tagName, entry.textContent])).toEqual([
-      ['BUTTON', 'Play vs Computer'],
-      ['A', 'Play vs Player'],
-      ['A', 'Guide'],
-      ['BUTTON', 'Log out'],
-    ])
+    expectMenuEntriesInOrder()
     expect(screen.getByRole('link', { name: 'Play vs Player' })).toHaveAttribute('href', '/matches')
     expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide')
     expect(global.fetch).not.toHaveBeenCalled()
@@ -421,5 +425,34 @@ test(
       expect(screen.queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument()
       cleanup()
     }
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S1
+// Given: no session and the player opens /login directly; POST /api/auth/login
+//        returns 200 with a token
+// When:  the player logs in as alice with a valid password
+// Then:  the browser is on /menu; the heading "Main menu" and the four entries
+//        are shown in order; the banner shows "Signed in as alice" and a link
+//        "Main menu"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_015_s1_given_no_session_on_login_when_alice_logs_in_then_main_menu_with_entries_and_header_shown',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, { token: TOKEN }))
+    renderApp('/login')
+
+    // WHEN
+    await logInAsAlice()
+
+    // THEN
+    expect(await screen.findByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expectMenuEntriesInOrder()
+    const banner = screen.getByRole('banner')
+    expect(banner).toHaveTextContent('Signed in as alice')
+    expect(within(banner).getByRole('link', { name: 'Main menu' })).toBeInTheDocument()
   }
 )
