@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import MatchesPage from './pages/MatchesPage.jsx'
 import MatchPage from './pages/MatchPage.jsx'
 import MenuPage from './pages/MenuPage.jsx'
+import GuidePage from './pages/GuidePage.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import { onUnauthorized } from './api.js'
 import { getToken } from './auth.js'
@@ -42,6 +43,7 @@ export default function App() {
       <Route path="/" element={<RootRedirect />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/guide" element={<GuidePage />} />
       <Route element={<RequireSession />}>
         <Route path="/menu" element={<MenuPage />} />
         <Route path="/matches" element={<MatchesPage />} />
