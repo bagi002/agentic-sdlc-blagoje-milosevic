@@ -21,12 +21,30 @@ function withPlayedCardRemoved(updated, me, cardIndex) {
   }
 }
 
+// Event log line per domain event (§8.6 Domain events in the UI); the
+// player never sees a raw event type name (QS-U5).
+function describeEvent(event, viewerId, mode) {
+  const actor = (playerId) => {
+    if (playerId === viewerId) return 'You'
+    return mode === 'PvC' ? 'Computer' : 'Opponent'
+  }
+  switch (event.type) {
+    case 'CardPlayed':
+      return `${actor(event.player_id)} played a ${event.mana_cost}-mana card`
+    case 'PlayerDamaged':
+      return `${actor(event.player_id)} took ${event.damage} damage`
+    default:
+      return null
+  }
+}
+
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
 // The viewer's own player entry is the one that carries the hand (08 §8.1).
 export default function MatchPage() {
   const { id } = useParams()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
+  const [eventLog, setEventLog] = useState([])
 
   useEffect(() => {
     loadMatch(id).then(setMatch, () => {})
@@ -48,11 +66,20 @@ export default function MatchPage() {
 
   const opponent = match.players.find((player) => player !== me)
 
+  // Appends the events of an action response to the page-state log.
+  function logEvents(updated) {
+    const lines = updated.events
+      .map((event) => describeEvent(event, me.player_id, updated.mode))
+      .filter((line) => line !== null)
+    setEventLog((log) => [...log, ...lines])
+  }
+
   async function playCard(cardIndex) {
     try {
       const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
       setError(null)
       setMatch(withPlayedCardRemoved(updated, me, cardIndex))
+      logEvents(updated)
     } catch (apiError) {
       // The 422 message uses the mana values on screen (GAME-FE-004.1-S3).
       if (apiError.status === 422) {
@@ -99,7 +126,11 @@ export default function MatchPage() {
           End Turn
         </button>
       )}
-      <ol aria-label="Event log"></ol>
+      <ol aria-label="Event log">
+        {eventLog.map((line, index) => (
+          <li key={index}>{line}</li>
+        ))}
+      </ol>
     </main>
   )
 }

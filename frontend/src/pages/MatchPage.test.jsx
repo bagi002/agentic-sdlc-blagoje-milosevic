@@ -459,3 +459,54 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(2)
   }
 )
+
+// PvC match state for alice: the second participant is the computer.
+function pvcMatchForAlice({ mana, handCosts, events = [] }) {
+  const match = matchForAlice({ mana, handCosts })
+  match.mode = 'PvC'
+  match.players[1].player_id = 'computer'
+  match.events = events
+  return match
+}
+
+function eventLogLines() {
+  const log = screen.getByRole('list', { name: 'Event log' })
+  return within(log)
+    .queryAllByRole('listitem')
+    .map((item) => item.textContent)
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.2-S1
+// Given: a PvC match where the event log is empty; the play-card response
+//        contains CardPlayed (viewer, 3) and PlayerDamaged (computer, 3)
+// When:  the response is received
+// Then:  the list "Event log" contains exactly "You played a 3-mana card" and
+//        "Computer took 3 damage", in this order
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_2_s1_given_pvc_match_and_empty_log_when_card_play_response_received_then_log_lists_card_played_and_damage',
+  async () => {
+    // GIVEN
+    const afterPlay = pvcMatchForAlice({
+      mana: 0,
+      handCosts: [1],
+      events: [
+        { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+        { type: 'PlayerDamaged', player_id: 'computer', damage: 3, health: 27 },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ mana: 3, handCosts: [3, 1] })))
+      .mockResolvedValueOnce(jsonResponse(200, afterPlay))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+
+    // WHEN
+    await screen.findByText('Mana: 0')
+
+    // THEN
+    expect(eventLogLines()).toEqual(['You played a 3-mana card', 'Computer took 3 damage'])
+  }
+)
