@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -55,6 +55,21 @@ function pvcMatchForAlice({ health = 30, mana = 3, handCosts = [3, 1], computerH
   }
 }
 
+function eventLogLines() {
+  const log = screen.getByRole('list', { name: 'Event log' })
+  return within(log)
+    .queryAllByRole('listitem')
+    .map((item) => item.textContent)
+}
+
+function expectAllControlsDisabled() {
+  const hand = screen.getByRole('list', { name: 'Your hand' })
+  for (const card of within(hand).queryAllByRole('button')) {
+    expect(card).toBeDisabled()
+  }
+  expect(screen.getByRole('button', { name: 'End Turn' })).toBeDisabled()
+}
+
 beforeEach(() => {
   setSession('header.payload.signature', 'alice')
 })
@@ -89,5 +104,49 @@ test(
     // THEN
     await waitFor(() => expect(getToken()).toBeNull())
     expect(await screen.findByRole('button', { name: 'Login' })).toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-014-S1
+// Given: alice plays a PvC match on /matches/m-1; the computer has health=3;
+//        it is her turn; POST /api/matches/m-1/cards returns 200 with
+//        status=FINISHED, winner_id=alice and events CardPlayed (alice, 3),
+//        PlayerDamaged (computer, 3, health 0), GameWon (winner alice)
+// When:  alice clicks the card costing 3
+// Then:  the banner "You won" is shown with the FINISHED state; every card
+//        button and End Turn are disabled; the event log ends with the three
+//        lines of the response
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_014_s1_given_alice_pvc_computer_health_3_when_click_card_costing_3_then_you_won_controls_disabled_and_log',
+  async () => {
+    // GIVEN
+    const won = pvcMatchForAlice({ mana: 0, handCosts: [1], computerHealth: 0 })
+    won.status = 'FINISHED'
+    won.winner_id = ALICE_ID
+    won.events = [
+      { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 },
+      { type: 'PlayerDamaged', player_id: 'computer', damage: 3, health: 0 },
+      { type: 'GameWon', winner_id: ALICE_ID },
+    ]
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcMatchForAlice({ computerHealth: 3 })))
+      .mockResolvedValueOnce(jsonResponse(200, won))
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: '3 mana' }))
+
+    // THEN
+    expect(await screen.findByRole('status')).toHaveTextContent('You won')
+    expect(screen.getByText('Opponent health: 0')).toBeInTheDocument()
+    expectAllControlsDisabled()
+    expect(eventLogLines().slice(-3)).toEqual([
+      'You played a 3-mana card',
+      'Computer took 3 damage',
+      'You won the match',
+    ])
   }
 )

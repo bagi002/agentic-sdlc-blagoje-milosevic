@@ -42,6 +42,8 @@ function describeEvent(event, viewerId, mode) {
       return `Overload: ${actor(event.player_id)} discarded the drawn card`
     case 'TurnEnded':
       return `${actor(event.player_id)} ended the turn`
+    case 'GameWon':
+      return `${actor(event.winner_id)} won the match`
     default:
       return null
   }
