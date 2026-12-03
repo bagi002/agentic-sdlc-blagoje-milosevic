@@ -237,3 +237,29 @@ test(
     expect(screen.queryByText(/409/)).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.2-S3
+// Given: POST /api/matches/m-1/join returns 500 (or the network request fails)
+// When:  the player submits the join form with m-1
+// Then:  the alert shows "Something went wrong. Please try again."
+// ---------------------------------------------------------------------------
+test.each([
+  ['500', () => Promise.resolve({ ok: false, status: 500, json: async () => ({}) })],
+  ['network_failure', () => Promise.reject(new TypeError('Failed to fetch'))],
+])(
+  'test_game_fe_012_2_s3_given_join_fails_with_%s_when_submit_m_1_then_alert_generic_message',
+  async (_failure, failingFetch) => {
+    // GIVEN
+    global.fetch = vi.fn().mockImplementationOnce(failingFetch)
+    renderMatchesPage()
+
+    // WHEN
+    await submitJoin('m-1')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.'
+    )
+  }
+)

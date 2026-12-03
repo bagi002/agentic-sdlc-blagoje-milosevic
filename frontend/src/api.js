@@ -57,12 +57,22 @@ function isLoginRequest(method, path) {
   return method === 'POST' && path === '/auth/login'
 }
 
+// A request that never reaches the API (network failure) maps to the
+// generic message (§8.6).
+async function send(method, path, body) {
+  try {
+    return await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers: headers(),
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, GENERIC_MESSAGE)
+  }
+}
+
 export async function request(method, path, body) {
-  const response = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers: headers(),
-    body: JSON.stringify(body),
-  })
+  const response = await send(method, path, body)
   if (response.status === 401 && !isLoginRequest(method, path)) {
     // Never retried (QS-S4): the session ends and the player logs in again.
     clearSession()
