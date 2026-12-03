@@ -3,6 +3,7 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MatchesPage from './pages/MatchesPage.jsx'
 import MatchPage from './pages/MatchPage.jsx'
+import AppHeader from './components/AppHeader.jsx'
 import { getToken } from './auth.js'
 
 // Route guard (§8.6): a navigation aid only, the API still rejects
@@ -12,7 +13,12 @@ function RequireSession() {
   if (getToken() === null) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
-  return <Outlet />
+  return (
+    <>
+      <AppHeader />
+      <Outlet />
+    </>
+  )
 }
 
 export default function App() {

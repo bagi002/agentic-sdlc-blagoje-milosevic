@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -180,5 +180,32 @@ test(
       expect(screen.queryByRole('heading', { name: 'Login' })).not.toBeInTheDocument()
     )
     expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
+  }
+)
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.4-S1
+// Given: the session holds a token and the username alice
+// When:  <App> is rendered at /matches, and separately at /matches/m-1
+// Then:  the banner landmark contains "Signed in as alice" and a button
+//        named "Logout" on both pages
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_4_s1_given_session_for_alice_when_render_matches_and_match_m1_then_banner_shows_alice_and_logout',
+  () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+    global.fetch = vi.fn().mockReturnValue(new Promise(() => {}))
+
+    for (const path of ['/matches', '/matches/m-1']) {
+      // WHEN
+      renderApp(path)
+
+      // THEN
+      const banner = screen.getByRole('banner')
+      expect(banner).toHaveTextContent('Signed in as alice')
+      expect(within(banner).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
+      cleanup()
+    }
   }
 )
