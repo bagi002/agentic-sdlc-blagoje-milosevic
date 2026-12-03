@@ -99,3 +99,24 @@ test(
     expect(global.fetch).not.toHaveBeenCalled()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.3-S2
+// Given: the session holds no token
+// When:  <App> is rendered at /matches/m-1
+// Then:  the login form is shown and fetch was not called (no GET /api/matches/m-1)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_3_s2_given_no_token_when_render_match_m1_then_login_form_and_no_fetch',
+  () => {
+    // GIVEN
+    global.fetch = vi.fn()
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)

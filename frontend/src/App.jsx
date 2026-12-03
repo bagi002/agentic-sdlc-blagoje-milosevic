@@ -22,8 +22,8 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireSession />}>
         <Route path="/matches" element={<MatchesPage />} />
+        <Route path="/matches/:id" element={<MatchPage />} />
       </Route>
-      <Route path="/matches/:id" element={<MatchPage />} />
     </Routes>
   )
 }
