@@ -1,4 +1,4 @@
-"""GAME-INFRA-004.2 / GAME-BE-014.1: explicit migrations for the matches table."""
+"""GAME-INFRA-004.2 / 017.2 / GAME-BE-014.1: migrations for the matches table."""
 
 import json
 import sqlite3
@@ -121,3 +121,40 @@ def test_game_be_014_1_s8_given_winner_migration_already_ran_when_migration_runs
         "SELECT match_id, state FROM matches ORDER BY match_id"
     ).fetchall()
     assert states_after_second_run == states_after_first_run
+
+
+def _store_without_rematch_id(conn: sqlite3.Connection, match: Match) -> None:
+    """Write the match as a row from before GAME-STORY-017 (no rematch_id key)."""
+    MatchRepository(conn).save(match)
+    state = json.loads(_state_of(conn, match.match_id))
+    state.pop("rematch_id", None)
+    conn.execute(
+        "UPDATE matches SET state = ? WHERE match_id = ?",
+        (json.dumps(state), match.match_id),
+    )
+    conn.commit()
+
+
+def test_game_infra_017_2_s2_given_finished_and_active_rows_without_rematch_id_when_migration_runs_then_rows_and_schema_unchanged():  # noqa: E501
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    active = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    finished = replace(
+        seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID),
+        status="FINISHED",
+        winner_id=_ALICE_ID,
+    )
+    _store_without_rematch_id(conn, active)
+    _store_without_rematch_id(conn, finished)
+    rows_before = conn.execute("SELECT match_id, state FROM matches").fetchall()
+
+    # WHEN
+    run_migrations(conn)
+
+    # THEN
+    rows = conn.execute("SELECT match_id, state FROM matches").fetchall()
+    assert rows == rows_before
+    assert all("rematch_id" not in json.loads(state) for _, state in rows)
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(matches)")]
+    assert columns == ["match_id", "state"]
