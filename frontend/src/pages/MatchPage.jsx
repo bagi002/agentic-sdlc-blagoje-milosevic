@@ -58,14 +58,27 @@ function damageTaken(events = [], playerId) {
 
 // Cards shown in the play area for the latest response; the next response
 // replaces them (§8.6 Game board and animations).
-function playAreaCards(events = [], viewerId) {
+function playAreaCards(events = [], viewerId, mode) {
+  const opponent = mode === 'PvC' ? 'Computer' : 'Opponent'
+  let revealOrder = 0
   return events
-    .filter((event) => event.type === 'CardPlayed' && event.player_id === viewerId)
-    .map((event) => ({
-      manaCost: event.mana_cost,
-      label: `Played card, ${event.mana_cost} mana`,
-      className: 'card--played',
-    }))
+    .filter((event) => event.type === 'CardPlayed')
+    .map((event) => {
+      if (event.player_id === viewerId) {
+        return {
+          manaCost: event.mana_cost,
+          label: `Played card, ${event.mana_cost} mana`,
+          className: 'card--played',
+        }
+      }
+      // The opponent's cards are revealed one after another (CSS delay).
+      return {
+        manaCost: event.mana_cost,
+        label: `${opponent} played card, ${event.mana_cost} mana`,
+        className: 'card--revealed',
+        style: { '--reveal-order': revealOrder++ },
+      }
+    })
 }
 
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
@@ -177,12 +190,13 @@ export default function MatchPage() {
               </p>
             )}
             <div className="play-area__cards">
-              {playAreaCards(match.events, me.player_id).map((card, index) => (
+              {playAreaCards(match.events, me.player_id, match.mode).map((card, index) => (
                 <Card
                   key={index}
                   manaCost={card.manaCost}
                   label={card.label}
                   className={card.className}
+                  style={card.style}
                 />
               ))}
             </div>

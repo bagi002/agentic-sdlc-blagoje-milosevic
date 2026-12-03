@@ -524,3 +524,73 @@ test(
     }
   }
 )
+
+// alice's view of the PvC match m-1: the second participant is the computer.
+function pvcBoardMatch(options) {
+  const match = boardMatch(options)
+  match.mode = 'PvC'
+  match.players[1].player_id = 'computer'
+  return match
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.5-S4
+// Given: a PvC end-turn response contains CardPlayed (computer, 5) and
+//        CardPlayed (computer, 2)
+// When:  the response is received
+// Then:  "Play area" contains "Computer played card, 5 mana" and "Computer
+//        played card, 2 mana" in this order, each with the class
+//        card--revealed; after the viewer's next card play they are gone
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_5_s4_given_pvc_end_turn_response_with_two_computer_cards_when_received_then_revealed_in_order_until_next_play',
+  async () => {
+    // GIVEN
+    const afterComputerTurn = pvcBoardMatch({
+      handCosts: [1, 3],
+      mana: 3,
+      health: 23,
+      events: [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 5 },
+        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 5, health: 25 },
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 2 },
+        { type: 'PlayerDamaged', player_id: ALICE_ID, damage: 2, health: 23 },
+        { type: 'TurnEnded', player_id: 'computer' },
+      ],
+    })
+    const afterPlay = pvcBoardMatch({
+      handCosts: [3],
+      mana: 2,
+      health: 23,
+      events: [
+        { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 1 },
+        { type: 'PlayerDamaged', player_id: 'computer', damage: 1, health: 29 },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, pvcBoardMatch({ handCosts: [1], mana: 1 })))
+      .mockResolvedValueOnce(jsonResponse(200, afterComputerTurn))
+      .mockResolvedValueOnce(jsonResponse(200, afterPlay))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // WHEN
+    await screen.findByText('Health: 23')
+
+    // THEN
+    const playArea = screen.getByRole('region', { name: 'Play area' })
+    const revealed = within(playArea).getAllByRole('img', { name: /^Computer played card/ })
+    expect(revealed.map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Computer played card, 5 mana',
+      'Computer played card, 2 mana',
+    ])
+    for (const card of revealed) {
+      expect(card).toHaveClass('card--revealed')
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }))
+    await screen.findByText('Mana: 2')
+    expect(within(playArea).queryAllByRole('img', { name: /^Computer played card/ })).toHaveLength(0)
+  }
+)
