@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -57,6 +57,9 @@ export default function RegisterPage() {
       </div>
       {error && <p>{error}</p>}
       <button type="submit">Submit</button>
+      <p>
+        Already registered? <Link to="/login">Log in</Link>
+      </p>
     </form>
   )
 }

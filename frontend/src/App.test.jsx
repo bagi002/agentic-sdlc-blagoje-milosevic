@@ -52,3 +52,23 @@ test(
     expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.2-S2
+// Given: the visitor is on /register
+// When:  the visitor clicks the link named "Log in"
+// Then:  the login form (heading "Login") is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_2_s2_given_register_page_when_click_log_in_link_then_login_form_shown',
+  async () => {
+    // GIVEN
+    renderApp('/register')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Log in' }))
+
+    // THEN
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+  }
+)
