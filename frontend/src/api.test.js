@@ -62,3 +62,45 @@ test(
     expect(options.headers).not.toHaveProperty('Authorization')
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.5-S4
+// Given: a request returns 404 with { error: { code: MATCH_NOT_FOUND, ... } };
+//        another request returns 500 with a non-JSON body
+// When:  each response is handled by the client
+// Then:  the first yields "Match not found. Check the match ID.", the second
+//        "Something went wrong. Please try again."; neither contains the
+//        status code or raw JSON (QS-U6)
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_5_s4_given_404_match_not_found_and_500_non_json_when_handled_then_readable_messages',
+  async () => {
+    // GIVEN
+    setSession('header.payload.signature', 'alice')
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(404, {
+          error: { code: 'MATCH_NOT_FOUND', message: 'No match exists with this id.' },
+        })
+      )
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new SyntaxError('Unexpected token < in JSON at position 0')
+        },
+      })
+
+    // WHEN
+    const notFound = await request('GET', '/matches/m-404').catch((error) => error)
+    const serverError = await request('GET', '/matches/m-1').catch((error) => error)
+
+    // THEN
+    expect(notFound.message).toBe('Match not found. Check the match ID.')
+    expect(serverError.message).toBe('Something went wrong. Please try again.')
+    for (const message of [notFound.message, serverError.message]) {
+      expect(message).not.toMatch(/404|500|[{}]/)
+    }
+  }
+)
