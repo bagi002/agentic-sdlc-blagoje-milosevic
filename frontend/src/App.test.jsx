@@ -235,3 +235,26 @@ test(
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// IDENTITY-FE-004.4-S3
+// Given: the session holds no token
+// When:  <App> is rendered at /login, and separately at /register
+// Then:  no button named "Logout" is present
+// ---------------------------------------------------------------------------
+test(
+  'test_identity_fe_004_4_s3_given_no_token_when_render_login_and_register_then_no_logout_button',
+  () => {
+    // GIVEN
+    clearSession()
+
+    for (const path of ['/login', '/register']) {
+      // WHEN
+      renderApp(path)
+
+      // THEN
+      expect(screen.queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument()
+      cleanup()
+    }
+  }
+)
