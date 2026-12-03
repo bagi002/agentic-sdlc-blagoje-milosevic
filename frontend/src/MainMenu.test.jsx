@@ -375,3 +375,27 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.3-S2
+// Given: alice is on /matches
+// When:  alice clicks the header link "Main menu"
+// Then:  the current route is /menu and the heading "Main menu" is shown; the
+//        session is unchanged (getToken() still returns the token)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_3_s2_given_alice_on_matches_when_click_main_menu_link_then_menu_shown_and_session_unchanged',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/matches')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('link', { name: 'Main menu' }))
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    expect(getToken()).toBe(TOKEN)
+  }
+)
