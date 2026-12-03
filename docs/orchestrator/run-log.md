@@ -117,3 +117,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-011.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-011.2-011.4 N/A or shared (no scenarios)
 - Verification: pytest 127 passed / 8 skipped, FE 15 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## IDENTITY-STORY-004 — Session & Navigation
+
+- Started: 2026-12-03 19:49, start commit a509a64; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 24 committed: IDENTITY-INFRA-004.1-S1 0275977, IDENTITY-FE-004.1-S1 5aa1736, IDENTITY-FE-004.1-S2 9682766, IDENTITY-FE-004.1-S3 aebfbaf, IDENTITY-FE-004.2-S1 fa804d1, IDENTITY-FE-004.2-S2 b084ac9, IDENTITY-FE-004.2-S3 90e4ddd, IDENTITY-FE-004.3-S1 23d1913, IDENTITY-FE-004.3-S2 3b4687f, IDENTITY-FE-004.3-S3 d13c356, IDENTITY-FE-004.3-S4 4053921, IDENTITY-FE-004.4-S1 d6f1db4, IDENTITY-FE-004.4-S2 b505ef8, IDENTITY-FE-004.4-S3 4759cce, IDENTITY-FE-004.5-S1 33f83b7, IDENTITY-FE-004.5-S2 3ab5bd0, IDENTITY-FE-004.5-S3 ad8e070, IDENTITY-FE-004.5-S4 1c2af5e, IDENTITY-FE-004.5-S6 cb12447, IDENTITY-FE-004.5-S5 d517977, IDENTITY-STORY-004-S1 c995930, IDENTITY-STORY-004-S2 feeeb3a, IDENTITY-STORY-004-S3 ee348c3, IDENTITY-STORY-004-S4 e2ff19a
+- Covered / N/A: IDENTITY-INFRA-004.5-S1 covered by the spa Dockerfile build stage (npm ci, npm test, npm run build); IDENTITY-INFRA-004.5-S2 covered by the Dockerfile RUN npm test step (a failing test stops the build, checked by a temporary failing test that was reverted); IDENTITY-INFRA-004.2/004.3/004.4 N/A per the bundle. Note: FE-004.5-S6 was committed before FE-004.5-S5 because the S5 test can only be RED once LoginPage uses the client (stated in both commit bodies). INFRA-004.1-S1 smoke test starts only the spa image on port 8084.
+- Verification: pytest 127 passed / 9 skipped, FE 39 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
