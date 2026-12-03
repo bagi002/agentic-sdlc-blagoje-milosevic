@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { request } from '../api.js'
+import { clearSession } from '../auth.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // Main menu (§5.4 MenuPage): the player's starting point after login.
@@ -19,6 +20,11 @@ export default function MenuPage() {
       setError(apiError.message)
       setCreating(false)
     }
+  }
+
+  function logOut() {
+    clearSession()
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -40,7 +46,7 @@ export default function MenuPage() {
         <Link to="/guide" className="menu__entry">
           Guide
         </Link>
-        <button type="button" className="menu__entry button-secondary">
+        <button type="button" className="menu__entry button-secondary" onClick={logOut}>
           Log out
         </button>
       </div>

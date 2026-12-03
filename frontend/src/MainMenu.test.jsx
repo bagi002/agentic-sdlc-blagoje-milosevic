@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession, setSession } from './auth.js'
+import { clearSession, getToken, getUsername, setSession } from './auth.js'
 
 // GAME-STORY-015 (Main Menu), verified as App-level integration tests:
 // <App> in a MemoryRouter, fetch stubbed with API-shaped responses.
@@ -315,5 +315,31 @@ test(
     expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
     expect(screen.getByLabelText('Match ID')).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-015.2-S6
+// Given: alice is on /menu with a session
+// When:  alice clicks "Log out"
+// Then:  getToken() and getUsername() return null; the current route is
+//        /login and no banner with "Signed in as" is present
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_015_2_s6_given_alice_on_menu_when_click_log_out_then_session_cleared_and_route_is_login',
+  async () => {
+    // GIVEN
+    setSession(TOKEN, 'alice')
+    renderApp('/menu')
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(getUsername()).toBeNull()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/login')
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
   }
 )
