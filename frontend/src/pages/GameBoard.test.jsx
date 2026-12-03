@@ -370,3 +370,39 @@ test(
     expect(damageIndicatorNextTo(screen.getByRole('meter', { name: 'Your health' }))).toBeNull()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-013.4-S3
+// Given: an end-turn response contains BleedingOut (viewer, health 9)
+// When:  the response is received
+// Then:  the meter "Your health" has aria-valuenow 9 and a −1 label with the
+//        class damage-indicator is shown next to it
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_013_4_s3_given_end_turn_response_with_bleeding_out_of_viewer_when_received_then_minus_1_indicator_on_your_health',
+  async () => {
+    // GIVEN
+    const afterEndTurn = boardMatch({
+      health: 9,
+      events: [
+        { type: 'TurnEnded', player_id: ALICE_ID },
+        { type: 'TurnEnded', player_id: BOB_ID },
+        { type: 'BleedingOut', player_id: ALICE_ID, health: 9 },
+      ],
+    })
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, boardMatch({ health: 10 })))
+      .mockResolvedValueOnce(jsonResponse(200, afterEndTurn))
+    renderMatchPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'End Turn' }))
+
+    // WHEN
+    await screen.findByText('Health: 9')
+
+    // THEN
+    const yourHealth = screen.getByRole('meter', { name: 'Your health' })
+    expect(yourHealth).toHaveAttribute('aria-valuenow', '9')
+    expect(damageIndicatorNextTo(yourHealth)).toHaveTextContent('−1')
+  }
+)

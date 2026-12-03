@@ -43,10 +43,15 @@ function describeEvent(event, viewerId, mode) {
 
 // Damage a player took in the latest response; the match state is replaced
 // by every response, so the indicator lasts until the next one (§8.6).
+// Bleeding Out always costs exactly 1 health (empty deck).
 function damageTaken(events = [], playerId) {
   return events
-    .filter((event) => event.type === 'PlayerDamaged' && event.player_id === playerId)
-    .reduce((total, event) => total + event.damage, 0)
+    .filter((event) => event.player_id === playerId)
+    .reduce((total, event) => {
+      if (event.type === 'PlayerDamaged') return total + event.damage
+      if (event.type === 'BleedingOut') return total + 1
+      return total
+    }, 0)
 }
 
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
