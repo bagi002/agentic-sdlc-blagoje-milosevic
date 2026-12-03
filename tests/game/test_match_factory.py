@@ -75,3 +75,15 @@ def test_game_be_018_1_s1_given_reversing_shuffle_when_new_match_then_opening_ha
     alice = match.players[0]
     assert _costs(alice.hand) == [8, 7, 6]
     assert _costs(alice.deck[:3]) == [6, 5, 5]
+
+
+def test_game_be_018_1_s2_given_shuffle_reversing_only_first_call_when_new_match_then_players_get_different_hands():  # noqa: E501
+    # GIVEN
+    shuffles = iter([list.reverse, lambda deck: None])
+
+    # WHEN
+    match = new_match(_ALICE_ID, "PvC", shuffle=lambda deck: next(shuffles)(deck))
+
+    # THEN
+    hands = sorted(_costs(player.hand) for player in match.players)
+    assert hands == [[0, 0, 1], [8, 7, 6]]

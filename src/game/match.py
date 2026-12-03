@@ -134,8 +134,6 @@ def new_match(creator_id: str, mode: str, shuffle: Shuffle = _keep_order) -> Mat
     until an opponent joins (GAME-STORY-002).
     """
     second_id = COMPUTER_ID if mode == "PvC" else None
-    deck = [Card(mana_cost=cost) for cost in KATA_DECK_COSTS]
-    shuffle(deck)
     return Match(
         match_id=str(uuid.uuid4()),
         mode=mode,
@@ -143,8 +141,8 @@ def new_match(creator_id: str, mode: str, shuffle: Shuffle = _keep_order) -> Mat
         phase="AWAITING_START",
         active_player_id=creator_id,
         players=(
-            _new_player_state(creator_id, deck),
-            _new_player_state(second_id, deck),
+            _new_player_state(creator_id, shuffle),
+            _new_player_state(second_id, shuffle),
         ),
     )
 
@@ -186,7 +184,9 @@ def take_card_from_hand(match: Match, card_index: int) -> tuple[Match, Card]:
     return replace(match, players=tuple(players)), card
 
 
-def _new_player_state(player_id: str | None, deck: list[Card]) -> PlayerState:
+def _new_player_state(player_id: str | None, shuffle: Shuffle) -> PlayerState:
+    deck = [Card(mana_cost=cost) for cost in KATA_DECK_COSTS]
+    shuffle(deck)
     return PlayerState(
         player_id=player_id,
         health=STARTING_HEALTH,
