@@ -87,3 +87,39 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-012.1-S1
+// Given: the signed-in player is on /matches
+// When:  the player types " m-1 " into Match ID and clicks Join
+// Then:  POST /api/matches/m-1/join with header Authorization: Bearer <token>
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_012_1_s1_given_signed_in_on_matches_when_type_padded_match_id_and_join_then_post_join_with_bearer_token',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ match_id: 'm-1', mode: 'PvP', status: 'ACTIVE' }),
+    })
+    renderMatchesPage()
+
+    // WHEN
+    await userEvent.type(screen.getByLabelText('Match ID'), ' m-1 ')
+    await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+
+    // THEN
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/matches/m-1/join',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            Authorization: 'Bearer header.payload.signature',
+          }),
+        })
+      )
+    )
+  }
+)

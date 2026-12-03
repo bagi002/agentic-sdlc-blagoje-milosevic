@@ -5,6 +5,7 @@ import { request } from '../api.js'
 export default function MatchesPage() {
   const navigate = useNavigate()
   const [mode, setMode] = useState('PvP')
+  const [matchId, setMatchId] = useState('')
 
   async function handleCreate(e) {
     e.preventDefault()
@@ -16,32 +17,50 @@ export default function MatchesPage() {
     }
   }
 
+  async function handleJoin(e) {
+    e.preventDefault()
+    await request('POST', `/matches/${matchId.trim()}/join`)
+  }
+
   return (
-    <form onSubmit={handleCreate}>
-      <h1>Create a match</h1>
-      <div>
+    <>
+      <form onSubmit={handleCreate}>
+        <h1>Create a match</h1>
+        <div>
+          <input
+            id="mode-pvp"
+            type="radio"
+            name="mode"
+            value="PvP"
+            checked={mode === 'PvP'}
+            onChange={() => setMode('PvP')}
+          />
+          <label htmlFor="mode-pvp">Player vs Player</label>
+        </div>
+        <div>
+          <input
+            id="mode-pvc"
+            type="radio"
+            name="mode"
+            value="PvC"
+            checked={mode === 'PvC'}
+            onChange={() => setMode('PvC')}
+          />
+          <label htmlFor="mode-pvc">Player vs Computer</label>
+        </div>
+        <button type="submit">Create</button>
+      </form>
+      <form onSubmit={handleJoin}>
+        <h2>Join a match</h2>
+        <label htmlFor="join-match-id">Match ID</label>
         <input
-          id="mode-pvp"
-          type="radio"
-          name="mode"
-          value="PvP"
-          checked={mode === 'PvP'}
-          onChange={() => setMode('PvP')}
+          id="join-match-id"
+          type="text"
+          value={matchId}
+          onChange={(e) => setMatchId(e.target.value)}
         />
-        <label htmlFor="mode-pvp">Player vs Player</label>
-      </div>
-      <div>
-        <input
-          id="mode-pvc"
-          type="radio"
-          name="mode"
-          value="PvC"
-          checked={mode === 'PvC'}
-          onChange={() => setMode('PvC')}
-        />
-        <label htmlFor="mode-pvc">Player vs Computer</label>
-      </div>
-      <button type="submit">Create</button>
-    </form>
+        <button type="submit">Join</button>
+      </form>
+    </>
   )
 }
