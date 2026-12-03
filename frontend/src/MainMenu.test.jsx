@@ -574,3 +574,31 @@ test(
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-015-S5
+// Given: the session holds a token for alice in the first case and no token in
+//        the second case
+// When:  <App> is rendered at /
+// Then:  with a token the main menu is shown and the route is /menu; without a
+//        token the login form is shown and the route is /login; in neither
+//        case is fetch called
+// ---------------------------------------------------------------------------
+test.each([
+  ['token for alice', TOKEN, '/menu', 'Main menu'],
+  ['no token', null, '/login', 'Login'],
+])(
+  'test_game_story_015_s5_given_session_or_none_when_render_root_then_route_follows_session_and_no_fetch (%s)',
+  (_case, token, expectedPath, expectedHeading) => {
+    // GIVEN
+    setSession(token, token && 'alice')
+
+    // WHEN
+    renderApp('/')
+
+    // THEN
+    expect(screen.getByRole('heading', { name: expectedHeading })).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent(expectedPath)
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
