@@ -1,4 +1,4 @@
-"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1: Match Blueprint routes."""
+"""GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1: Match routes."""
 
 from dataclasses import replace
 from unittest.mock import MagicMock
@@ -296,3 +296,28 @@ def test_game_be_012_1_s5_given_service_raises_cannot_join_own_match_when_post_j
     error = response.get_json()["error"]
     assert error["code"] == "CANNOT_JOIN_OWN_MATCH"
     assert error["message"]
+
+
+def test_game_be_014_1_s9_given_finished_match_won_by_alice_when_bob_gets_it_and_plays_in_active_match_then_every_response_has_winner_id(  # noqa: E501
+    bob_client,
+):
+    # GIVEN
+    client, auth_header, match_service = bob_client
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match_service.get_match.return_value = replace(
+        match, status="FINISHED", winner_id=_ALICE_ID
+    )
+    match_service.play_card.return_value = match
+
+    # WHEN
+    get_response = client.get("/matches/m-1", headers=auth_header)
+    post_response = client.post(
+        "/matches/m-2/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    finished = get_response.get_json()
+    assert finished["status"] == "FINISHED"
+    assert finished["winner_id"] == _ALICE_ID
+    assert finished["events"] == []
+    assert post_response.get_json()["winner_id"] is None
