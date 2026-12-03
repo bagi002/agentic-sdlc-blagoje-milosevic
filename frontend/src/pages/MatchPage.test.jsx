@@ -33,9 +33,9 @@ function jsonResponse(status, body) {
   return { ok: status < 400, status, json: async () => body }
 }
 
-function renderMatchPage() {
+function renderMatchPage(path = '/matches/m-1') {
   return render(
-    <MemoryRouter initialEntries={['/matches/m-1']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/matches/:id" element={<MatchPage />} />
       </Routes>
@@ -736,5 +736,28 @@ test(
       'You are not a player in this match.'
     )
     expect(screen.queryByText('Loading match…')).not.toBeInTheDocument()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-014.3-S4
+// Given: GET /api/matches/unknown-id returns 404 with code MATCH_NOT_FOUND
+// When:  the player opens /matches/unknown-id
+// Then:  the alert shows "Match not found. Check the match ID."
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_014_3_s4_given_get_returns_404_match_not_found_when_open_unknown_match_then_alert_match_not_found',
+  async () => {
+    // GIVEN
+    global.fetch = vi.fn().mockResolvedValueOnce(errorResponse(404, 'MATCH_NOT_FOUND'))
+
+    // WHEN
+    renderMatchPage('/matches/unknown-id')
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Match not found. Check the match ID.'
+    )
+    expect(global.fetch).toHaveBeenCalledWith('/api/matches/unknown-id', expect.anything())
   }
 )
