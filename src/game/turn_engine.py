@@ -49,16 +49,17 @@ class TurnEngine:
             active if player.player_id == active.player_id else player
             for player in match.players
         )
-        status, phase = match.status, "PLAY"
+        status, phase, winner_id = match.status, "PLAY", match.winner_id
         if active.health <= 0:
             # Win check after Bleeding Out (QS-C6): phase stays AWAITING_START.
-            status, phase = "FINISHED", match.phase
-            events += (GameWon(winner_id=opponent.player_id),)
+            status, phase, winner_id = "FINISHED", match.phase, opponent.player_id
+            events += (GameWon(winner_id=winner_id),)
         return replace(
             match,
             players=players,
             status=status,
             phase=phase,
+            winner_id=winner_id,
             events=match.events + events,
         )
 

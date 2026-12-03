@@ -319,3 +319,21 @@ def test_game_be_014_1_s2_given_mana_3_and_opponent_health_3_when_play_card_cost
     assert result.status == "FINISHED"
     assert result.winner_id == _ALICE_ID
     assert result.events[-1] == GameWon(winner_id=_ALICE_ID)
+
+
+def test_game_be_014_1_s3_given_bob_active_health_1_empty_deck_when_begin_turn_then_finished_with_winner_alice():  # noqa: E501
+    # GIVEN
+    bob = replace(_player(_BOB_ID), health=1)
+    match = _match(bob, _player(_ALICE_ID))
+    assert match.phase == "AWAITING_START"
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    assert result.status == "FINISHED"
+    assert result.winner_id == _ALICE_ID
+    assert result.events == (
+        BleedingOut(player_id=_BOB_ID, health=0),
+        GameWon(winner_id=_ALICE_ID),
+    )
