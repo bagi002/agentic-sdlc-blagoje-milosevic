@@ -1,0 +1,29 @@
+# The whole game in one container, for a quick start without Docker Compose:
+#
+#   docker build -f Dockerfile.game -t trading-card-game .
+#   docker run --rm -p 8080:80 trading-card-game      -> http://localhost:8080
+#
+# The root Dockerfile runs the test suite; docker-compose.yml is the regular setup.
+
+FROM node:20-alpine AS spa
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx \
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY src/ src/
+COPY --from=spa /app/dist /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+RUN sed -i 's/api:5000/127.0.0.1:5000/' /etc/nginx/conf.d/default.conf && mkdir -p /data
+EXPOSE 80
+
+# The JWT signing key is random for every run unless JWT_SECRET is set.
+CMD ["sh", "-c", "export JWT_SECRET=${JWT_SECRET:-$(python -c 'import secrets; print(secrets.token_hex(32))')}; nginx && echo 'Trading Card Game is running' && exec gunicorn --workers=2 --bind=127.0.0.1:5000 --chdir=/app/src wsgi:app"]
