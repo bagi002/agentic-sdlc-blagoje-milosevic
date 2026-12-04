@@ -387,3 +387,52 @@ test(
     expect(healIndicator('Your health')).toHaveTextContent('+3')
   }
 )
+
+function thrown(player_id, mana_cost, target) {
+  return { type: 'CardPlayed', player_id, mana_cost, target }
+}
+
+// Every card of a pile from bottom to top, with its position in the heap.
+function heap(pileName) {
+  return within(pile(pileName))
+    .queryAllByRole('img', { hidden: true })
+    .map((card) => [
+      card.getAttribute('aria-label'),
+      card.closest('.pile__card').getAttribute('style'),
+    ])
+}
+
+function topCards(pileName) {
+  return within(pile(pileName))
+    .queryAllByRole('img')
+    .map((card) => card.getAttribute('aria-label'))
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.5-S1
+// Given: alice's turn in a PvC match; in the end-turn response the computer
+//        plays a 4-mana card and then a 3-mana card on itself
+// When:  alice clicks "End Turn"
+// Then:  "Heal pile" shows "Computer played card, 3 mana" on top; the 4-mana
+//        card lies below it with a different rotation and is hidden from
+//        assistive technology
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_5_s1_given_computer_heals_with_two_cards_when_click_end_turn_then_only_last_card_on_top_exposed',
+  async () => {
+    // GIVEN
+    const events = [thrown('computer', 4, 'self'), thrown('computer', 3, 'self')]
+    await openMatch(matchForAlice(), matchForAlice({ events }))
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    await screen.findByRole('img', { name: 'Computer played card, 3 mana' })
+    expect(topCards('Heal pile')).toEqual(['Computer played card, 3 mana'])
+    const [below, top] = heap('Heal pile')
+    expect(below[0]).toBe('Computer played card, 4 mana')
+    expect(below[1]).toMatch(/rotate/)
+    expect(below[1]).not.toBe(top[1])
+  }
+)

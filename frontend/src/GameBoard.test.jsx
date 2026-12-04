@@ -232,7 +232,10 @@ test(
     // THEN
     await screen.findByText('Health: 23')
     const playArea = screen.getByRole('region', { name: 'Play area' })
-    const revealed = within(playArea).getAllByRole('img', { name: /^Computer played card/ })
+    const revealed = within(playArea).getAllByRole('img', {
+      name: /^Computer played card/,
+      hidden: true,
+    })
     expect(revealed.map((card) => card.getAttribute('aria-label'))).toEqual([
       'Computer played card, 5 mana',
       'Computer played card, 2 mana',

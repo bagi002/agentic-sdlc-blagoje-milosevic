@@ -943,21 +943,30 @@ button.pile__action:active:not(:disabled) {
   transform: none;
 }
 
-/* The cards of the latest response lie on top of each other. */
+/* The thrown cards lie on top of each other in an untidy heap. */
 .pile__cards {
   position: relative;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   min-height: var(--card-height);
   perspective: 900px;
 }
 
-.pile__cards .card {
-  box-shadow: var(--shadow-lg);
+.pile__card {
+  grid-area: 1 / 1;
 }
 
-.pile__card + .pile__card {
-  margin-left: calc(var(--card-width) * -0.72);
+.pile__card .card {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Only the top card can be read; a covered card shows its values until the
+   next card has landed on it. */
+.pile__card[aria-hidden] .card__gem,
+.pile__card[aria-hidden] .card__damage {
+  opacity: 0;
+  animation: card-cover 200ms ease-out backwards;
+  animation-delay: calc(var(--reveal-order, 0) * 260ms + 520ms);
 }
 
 /* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
@@ -1360,6 +1369,12 @@ button.card {
   100% {
     opacity: 1;
     transform: translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes card-cover {
+  from {
+    opacity: 1;
   }
 }
 

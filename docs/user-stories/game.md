@@ -6917,3 +6917,64 @@ These sentences of `GuidePage` change; all other texts and illustrations stay:
 
 **THEN**
 * each section contains its new text
+
+---
+
+### GAME-FE-019.5: The piles keep the thrown cards
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage, CardPile); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Playing a card)
+
+The cards of both players stay on the two piles for the whole match and form an untidy heap. The last card lies readable on top; the cards below it stick out with their own small rotation and offset, which never changes, and show no mana cost. Only the top card is exposed to assistive technology. A pile renders its last 8 cards. A new match starts with empty piles, and so does a page reload. In PvP the opponent's cards are not shown, because a polling `GET` returns no events.
+
+#### SCENARIO 1: The last card lies on top
+
+**Scenario ID**: GAME-FE-019.5-S1
+
+**GIVEN**
+* alice is on a PvC match and it is her turn; in the end-turn response the computer plays a 4-mana card and then a 3-mana card on itself
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* `Heal pile` shows `Computer played card, 3 mana` on top; the 4-mana card lies below it with a different rotation and is hidden from assistive technology
+
+#### SCENARIO 2: The cards stay on the pile
+
+**Scenario ID**: GAME-FE-019.5-S2
+
+**GIVEN**
+* alice has thrown a 3-mana card onto `Attack pile`
+
+**WHEN**
+* she throws a 1-mana card onto `Attack pile` and then ends her turn; the end-turn response has no card
+
+**THEN**
+* `Played card, 1 mana` is still on top and the 3-mana card lies below it, with the same rotation and offset as before
+
+#### SCENARIO 3: The heap has a limit
+
+**Scenario ID**: GAME-FE-019.5-S3
+
+**GIVEN**
+* alice is on a PvC match and it is her turn; in the end-turn response the computer attacks with 10 cards
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* `Attack pile` renders the last 8 of them
+
+#### SCENARIO 4: A rematch starts with empty piles
+
+**Scenario ID**: GAME-FE-019.5-S4
+
+**GIVEN**
+* alice has won the match `m-1` with a card that lies on `Attack pile`
+
+**WHEN**
+* she clicks `Rematch` and the new match `m-2` is shown
+
+**THEN**
+* both piles are empty

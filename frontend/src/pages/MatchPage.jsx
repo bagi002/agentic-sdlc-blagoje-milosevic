@@ -245,20 +245,10 @@ function MatchView({ id }) {
             target={target}
             selectedCard={me.hand[selected]}
             onChoose={() => playCard(selected, target)}
-          >
-            {playedCards(match.events, me.player_id, match.mode)
-              .filter((card) => card.target === target)
-              .map((card, index) => (
-                <div key={index} className="pile__card">
-                  <Card
-                    manaCost={card.manaCost}
-                    label={card.label}
-                    className={card.className}
-                    style={card.style}
-                  />
-                </div>
-              ))}
-          </CardPile>
+            cards={playedCards(match.events, me.player_id, match.mode).filter(
+              (card) => card.target === target
+            )}
+          />
         ))}
         yourArea={
           <>
