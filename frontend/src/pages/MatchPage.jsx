@@ -66,8 +66,7 @@ function playAreaCards(events = [], viewerId, mode) {
 
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
 // The viewer's own player entry is the one that carries the hand (08 §8.1).
-export default function MatchPage() {
-  const { id } = useParams()
+function MatchView({ id }) {
   const navigate = useNavigate()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
@@ -237,4 +236,11 @@ export default function MatchPage() {
       />
     </main>
   )
+}
+
+// The key gives every match ID its own view, so a rematch starts with fresh
+// state and nothing of the finished match is shown in it (06 §6.6).
+export default function MatchPage() {
+  const { id } = useParams()
+  return <MatchView key={id} id={id} />
 }

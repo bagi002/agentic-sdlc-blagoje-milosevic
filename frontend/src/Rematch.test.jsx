@@ -244,3 +244,51 @@ test(
     expect(button).toBeEnabled()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S4
+// Given: the viewer won m-1 with a card that is still in the play area, and an
+//        alert of a failed rematch request is shown; the second request
+//        navigates to /matches/m-2, whose GET returns an ACTIVE match with a
+//        larger hand and no events
+// When:  the GET /api/matches/m-2 response is received
+// Then:  no banner "You won", no group "Game over actions", no alert, no
+//        played card and no tile with the class card--drawn are shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s4_given_finished_match_with_card_and_alert_when_rematch_loaded_then_nothing_of_finished_match_shown',
+  async () => {
+    // GIVEN
+    const rematch = matchView({ id: 'm-2', handCosts: [0, 2, 4, 6] })
+    const answers = [errorResponse(500, 'INTERNAL'), jsonResponse(201, rematch)]
+    stubApi({
+      'GET /api/matches/m-1': jsonResponse(200, matchView()),
+      'POST /api/matches/m-1/cards': jsonResponse(
+        200,
+        finishedMatch({
+          handCosts: [1],
+          events: [{ type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3 }],
+        })
+      ),
+      [REMATCH_REQUEST]: () => answers.shift(),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    const { container } = renderApp('/matches/m-1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    expect(await screen.findByText('You won')).toBeInTheDocument()
+    expect(screen.getByLabelText('Played card, 3 mana')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Rematch' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Rematch' }))
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+
+    // THEN
+    expect(screen.queryByText('You won')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Game over actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Played card/)).not.toBeInTheDocument()
+    expect(container.querySelector('.card--drawn')).toBeNull()
+  }
+)
