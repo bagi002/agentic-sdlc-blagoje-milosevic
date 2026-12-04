@@ -454,3 +454,35 @@ test(
     expect(countRequests(POLL_REQUEST)).toBe(2)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S4
+// Given: fake timers; GET /api/matches/m-1 returns a FINISHED PvP match with
+//        rematch_id m-2
+// When:  the viewer opens /matches/m-1 and three intervals of 5 s elapse
+// Then:  Join rematch is offered on the first render of the match; fetch was
+//        called only once (the initial load)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s4_given_match_loaded_with_rematch_when_open_match_then_join_rematch_at_once_and_no_poll',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    stubApi({
+      [POLL_REQUEST]: jsonResponse(200, finishedMatch({ mode: 'PvP', rematch_id: 'm-2' })),
+    })
+
+    // WHEN
+    renderApp('/matches/m-1')
+    await elapse(0)
+
+    // THEN
+    expectJoinRematchOffered()
+
+    // WHEN
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)
