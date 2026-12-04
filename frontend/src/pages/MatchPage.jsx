@@ -146,8 +146,13 @@ export default function MatchPage() {
   // was first (200) (06 §6.6).
   async function rematch() {
     setRematchPending(true)
-    const { match_id: rematchId } = await request('POST', `/matches/${id}/rematch`)
-    navigate(`/matches/${rematchId}`)
+    try {
+      const { match_id: rematchId } = await request('POST', `/matches/${id}/rematch`)
+      navigate(`/matches/${rematchId}`)
+    } catch (apiError) {
+      setError(apiError.message)
+      setRematchPending(false)
+    }
   }
 
   return (

@@ -201,3 +201,46 @@ test(
     )
   }
 )
+
+function errorResponse(status, code) {
+  return jsonResponse(status, { error: { code, message: 'raw API message' } })
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S6
+// Given: the viewer is on the finished match m-1; POST
+//        /api/matches/m-1/rematch returns 409 with code MATCH_NOT_FINISHED
+// When:  the viewer clicks Rematch
+// Then:  the alert shows "This match is not finished yet." and 409 is not
+//        shown; the current route is still /matches/m-1 and Rematch is enabled
+//        again; with a 500 the alert shows the generic message
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s6_given_rematch_rejected_when_click_rematch_then_readable_alert_and_button_enabled_again',
+  async () => {
+    // GIVEN
+    const answers = [errorResponse(409, 'MATCH_NOT_FINISHED'), errorResponse(500, 'INTERNAL')]
+    stubApi({
+      'GET /api/matches/m-1': jsonResponse(200, finishedMatch()),
+      [REMATCH_REQUEST]: () => answers.shift(),
+    })
+    renderApp('/matches/m-1')
+    const button = await screen.findByRole('button', { name: 'Rematch' })
+
+    // WHEN
+    await userEvent.click(button)
+
+    // THEN
+    expect(await screen.findByRole('alert')).toHaveTextContent('This match is not finished yet.')
+    expect(screen.queryByText(/409/)).not.toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-1')
+    expect(button).toBeEnabled()
+
+    // WHEN (the next request fails with 500)
+    await userEvent.click(button)
+
+    // THEN
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+    expect(button).toBeEnabled()
+  }
+)
