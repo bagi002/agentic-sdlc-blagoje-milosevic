@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import Card, { CardBack } from '../components/Card.jsx'
+import CardPile from '../components/CardPile.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import GameBoard from '../components/GameBoard.jsx'
 import GameOverActions from '../components/GameOverActions.jsx'
@@ -74,6 +75,8 @@ function MatchView({ id }) {
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
   const [cardDrawn, setCardDrawn] = useState(false)
+  // Index of the selected card; it is played by choosing a pile (08 §8.6).
+  const [selected, setSelected] = useState(null)
   const [rematchPending, setRematchPending] = useState(false)
   const handSize = useRef(null)
 
@@ -83,6 +86,7 @@ function MatchView({ id }) {
     const size = updated.players.find((player) => Array.isArray(player.hand)).hand.length
     setCardDrawn(handSize.current !== null && size > handSize.current)
     handSize.current = size
+    setSelected(null)
     setMatch(updated)
   }
 
@@ -122,8 +126,12 @@ function MatchView({ id }) {
   }
 
   async function playCard(cardIndex) {
+    setSelected(null)
     try {
-      const updated = await request('POST', `/matches/${id}/cards`, { card_index: cardIndex })
+      const updated = await request('POST', `/matches/${id}/cards`, {
+        card_index: cardIndex,
+        target: 'opponent',
+      })
       setError(null)
       // The hand returned by the API replaces the hand on screen (TD-07).
       applyMatch(updated)
@@ -205,6 +213,16 @@ function MatchView({ id }) {
                 {isMyTurn ? 'Your turn' : "Opponent's turn"}
               </p>
             )}
+            <div className="piles">
+              {['opponent', 'self'].map((target) => (
+                <CardPile
+                  key={target}
+                  target={target}
+                  selectedCard={me.hand[selected]}
+                  onChoose={() => playCard(selected)}
+                />
+              ))}
+            </div>
             <div className="play-area__cards">
               {playAreaCards(match.events, me.player_id, match.mode).map((card, index) =>
                 card.faceDown ? (
@@ -228,7 +246,8 @@ function MatchView({ id }) {
             <PlayerHand
               hand={me.hand}
               disabled={!canAct}
-              onPlay={playCard}
+              selected={selected}
+              onSelect={setSelected}
               cardDrawn={cardDrawn}
             />
             <div className="board__stats board__stats--you">

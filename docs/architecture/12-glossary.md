@@ -23,7 +23,7 @@ Terms are listed alphabetically. Domain terms reflect the kata's ubiquitous lang
 | **Event Log** | *Dropped.* A once-planned part of the match view that would have listed the domain events as readable lines; removed on the user's decision. Domain events now feed only the board animations, the damage indicator and the play area (§8.6). |
 | **Flask Blueprint** | A Flask mechanism for grouping related routes. The system uses two: `Auth Blueprint` (Identity context) and `Match Blueprint` (Game context). |
 | **Game (Bounded Context)** | The bounded context responsible for match lifecycle, turn engine, rule enforcement, and computer AI. Its aggregate root is `Match`. |
-| **Game Board** | The layout of the match view: opponent hand (card backs) at the top, play area in the centre, the player's hand (card tiles), health and mana bars at the bottom. |
+| **Game Board** | The layout of the match view: opponent hand (card backs) at the top, play area with the Attack pile and the Heal pile in the centre, the player's hand (card tiles), health and mana bars at the bottom. |
 | **Game-Over Banner** | The message in the match view shown when `Match.status` is `FINISHED` ("You won" / "You lost"); all match controls are disabled. The Rematch and Main menu buttons are under it. |
 | **GameWon** | Domain event raised when a player's health reaches 0 or below. Can be raised by `TurnEngine.play_card` (after damage) or `TurnEngine.begin_turn` (after Bleeding Out). Causes `Match.status` to be set to `FINISHED` and `Match.winner_id` to be stored (the event itself is not persisted). |
 | **Greedy Strategy** | The ComputerAI's decision rule: always play the affordable cards that use the most mana. See ComputerAI and §5.3 Computer strategy. |

@@ -224,7 +224,7 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 | Area | Content |
 |---|---|
 | Top — opponent | `OpponentHand`: face-down card backs, one per card of the opponent's `hand_size` (values stay hidden; the API never sends them); opponent health bar |
-| Centre — play area | Where played cards land; computer cards are revealed here after End Turn; turn, waiting and game-over banner with its actions; error message |
+| Centre — play area | The **Attack** pile and the **Heal** pile (`CardPile`), always visible; turn, waiting and game-over banner with its actions; error message |
 | Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn |
 
 **Playing a card.** A card is played in two steps: choose the card, then choose its target. Both ways below use the same state in `MatchPage`, the selected card; nothing is sent before the target is chosen.
@@ -232,9 +232,9 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 | Way | Choose the card | Choose the target |
 |---|---|---|
 | Mouse | Drag a card tile | Drop it on the opponent's area (attack) or on the player's own area (heal); dropping it anywhere else cancels |
-| Touch and keyboard (also mouse) | Click or tap the tile (`aria-pressed`) | The button **Attack for N** in the opponent's area or **Heal for N** in the player's area; choosing the card again or Escape cancels |
+| Touch and keyboard (also mouse) | Click or tap the tile (`aria-pressed`) | The button **Attack for N** on the Attack pile or **Heal for N** on the Heal pile; choosing the card again or Escape cancels |
 
-Both areas are highlighted and show their button while a card is dragged or selected. Dragging uses the browser's own drag and drop (no npm dependency). The buttons do not depend on it, so the game stays playable where dragging is not supported. N is the mana cost; the API decides how much is really healed.
+Both piles are highlighted and show their button while a card is dragged or selected. Dragging uses the browser's own drag and drop (no npm dependency). The buttons do not depend on it, so the game stays playable where dragging is not supported. N is the mana cost; the API decides how much is really healed.
 
 **Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
 

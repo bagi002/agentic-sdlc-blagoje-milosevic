@@ -221,7 +221,7 @@ test(
 //        sees "Waiting for an opponent"; bob has joined meanwhile, so the next
 //        GET returns alice active in PLAY phase with mana 1 and hand [0,3,5,1]
 // When:  2 seconds elapse and alice clicks "Play card, 1 mana"
-// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 3 } was
+// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 3, "target": "opponent" } was
 //        sent, without a reload (QS-U12)
 // ---------------------------------------------------------------------------
 test(
@@ -243,6 +243,7 @@ test(
     await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }), {
       delay: null,
     })
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 1' }), { delay: null })
 
     // THEN
     const posts = global.fetch.mock.calls.filter(
@@ -250,6 +251,6 @@ test(
     )
     expect(posts).toHaveLength(1)
     expect(posts[0][0]).toBe('/api/matches/m-1/cards')
-    expect(JSON.parse(posts[0][1].body)).toEqual({ card_index: 3 })
+    expect(JSON.parse(posts[0][1].body)).toEqual({ card_index: 3, target: 'opponent' })
   }
 )

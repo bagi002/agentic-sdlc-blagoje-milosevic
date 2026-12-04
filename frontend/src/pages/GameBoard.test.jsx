@@ -157,6 +157,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
     await screen.findByText('Mana: 0')
 
     // THEN
@@ -173,7 +174,7 @@ test(
 // GAME-FE-013.2-S4
 // Given: it is the viewer's turn with hand [1, 3, 2]
 // When:  the viewer clicks "Play card, 3 mana"
-// Then:  POST /api/matches/m-1/cards with { "card_index": 1 }
+// Then:  POST /api/matches/m-1/cards with { "card_index": 1, "target": "opponent" }
 // ---------------------------------------------------------------------------
 test(
   'test_game_fe_013_2_s4_given_viewers_turn_with_hand_1_3_2_when_click_play_card_3_mana_then_post_card_index_1',
@@ -187,11 +188,12 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(global.fetch).toHaveBeenLastCalledWith(
       '/api/matches/m-1/cards',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ card_index: 1 }) })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ card_index: 1, target: 'opponent' }) })
     )
   }
 )
@@ -359,6 +361,7 @@ test(
       .mockResolvedValueOnce(jsonResponse(200, afterPlay))
     renderMatchPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // WHEN
     await screen.findByText('Opponent health: 24')
@@ -473,6 +476,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
     await screen.findByText('Mana: 0')
 
     // THEN
@@ -590,6 +594,7 @@ test(
       expect(card).toHaveClass('card--revealed')
     }
     await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 1' }))
     await screen.findByText('Mana: 2')
     expect(within(playArea).queryAllByRole('img', { name: /^Computer played card/ })).toHaveLength(0)
   }
@@ -674,6 +679,7 @@ test(
 
       // WHEN
       fireEvent.click(tile)
+      fireEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
       await act(async () => {
         await Promise.resolve()
       })

@@ -56,7 +56,7 @@ afterEach(() => {
 // Given: the player is on the match view, it is their turn, PLAY phase;
 //        the hand contains three cards with mana costs [1, 3, 2]
 // When:  the player clicks the card with mana cost 3 (index 1)
-// Then:  POST /api/matches/m-1/cards with { "card_index": 1 } and Bearer token
+// Then:  POST /api/matches/m-1/cards with { "card_index": 1, "target": "opponent" } and Bearer token
 // ---------------------------------------------------------------------------
 test(
   'test_game_fe_004_1_s1_given_hand_costs_1_3_2_when_click_card_costing_3_then_post_card_index_1_with_bearer_token',
@@ -71,6 +71,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     await waitFor(() =>
@@ -82,7 +83,7 @@ test(
             'Content-Type': 'application/json',
             Authorization: 'Bearer header.payload.signature',
           }),
-          body: JSON.stringify({ card_index: 1 }),
+          body: JSON.stringify({ card_index: 1, target: 'opponent' }),
         })
       )
     )
@@ -124,6 +125,7 @@ test(
 
     // WHEN
     await userEvent.click(screen.getByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(await screen.findByText('Mana: 0')).toBeInTheDocument()
@@ -162,6 +164,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 4 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 4' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -331,6 +334,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(await screen.findByRole('status')).toHaveTextContent('You won')
@@ -480,6 +484,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent('Please check card_index.')
@@ -581,6 +586,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(await screen.findByRole('alert')).toHaveTextContent('This match is already finished.')

@@ -1,7 +1,15 @@
 // Card tile (§5.4 Card, glossary Card Tile): a face-up card showing its mana
 // cost as a gem and its damage on the face. A card deals damage equal to its
 // mana cost; a 0-mana card is a Dud.
-export default function Card({ manaCost, label, className = '', onClick, disabled, style }) {
+export default function Card({
+  manaCost,
+  label,
+  className = '',
+  onClick,
+  pressed,
+  disabled,
+  style,
+}) {
   const face = (
     <>
       <span className="card__gem" aria-hidden="true">
@@ -18,6 +26,7 @@ export default function Card({ manaCost, label, className = '', onClick, disable
         type="button"
         className={classes}
         aria-label={label}
+        aria-pressed={pressed}
         onClick={onClick}
         disabled={disabled}
         style={style}

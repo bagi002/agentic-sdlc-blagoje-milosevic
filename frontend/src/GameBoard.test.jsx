@@ -182,6 +182,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     await screen.findByText('Opponent health: 24')
@@ -276,6 +277,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     await screen.findByText('Opponent health: 24')

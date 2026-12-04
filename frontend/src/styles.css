@@ -840,6 +840,87 @@ a.menu__entry:hover {
   display: none;
 }
 
+/* Attack pile and Heal pile (§5.4 CardPile): side by side, also on a phone. */
+.piles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.pile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border: 2px solid var(--pile-color);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at center, var(--pile-glow), rgba(0, 0, 0, 0.35) 75%);
+  transition: box-shadow 160ms ease;
+}
+
+.pile--opponent {
+  --pile-color: var(--color-health);
+  --pile-glow: rgba(224, 72, 79, 0.28);
+}
+
+.pile--self {
+  --pile-color: var(--color-success);
+  --pile-glow: rgba(76, 195, 138, 0.28);
+}
+
+.pile--open {
+  box-shadow: 0 0 0 2px var(--pile-color), 0 0 26px var(--pile-color);
+}
+
+.pile__icon {
+  position: absolute;
+  top: calc(var(--space-3) + var(--card-height) / 2);
+  width: 64px;
+  height: 64px;
+  transform: translateY(-50%);
+  fill: var(--pile-color);
+  opacity: 0.4;
+}
+
+/* Name and button share one line, so selecting a card moves nothing. */
+.pile__name,
+.pile__action {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.pile__name {
+  color: var(--pile-color);
+}
+
+button.pile__action {
+  position: static;
+  color: var(--color-bg-deep);
+  background: var(--pile-color);
+  transform: none;
+}
+
+/* The whole pile is the click target of its button. */
+.pile__action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
 /* Played, revealed and discarded cards on the table. */
 .play-area__cards {
   display: flex;

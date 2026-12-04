@@ -93,6 +93,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     await waitFor(() => expect(getToken()).toBeNull())
@@ -131,6 +132,7 @@ test(
 
     // WHEN
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
 
     // THEN
     expect(await screen.findByRole('status')).toHaveTextContent('You won')

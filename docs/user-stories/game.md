@@ -6389,7 +6389,7 @@ The backend tests were found by running the suite with a prototype of the new ru
 | GAME-BE-019.3 | GAME-BE-004.4-S1 | The service call also gets the target `"opponent"` |
 | GAME-BE-019.4 | All tests in `tests/e2e/` and `tests/game/` that build a `MatchService` | Setup only: `choose_starter=itemgetter(0)`. Without it these fail when the second seat starts: GAME-STORY-001-S1, 003-S2, 004-S3, 005-S1, 005-S2, 006-S1, 006-S2, 007-S1, 007-S2, 009-S1, 011-S1, 011-S3, 014-S5, 017-S1, 017-S2, 018-S2; GAME-BE-003.2-S2, 017.3-S4, 017.3-S5; GAME-INFRA-005.3-S1, 005.4-S1, 009.4-S1, 017.4-S1 |
 | GAME-BE-019.5 | GAME-BE-010.1-S1, GAME-BE-010.1-S2 | `next_card` also gets the opponent's health and returns the card with its target |
-| GAME-FE-019.1 | GAME-FE-004.1-S1 to S3, GAME-FE-013.2-S3, GAME-FE-013.2-S4, GAME-FE-013.4-S2, GAME-FE-013.5-S2, GAME-FE-013.5-S4, GAME-STORY-013-S2, GAME-STORY-013-S4, GAME-FE-014.1-S1, GAME-FE-014.3-S1, GAME-FE-014.3-S5, GAME-FE-014.3-S6, GAME-STORY-014-S1, GAME-FE-017.2-S4, GAME-STORY-018-S3 | After the click on `Play card, N mana` the test also clicks `Attack for N`. Where the request body is checked (GAME-FE-004.1-S1, GAME-FE-013.2-S4, GAME-STORY-018-S3) it also has `"target": "opponent"` |
+| GAME-FE-019.1 | GAME-FE-004.1-S1 to S3, GAME-FE-013.2-S3, GAME-FE-013.2-S4, GAME-FE-013.4-S2, GAME-FE-013.5-S2, GAME-FE-013.5-S4, GAME-FE-013.5-S6, GAME-STORY-013-S2, GAME-STORY-013-S4, GAME-FE-014.1-S1, GAME-FE-014.3-S1, GAME-FE-014.3-S5, GAME-FE-014.3-S6, GAME-STORY-014-S1, GAME-FE-017.2-S4, GAME-STORY-018-S3 | After the click on `Play card, N mana` the test also clicks `Attack for N`. Where the request body is checked (GAME-FE-004.1-S1, GAME-FE-013.2-S4, GAME-STORY-018-S3) it also has `"target": "opponent"` |
 | GAME-FE-019.4 | GAME-FE-016.2-S2 to S6, GAME-STORY-016-S4 | Changed sentences of the guide |
 
 ## Acceptance Criteria (end-to-end)
@@ -6758,25 +6758,25 @@ After the new mana slot the active player gains 3 mana, capped at the number of 
 
 ## FE Stories
 
-### GAME-FE-019.1: Select a card, then choose a side
+### GAME-FE-019.1: Select a card, then choose a pile
 
 **Parent**: GAME-STORY-019
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage, PlayerHand, GameBoard); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Playing a card); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U13
 
-A click on a card tile no longer plays it but selects it (`aria-pressed="true"`; the name `Play card, N mana` stays). While a card is selected, both sides of the board are highlighted: the region `Opponent area` shows the button `Attack for N` and the region `Your area` the button `Heal for N` (N = mana cost). A click on one of them sends `POST /matches/{id}/cards` with `card_index` and `target` and clears the selection. The buttons must not move the rest of the board.
+The centre of the board has two card piles, always visible during a match: the groups `Attack pile` and `Heal pile`. A click on a card tile no longer plays it but selects it (`aria-pressed="true"`; the name `Play card, N mana` stays). While a card is selected, both piles are highlighted: `Attack pile` shows the button `Attack for N` and `Heal pile` the button `Heal for N` (N = mana cost). A click on one of them sends `POST /matches/{id}/cards` with `card_index` and `target` and clears the selection. The buttons must not move the rest of the board.
 
 #### SCENARIO 1: A click selects the card
 
 **Scenario ID**: GAME-FE-019.1-S1
 
 **GIVEN**
-* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`; both piles are shown without a button
 
 **WHEN**
 * alice clicks `Play card, 3 mana`
 
 **THEN**
-* `Opponent area` contains the button `Attack for 3`, `Your area` contains the button `Heal for 3`, and no `POST` was sent
+* `Attack pile` contains the button `Attack for 3`, `Heal pile` contains the button `Heal for 3`, and no `POST` was sent
 
 #### SCENARIO 2: The Heal button plays the card on the player
 

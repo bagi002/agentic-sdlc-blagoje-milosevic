@@ -1,0 +1,108 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { vi } from 'vitest'
+import App from './App.jsx'
+import { clearSession, setSession } from './auth.js'
+
+// GAME-STORY-019 FE scenarios: App-level tests with a stubbed fetch.
+
+const ALICE_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+
+function jsonResponse(status, body) {
+  return { ok: status < 400, status, json: async () => body }
+}
+
+// alice's view of the PvC match m-1 on her turn.
+function matchForAlice({ handCosts = [1, 3, 0], health = 30, opponentHealth = 30, events = [] } = {}) {
+  return {
+    match_id: 'm-1',
+    mode: 'PvC',
+    status: 'ACTIVE',
+    phase: 'PLAY',
+    active_player_id: ALICE_ID,
+    winner_id: null,
+    rematch_id: null,
+    players: [
+      {
+        player_id: ALICE_ID,
+        health,
+        mana_slots: 5,
+        mana: 5,
+        hand_size: handCosts.length,
+        deck_size: 10,
+        hand: handCosts.map((cost) => ({ mana_cost: cost })),
+      },
+      {
+        player_id: 'computer',
+        health: opponentHealth,
+        mana_slots: 5,
+        mana: 0,
+        hand_size: 3,
+        deck_size: 10,
+      },
+    ],
+    events,
+  }
+}
+
+// Opens m-1; `afterAction` answers every later request. Resolves to the tile
+// "Play card, 3 mana".
+function openMatch(match = matchForAlice(), afterAction = matchForAlice({ handCosts: [1, 0] })) {
+  global.fetch = vi
+    .fn()
+    .mockResolvedValueOnce(jsonResponse(200, match))
+    .mockResolvedValue(jsonResponse(200, afterAction))
+  render(
+    <MemoryRouter initialEntries={['/matches/m-1']}>
+      <App />
+    </MemoryRouter>
+  )
+  return screen.findByRole('button', { name: 'Play card, 3 mana' })
+}
+
+function posts() {
+  return global.fetch.mock.calls
+    .filter(([, { method }]) => method === 'POST')
+    .map(([url, { body }]) => [url, JSON.parse(body)])
+}
+
+function pile(name) {
+  return screen.getByRole('group', { name })
+}
+
+beforeEach(() => {
+  setSession('header.payload.signature', 'alice')
+})
+
+afterEach(() => {
+  clearSession()
+})
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.1-S1
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0];
+//        the groups "Attack pile" and "Heal pile" are shown without a button
+// When:  alice clicks "Play card, 3 mana"
+// Then:  "Attack pile" contains the button "Attack for 3", "Heal pile" the
+//        button "Heal for 3", and no POST was sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_1_s1_given_alices_turn_when_click_play_card_3_mana_then_both_piles_offer_it_and_no_post',
+  async () => {
+    // GIVEN
+    const tile = await openMatch()
+    for (const name of ['Attack pile', 'Heal pile']) {
+      expect(within(pile(name)).queryByRole('button')).not.toBeInTheDocument()
+    }
+
+    // WHEN
+    await userEvent.click(tile)
+
+    // THEN
+    expect(within(pile('Attack pile')).getByRole('button', { name: 'Attack for 3' })).toBeVisible()
+    expect(within(pile('Heal pile')).getByRole('button', { name: 'Heal for 3' })).toBeVisible()
+    expect(tile).toHaveAttribute('aria-pressed', 'true')
+    expect(posts()).toEqual([])
+  }
+)

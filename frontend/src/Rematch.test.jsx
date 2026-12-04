@@ -275,6 +275,7 @@ test(
     })
     const { container } = renderApp('/matches/m-1')
     await userEvent.click(await screen.findByRole('button', { name: 'Play card, 3 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
     expect(await screen.findByText('You won')).toBeInTheDocument()
     expect(screen.getByLabelText('Played card, 3 mana')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Rematch' }))
