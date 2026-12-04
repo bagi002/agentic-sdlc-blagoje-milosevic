@@ -1,4 +1,7 @@
-"""GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1 / 008.1 / 009.1 / 014.1: TurnEngine."""
+"""TurnEngine tests.
+
+GAME-BE-003.1 / 004.1 / 005.1 / 006.1 / 007.1 / 008.1 / 009.1 / 014.1 / 019.1 / 019.2.
+"""
 
 from dataclasses import replace
 
@@ -53,7 +56,7 @@ def _match(active: PlayerState, opponent: PlayerState) -> Match:
     )
 
 
-def test_game_be_003_1_s1_given_slots_3_and_12_cards_in_deck_when_begin_turn_then_slot_gained_mana_refilled_card_drawn():  # noqa: E501
+def test_game_be_003_1_s1_given_slots_3_and_12_cards_in_deck_when_begin_turn_then_slot_gained_3_mana_card_drawn():  # noqa: E501
     # GIVEN
     deck = _cards(7, 0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6)
     alice = _player(_ALICE_ID, mana_slots=3, mana=0, hand=_cards(0, 3, 4), deck=deck)
@@ -65,7 +68,7 @@ def test_game_be_003_1_s1_given_slots_3_and_12_cards_in_deck_when_begin_turn_the
     # THEN
     active = result.players[0]
     assert active.mana_slots == 4
-    assert active.mana == 4
+    assert active.mana == 3
     assert len(active.hand) == 4
     assert len(active.deck) == 11
     assert active.hand[-1] == deck[0]
@@ -73,7 +76,7 @@ def test_game_be_003_1_s1_given_slots_3_and_12_cards_in_deck_when_begin_turn_the
     assert result.phase == "PLAY"
 
 
-def test_game_be_003_1_s2_given_slots_10_and_mana_2_when_begin_turn_then_slots_stay_10_and_mana_10():  # noqa: E501
+def test_game_be_003_1_s2_given_slots_10_and_mana_2_when_begin_turn_then_slots_stay_10_and_mana_5():  # noqa: E501
     # GIVEN
     alice = _player(_ALICE_ID, mana_slots=10, mana=2, deck=_cards(8, 7))
     match = _match(alice, _player(_BOB_ID))
@@ -84,7 +87,7 @@ def test_game_be_003_1_s2_given_slots_10_and_mana_2_when_begin_turn_then_slots_s
     # THEN
     active = result.players[0]
     assert active.mana_slots == 10
-    assert active.mana == 10
+    assert active.mana == 5
 
 
 def test_game_be_003_1_s3_given_opponent_with_slots_2_mana_1_when_begin_turn_then_opponent_untouched():  # noqa: E501
@@ -218,7 +221,7 @@ def test_game_be_006_1_s1_given_health_10_empty_deck_2_cards_when_begin_turn_the
     assert result.phase == "PLAY"
 
 
-def test_game_be_006_1_s2_given_slots_4_mana_0_empty_deck_when_begin_turn_then_slots_5_and_mana_5():  # noqa: E501
+def test_game_be_006_1_s2_given_slots_4_mana_0_empty_deck_when_begin_turn_then_slots_5_and_mana_3():  # noqa: E501
     # GIVEN
     alice = _player(_ALICE_ID, mana_slots=4, mana=0)
     match = _match(alice, _player(_BOB_ID))
@@ -229,7 +232,7 @@ def test_game_be_006_1_s2_given_slots_4_mana_0_empty_deck_when_begin_turn_then_s
     # THEN
     active = result.players[0]
     assert active.mana_slots == 5
-    assert active.mana == 5
+    assert active.mana == 3
 
 
 def test_game_be_007_1_s1_given_5_cards_in_hand_8_in_deck_when_begin_turn_then_hand_unchanged_deck_7_and_card_discarded():  # noqa: E501
@@ -354,3 +357,17 @@ def test_game_be_014_1_s4_given_opponent_health_10_and_cards_in_deck_when_play_e
     for result in (played, ended, begun):
         assert result.status == "ACTIVE"
         assert result.winner_id is None
+
+
+def test_game_be_019_1_s1_given_slots_5_and_mana_2_when_begin_turn_then_slots_6_and_mana_5():  # noqa: E501
+    # GIVEN
+    alice = _player(_ALICE_ID, mana_slots=5, mana=2, deck=_cards(8, 7))
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    active = result.players[0]
+    assert active.mana_slots == 6
+    assert active.mana == 5

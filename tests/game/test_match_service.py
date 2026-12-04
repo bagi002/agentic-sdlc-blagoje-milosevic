@@ -253,7 +253,7 @@ def _pvc_alice_turn_match(computer_hand_costs, computer_deck_costs, **computer_s
 def test_game_be_010_2_s1_given_pvc_computer_mana_5_hand_4_3_1_2_when_alice_ends_turn_then_computer_plays_4_then_1_and_alice_active_in_play():  # noqa: E501
     # GIVEN
     repository, service = _service_on_memory_db()
-    match = _pvc_alice_turn_match((4, 3, 1), (2,), mana_slots=4)
+    match = _pvc_alice_turn_match((4, 3, 1), (2,), mana_slots=4, mana=2)
     repository.save(match)
 
     # WHEN

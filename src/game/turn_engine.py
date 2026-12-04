@@ -19,6 +19,7 @@ from game.match import (
 )
 
 MAX_MANA_SLOTS = 10
+MANA_PER_TURN = 3
 MAX_HAND_SIZE = 5
 
 
@@ -111,12 +112,12 @@ class TurnEngine:
 
 
 def _start_turn(player: PlayerState) -> PlayerState:
-    """Gain a mana slot, refill mana and draw the top card of the deck."""
+    """Gain a mana slot and 3 mana (QS-C13) and draw the top card of the deck."""
     mana_slots = min(player.mana_slots + 1, MAX_MANA_SLOTS)
     return replace(
         player,
         mana_slots=mana_slots,
-        mana=mana_slots,
+        mana=min(player.mana + MANA_PER_TURN, mana_slots),
         hand=player.hand + player.deck[:1],
         deck=player.deck[1:],
     )

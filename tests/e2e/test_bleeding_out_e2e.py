@@ -115,11 +115,11 @@ def test_game_story_006_s1_given_bob_health_10_empty_deck_when_alice_ends_turn_t
 # Given: a PvP match where it is alice's turn;
 #        bob has mana_slots=4 and an empty deck
 # When:  alice submits POST /matches/{id}/end-turn
-# Then:  bob has mana_slots=5 and mana=5; phase is PLAY with bob active
+# Then:  bob has mana_slots=5 and mana=3; phase is PLAY with bob active
 # ---------------------------------------------------------------------------
 
 
-def test_game_story_006_s2_given_bob_slots_4_empty_deck_when_alice_ends_turn_then_bob_active_with_slots_5_and_mana_5(  # noqa: E501
+def test_game_story_006_s2_given_bob_slots_4_empty_deck_when_alice_ends_turn_then_bob_active_with_slots_5_and_mana_3(  # noqa: E501
     client,
 ):
     # GIVEN
@@ -135,6 +135,6 @@ def test_game_story_006_s2_given_bob_slots_4_empty_deck_when_alice_ends_turn_the
     body = response.get_json()
     bob_view = next(p for p in body["players"] if p["player_id"] == bob_id)
     assert bob_view["mana_slots"] == 5
-    assert bob_view["mana"] == 5
+    assert bob_view["mana"] == 3
     assert body["phase"] == "PLAY"
     assert body["active_player_id"] == bob_id

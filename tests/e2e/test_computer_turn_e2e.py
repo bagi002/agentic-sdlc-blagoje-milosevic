@@ -84,7 +84,7 @@ def _view(body, player_id):
 # ---------------------------------------------------------------------------
 # GAME-STORY-010-S1
 # Given: a PvC match in PLAY phase where it is alice's turn, alice health=30;
-#        the computer has mana_slots=4, hand costs [4, 3, 1], top deck card 2
+#        the computer has mana_slots=4, mana=2, hand costs [4, 3, 1], top deck card 2
 # When:  alice submits POST /matches/{id}/end-turn
 # Then:  200; alice health=25; computer hand costs [3, 2];
 #        alice active in PLAY phase with mana_slots increased by 1
@@ -100,7 +100,12 @@ def test_game_story_010_s1_given_computer_slots_4_hand_4_3_1_deck_2_when_alice_e
         flask_client,
         conn,
         {"health": 30},
-        {"mana_slots": 4, "hand": _cards(4, 3, 1), "deck": _cards(2, 5)},
+        {
+            "mana_slots": 4,
+            "mana": 2,
+            "hand": _cards(4, 3, 1),
+            "deck": _cards(2, 5),
+        },
     )
 
     # WHEN
