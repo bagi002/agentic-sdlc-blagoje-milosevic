@@ -100,6 +100,8 @@ class MatchService:
         finished = self._repository.load(match_id)
         _ensure_participant(finished, player_id)
         if finished.status != "FINISHED":
+            # Out-of-sequence request: WARNING without a stack trace (08 §8.3).
+            _log_warning("match_not_finished", match_id=match_id)
             raise MatchNotFinishedError(match_id)
         if finished.rematch_id is not None:
             return self._repository.load(finished.rematch_id), False

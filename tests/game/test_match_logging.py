@@ -347,3 +347,23 @@ def test_game_infra_017_4_s1_given_finished_match_when_rematch_posted_twice_then
         {"level": "INFO", "event": "turn_started", "match_id": rematch_id},
     ]
     assert token not in log_stream.getvalue()
+
+
+def test_game_infra_017_4_s2_given_active_match_when_rematch_rejected_then_warning_match_not_finished_without_stack_trace(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    client, header, match_id = _alice_client_with_pvc_match()
+
+    # WHEN
+    response = client.post(f"/matches/{match_id}/rematch", headers=header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_NOT_FINISHED"
+    assert {
+        "level": "WARNING",
+        "event": "match_not_finished",
+        "match_id": match_id,
+    } in _json_log_lines(log_stream)
+    assert "Traceback" not in log_stream.getvalue()
