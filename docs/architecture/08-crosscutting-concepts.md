@@ -115,11 +115,12 @@ Request validation happens in the blueprints, before any domain code runs, with 
 
 | Request | Check | Response |
 |---|---|---|
+| `POST /auth/register` | `username` is present and not blank | `400 MISSING_FIELD` |
 | `POST /auth/register`, `POST /auth/login` | `password` is present and not empty | `400 MISSING_FIELD` |
 | `POST /matches` | `mode` is `PvP` or `PvC` | `400 INVALID_FIELD` |
 | `POST /matches/{id}/cards` | `card_index` is a non-negative integer | `400 INVALID_FIELD` |
 
-Not checked by the API: the username at registration (presence, length) and whether `card_index` exists in the hand (TD-08). The domain layer raises typed domain exceptions only for business-rule violations.
+A `card_index` past the end of the hand is rejected by the domain (`CardNotInHandError`) and answered with `400 INVALID_FIELD`. The domain layer raises typed domain exceptions only for business-rule violations.
 
 ---
 

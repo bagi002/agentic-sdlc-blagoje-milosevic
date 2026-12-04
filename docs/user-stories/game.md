@@ -4238,7 +4238,7 @@ All requests of `MatchPage` (`GET` on load and while polling, play-card, end-tur
 
 # GAME-STORY-015: Main Menu
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, App Header, LoginPage, MenuPage, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 1, 2 and 6; §6.5 Frontend: From Login to Game Over (React SPA), steps 1–3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3; `docs/architecture/12-glossary.md` — Main Menu, App Header, Route Guard
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, App Header, LoginPage, MenuPage, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, steps 1, 2 and 6; §6.5 Frontend: From Login to Game Over (React SPA), steps 1–3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3; `docs/architecture/12-glossary.md` — Main Menu, App Header, Route Guard
 **Pareto**: Supporting
 
 ```
@@ -4447,7 +4447,7 @@ None — Play vs Computer uses the existing `POST /matches` (GAME-BE-001.4) with
 ### GAME-FE-015.1: Routes — guarded `/menu`, `/` by session, `/menu` as default after login
 
 **Parent**: GAME-STORY-015
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, LoginPage); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 1; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, Route guard, LoginPage); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, step 1; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U3
 
 `App.jsx` adds the route `/menu` (rendering `MenuPage`) inside the existing `RequireSession` guard, next to `/matches` and `/matches/:id`, so it gets the App Header and the redirect to `/login` with the requested location kept. The `/` route redirects (with `replace`) to `/menu` when `getToken()` returns a token, otherwise to `/login`. `LoginPage` navigates after a `200` to the location kept by the guard, otherwise to `/menu` (was `/matches`). `/login`, `/register` and (GAME-STORY-016) `/guide` stay outside the guard.
 
@@ -4524,7 +4524,7 @@ None — Play vs Computer uses the existing `POST /matches` (GAME-BE-001.4) with
 ### GAME-FE-015.2: MenuPage with Play vs Computer, Play vs Player, Guide and Log out
 
 **Parent**: GAME-STORY-015
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MenuPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 2; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U6
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MenuPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, step 2; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U9, QS-U6
 
 New page `src/pages/MenuPage.jsx` in the styled page layout of the shared stylesheet (menu styles added to `src/styles.css`, no new dependency). It shows the heading `Main menu` (`<h1>`) and four entries in this order:
 
@@ -4628,7 +4628,7 @@ The page passes the new match to `MatchPage` only through the URL (§5.4 Depende
 ### GAME-FE-015.3: App Header — Main menu link
 
 **Parent**: GAME-STORY-015
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App Header); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 1 and 6; `docs/architecture/12-glossary.md` — App Header
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App Header); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, steps 1 and 6; `docs/architecture/12-glossary.md` — App Header
 
 `AppHeader` gets a link `Main menu` (`<Link to="/menu">`, a real `<a>` element) next to `Signed in as <username>` and the `Logout` button. Because the route guard renders the header above every guarded page, the link appears on `/menu`, `/matches` and `/matches/:id`. Public pages still show no header (IDENTITY-FE-004.4-S3).
 
@@ -4676,7 +4676,7 @@ The page passes the new match to `MatchPage` only through the URL (§5.4 Depende
 
 # GAME-STORY-016: Rules Guide
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage, Card (card tile) / CardBack, LoginPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, Accessibility and testability, Visual design, Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10, QS-U8, QS-T4; `docs/architecture/12-glossary.md` — Guide, Card Tile, Card Back, Reduced Motion
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage, Card (card tile) / CardBack, LoginPage, Dependency rules, Shared UI components + global stylesheet); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, step 3; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard, Accessibility and testability, Visual design, Game board and animations); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10, QS-U8, QS-T4; `docs/architecture/12-glossary.md` — Guide, Card Tile, Card Back, Reduced Motion
 **Pareto**: Supporting
 
 ```
@@ -4877,7 +4877,7 @@ None — the guide is static and calls no endpoint (QS-U10: `fetch` is not calle
 ### GAME-FE-016.1: Public `/guide` route, GuidePage frame and links
 
 **Parent**: GAME-STORY-016
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, GuidePage, LoginPage, Dependency rules); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 3; §6.5 Frontend: From Login to Game Over (React SPA), step 2; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (App / Router, GuidePage, LoginPage, Dependency rules); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Routing and route guard); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, step 3; §6.5 Frontend: From Login to Game Over (React SPA), step 2; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U10
 
 `App.jsx` adds the route `/guide` (rendering `GuidePage`) outside the `RequireSession` guard, so it renders with and without a session and without the App Header. New page `src/pages/GuidePage.jsx` with the heading `How to play` (`<h1>`) above the sections of GAME-FE-016.2. It imports neither the API client nor anything that sends a request; it reads `getToken()` only to choose its back link: with a token the link `Back to main menu` (`/menu`), otherwise the link `Back to login` (`/login`). `LoginPage` gets a link `Guide` to `/guide` below the existing `Register` link (IDENTITY-FE-004.2 keeps passing).
 
@@ -5075,7 +5075,7 @@ The guide layout lives in the global stylesheet `src/styles.css` under the class
 
 # GAME-STORY-017: Rematch
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), Match, MatchService, MatchRepository, Match Blueprint, Match view (response body)); §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, API client); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 4–6 and error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7, QS-U11; `docs/architecture/12-glossary.md` — Rematch, rematch_id, Game-Over Banner
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow, Match, MatchService, MatchRepository, Match Blueprint, Match view (response body)); §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, API client); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, steps 4–6 and error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7, QS-U11; `docs/architecture/12-glossary.md` — Rematch, rematch_id, Game-Over Banner
 **Pareto**: Supporting
 
 ```
@@ -5427,7 +5427,7 @@ Add `rematch_id: str | None = None` to the `Match` aggregate; every new match (`
 ### GAME-BE-017.2: `MatchRepository.link_rematch` — insert and link in one conditional transaction
 
 **Parent**: GAME-STORY-017
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), step 7; MatchRepository); `docs/architecture/09-architecture-decisions.md` — ADR-009 (Decision, Consequences); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow, step 7; MatchRepository); `docs/architecture/09-architecture-decisions.md` — ADR-009 (Decision, Consequences); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9
 
 New method `MatchRepository.link_rematch(finished_match_id, rematch: Match) -> str`. In **one SQLite transaction** it sets `rematch_id` on the finished row **only if** `json_extract(state, '$.rematch_id') IS NULL` (a missing key counts as `NULL`) and inserts the new match row. If the conditional update changed a row, the transaction is committed and `rematch.match_id` is returned. If it changed no row (another request linked a rematch first), the transaction is rolled back — the new match is **not** inserted — and the stored `rematch_id` is returned. Any error inside the transaction rolls back both writes. The finished row's other fields are not rewritten.
 
@@ -5495,7 +5495,7 @@ New method `MatchRepository.link_rematch(finished_match_id, rematch: Match) -> s
 ### GAME-BE-017.3: `MatchService.rematch` — checks, new match with both players seated, idempotency
 
 **Parent**: GAME-STORY-017
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow (planned), steps 2–6; MatchService; Turn execution flow); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Rematch flow, steps 2–6; MatchService; Turn execution flow); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); `docs/architecture/09-architecture-decisions.md` — ADR-009; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C8, QS-C9, QS-C10, QS-S7
 
 Add a domain exception `MatchNotFinishedError`. `MatchService.rematch(match_id, player_id) -> tuple[Match, bool]` returns the rematch and whether it was created by this call. Check order (§5.3 Rematch flow): load the match (unknown → `MatchNotFoundError`); requester not a participant → `NotParticipantError`, before any status check (QS-S7); status not `FINISHED` → `MatchNotFinishedError` (nothing created, nothing saved); `rematch_id` already set → load and return that match unchanged with `created=False`. Otherwise build the new match from the existing building blocks: `new_match(player_id, match.mode)` (requester in the first seat and active; fresh decks, opening hands, health and mana), in PvP `seat_second_player(new, opponent_id)` with the other participant (in PvC the computer already sits in the second seat), then `TurnEngine.begin_turn` for the requester, so the new match is `ACTIVE` in `PLAY` phase. Store it with `MatchRepository.link_rematch(match_id, new)`; if the returned ID is the new match's ID, return `(new, True)`, otherwise (lost race) load and return the linked match with `False`. The finished match's `status`, players and `winner_id` are never changed.
 
@@ -5617,7 +5617,7 @@ Add a domain exception `MatchNotFinishedError`. `MatchService.rematch(match_id, 
 ### GAME-BE-017.4: `Match Blueprint` — `POST /matches/{id}/rematch` endpoint
 
 **Parent**: GAME-STORY-017
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match Blueprint, Rematch flow (planned), steps 1 and 8; Match view (response body)); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Request authentication); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9, QS-C10, QS-S7
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match Blueprint, Rematch flow, steps 1 and 8; Match view (response body)); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Request authentication); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C9, QS-C10, QS-S7
 
 New route `POST /matches/<match_id>/rematch` with `require_auth`; the request body is ignored. It calls `MatchService.rematch(match_id, g.player_id)` and answers `201 Created` when the rematch was created, `200 OK` when an existing rematch was returned, each with `_match_view(rematch, g.player_id)`. A new error handler maps `MatchNotFinishedError` to `409` with code `MATCH_NOT_FINISHED` in the §8.2 envelope; `MatchNotFoundError` (`404`) and `NotParticipantError` (`403`) use the existing handlers.
 
@@ -5723,7 +5723,7 @@ The message table of `src/api.js` gets the entry `MATCH_NOT_FINISHED` → `This 
 ### GAME-FE-017.2: Game-over actions — Rematch and Main menu
 
 **Parent**: GAME-STORY-017
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, GameBoard, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), steps 4 and 6, error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11, QS-U6
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions, GameBoard, Dependency rules); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, steps 4 and 6, error paths; `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (API client and error mapping, Accessibility and testability); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11, QS-U6
 
 When the match is `FINISHED`, `MatchPage` shows under the banner, in the play area, a group (`role="group"`, accessible name `Game over actions`) with two `<button>`s: `Rematch` and `Main menu`. The banner (`role="status"`) keeps exactly `You won` / `You lost` (GAME-FE-014.1 keeps passing). The group is the same in PvC and PvP and is not shown while the match is `ACTIVE`. **Rematch** sends `POST /matches/{id}/rematch` through the API client and is `disabled` while the request is pending; on `201` or `200` the page navigates to `/matches/{match_id of the response}`. Because React Router keeps the `MatchPage` instance when only `:id` changes, the page resets its state for the new ID (loaded match, error, play-area cards, drawn-card marker, rematch state) and loads the new match with `GET`, so nothing of the finished match is shown in the new one. An error shows the API client's message in the `role="alert"` element, the player stays on the finished match and the button is enabled again (`409 MATCH_NOT_FINISHED` → `This match is not finished yet.`, `403` → `You are not a player in this match.`, `404` → `Match not found. Check the match ID.`, other → `Something went wrong. Please try again.`; `401` ends the session). **Main menu** navigates to `/menu` without a request; the page unmounts, so every timer of the finished match is cleared. The header link `Main menu` (GAME-FE-015.3) is a link, these are buttons, so both can be found unambiguously by role.
 
@@ -5836,7 +5836,7 @@ When the match is `FINISHED`, `MatchPage` shows under the banner, in the play ar
 ### GAME-FE-017.3: PvP rematch polling and Join rematch
 
 **Parent**: GAME-STORY-017
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch (planned), step 5; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage — game-over actions); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Polling); `docs/architecture/06-runtime-view.md` — §6.6 Main Menu, Guide and Rematch, step 5; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U11
 
 A finished **PvP** match view whose `rematch_id` is `null` polls `GET /matches/{id}` every **5 seconds** (`REMATCH_POLL_INTERVAL_MS = 5000`), separate from the 2-second turn polling, which stays stopped on a finished match (GAME-FE-014.1-S4). A finished **PvC** view never polls. Poll errors are ignored as in the turn polling, except `401`, which ends the session. As soon as the view's `rematch_id` is set — from a poll or already on load — the polling stops, the group `Game over actions` shows the text `Your opponent wants a rematch` (in an element with `aria-live="polite"`) and the button `Rematch` is replaced by `Join rematch`. **Join rematch** sends the same `POST /matches/{id}/rematch` (answered `200` with the existing match) and navigates like **Rematch** (GAME-FE-017.2). The interval is cleared when `rematch_id` is set, when the page unmounts (e.g. **Main menu**) and when the route changes to the new match, so there is never more than one timer.
 
@@ -5945,7 +5945,7 @@ A finished **PvP** match view whose `rematch_id` is `null` polls `GET /matches/{
 
 # GAME-STORY-018: Random Cards and Waiting for the Opponent
 
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle (planned), Waiting for an opponent (planned)); §5.4 Level 2 — React SPA (White-Box) (MatchPage — waiting for an opponent, GuidePage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 5; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11, QS-C12, QS-U12
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle, Waiting for an opponent); §5.4 Level 2 — React SPA (White-Box) (MatchPage — waiting for an opponent, GuidePage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 5; `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); §8.6 Frontend Concepts (React SPA) (Polling, API client and error mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11, QS-C12, QS-U12
 **Pareto**: Supporting
 
 ```
@@ -6032,7 +6032,7 @@ No new container, route or environment variable; the changes ship in the existin
 ### GAME-INFRA-018.2: Data store — not applicable
 
 **Parent**: GAME-STORY-018
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Deck shuffle (planned), Waiting for an opponent (planned))
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Deck shuffle, Waiting for an opponent)
 
 The stored JSON already keeps the order of each deck, and waiting follows from the empty second seat. No new field, column or migration.
 
@@ -6096,7 +6096,7 @@ No new Python or npm dependency: the shuffle comes from the standard library (`r
 ### GAME-BE-018.1: Match factory — shuffle each player's deck
 
 **Parent**: GAME-STORY-018
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle (planned)); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Match factory, Deck shuffle); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C11
 
 `new_match(creator_id, mode, shuffle=...)` builds each player's 20-card deck as a list, calls `shuffle(deck)` once per player and then deals the first 3 cards as the opening hand. The default is `random.SystemRandom().shuffle`. `MatchService(repository, shuffle=...)` has the same default and passes its shuffle to `new_match`. `TurnEngine.begin_turn` does not change: it still takes the top card. The domain code stays free of Flask and SQLite.
 
@@ -6157,7 +6157,7 @@ No new Python or npm dependency: the shuffle comes from the standard library (`r
 ### GAME-BE-018.2: Reject turn actions while the second seat is empty
 
 **Parent**: GAME-STORY-018
-**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Waiting for an opponent (planned)); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C12
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Waiting for an opponent); `docs/architecture/08-crosscutting-concepts.md` — §8.1 Authentication and Authorisation (Authorisation within a match); §8.2 Error Handling (HTTP status code mapping); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C12
 
 Add a domain exception `WaitingForOpponentError`. `MatchService.play_card` and `MatchService.end_turn` run the same checks in the order of §8.1: match exists, participant, not finished, **both seats taken**, requester's turn. The Match Blueprint maps the new exception to `409` with code `WAITING_FOR_OPPONENT`. `end_turn` skips the participant check today, although GAME-BE-005.2 describes it, so a non-participant gets `NOT_YOUR_TURN` or `MATCH_FINISHED`; this story adds the missing check.
 

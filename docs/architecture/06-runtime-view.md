@@ -12,7 +12,7 @@ The player submits a username and password. The Auth Blueprint delegates to `Aut
 
 **Error paths (not shown):**
 - Username already taken → `409 Conflict`.
-- Missing or empty password → `400 Bad Request` (checked before `AuthService` is called). The username is checked only by the SPA (TD-08).
+- Missing or blank username, or missing or empty password → `400 Bad Request` (checked before `AuthService` is called).
 
 ---
 
