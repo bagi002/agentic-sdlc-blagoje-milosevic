@@ -179,7 +179,11 @@ function MatchView({ id }) {
                 <p role="status" className="banner banner--game-over">
                   {match.winner_id === me.player_id ? 'You won' : 'You lost'}
                 </p>
-                <GameOverActions rematchPending={rematchPending} onRematch={rematch} />
+                <GameOverActions
+                  rematchPending={rematchPending}
+                  onRematch={rematch}
+                  onMainMenu={() => navigate('/menu')}
+                />
               </div>
             ) : waiting ? (
               <>

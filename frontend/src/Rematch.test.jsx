@@ -320,3 +320,29 @@ test(
     expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S7
+// Given: the viewer is on the finished match m-1
+// When:  the viewer clicks the button Main menu
+// Then:  the current route is /menu and the heading "Main menu" is shown;
+//        fetch was not called by the click
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s7_given_finished_match_when_click_main_menu_then_menu_open_without_request',
+  async () => {
+    // GIVEN
+    stubApi({ 'GET /api/matches/m-1': jsonResponse(200, finishedMatch()) })
+    renderApp('/matches/m-1')
+    const button = await screen.findByRole('button', { name: 'Main menu' })
+    global.fetch.mockClear()
+
+    // WHEN
+    await userEvent.click(button)
+
+    // THEN
+    expect(await screen.findByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
