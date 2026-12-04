@@ -14,4 +14,5 @@ clean:
 	rm -rf $(BUILDDIR)
 
 %: Makefile
+	@cp ../README.md README.md
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)

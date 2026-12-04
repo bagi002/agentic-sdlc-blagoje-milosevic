@@ -68,6 +68,10 @@ Secrets (e.g. `JWT_SECRET`) are injected via environment variables and never com
 
 This single command generates a `JWT_SECRET` if none is set, builds both images (`docker compose up --build -d`) and starts both containers. The SPA is available at `http://localhost:80`. Hot-reload in development mode can be enabled by mounting the source tree into the containers and switching to the Flask development server.
 
+If Docker is missing, `start.sh` offers to run `setup.sh`, which installs it on Linux.
+
+`Dockerfile.game` builds the same SPA, Nginx configuration and API into one image for a quick start without Docker Compose (`docker build -f Dockerfile.game -t trading-card-game .`, then `docker run --rm -p 8080:80 trading-card-game`). Its database lives inside the container, so the data is lost when the container is removed.
+
 ---
 
 ## 7.5 Future Hosting

@@ -85,7 +85,8 @@ volume). The full arc42 documentation with C4 and sequence diagrams is in
 
 ## Build and run locally
 
-Requirements: Docker with Docker Compose v2.
+The only requirement is Docker with Docker Compose v2. On a computer without it,
+`./start.sh` offers to install it (Linux), or run `./setup.sh` yourself.
 
 ```bash
 ./start.sh          # build and start the game, then open http://localhost
@@ -98,6 +99,14 @@ your own key, or to run Compose directly:
 
 ```bash
 JWT_SECRET=<your-secret> docker compose up --build
+```
+
+The whole game also runs in a single container, with plain `docker build` and
+`docker run`; open http://localhost:8080 (the data is gone when it stops):
+
+```bash
+docker build -f Dockerfile.game -t trading-card-game .
+docker run --rm -p 8080:80 trading-card-game
 ```
 
 ## Run the tests
@@ -169,7 +178,9 @@ Story inventory and progress: [`docs/user-stories/README.md`](https://github.com
 ├── .kiro/agents/          # AI agents
 ├── .github/workflows/     # ci.yml, docs-deploy.yml
 ├── Dockerfile             # build + run the test suite
+├── Dockerfile.game        # the whole game in one container
 ├── docker-compose.yml     # spa + api
+├── setup.sh               # install Docker if it is missing
 └── start.sh               # run the game locally
 ```
 

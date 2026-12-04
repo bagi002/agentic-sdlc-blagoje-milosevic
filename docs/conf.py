@@ -22,7 +22,7 @@ html_theme = "sphinx_wagtail_theme"
 
 html_theme_options = {
     "project_name": "Trading Card Game",
-    "github_url": "https://github.com/bagi002/agentic-sdlc-blagoje-milosevic",
+    "github_url": "https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/blob/main/docs/",
     "footer_links": "",
 }
 
