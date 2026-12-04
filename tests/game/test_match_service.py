@@ -6,6 +6,7 @@ GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1 /
 
 import sqlite3
 from dataclasses import replace
+from operator import itemgetter
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -583,3 +584,25 @@ def test_game_be_019_3_s1_given_alice_health_20_when_play_card_costing_3_on_self
 
     # THEN
     assert repository.load(match.match_id).players[0].health == 23
+
+
+def _service_where_second_seat_starts():
+    repository, _ = _service_on_memory_db()
+    service = MatchService(
+        repository, shuffle=lambda deck: None, choose_starter=itemgetter(1)
+    )
+    return repository, service
+
+
+def test_game_be_019_4_s1_given_second_seat_starts_when_bob_joins_then_bob_active_in_play_with_1_mana():  # noqa: E501
+    # GIVEN
+    _, service = _service_where_second_seat_starts()
+    created = service.create_match(_ALICE_ID, "PvP")
+
+    # WHEN
+    match = service.join_match(created.match_id, _BOB_ID)
+
+    # THEN
+    assert (match.active_player_id, match.phase) == (_BOB_ID, "PLAY")
+    alice, bob = match.players
+    assert (bob.mana, alice.mana) == (1, 0)

@@ -1,5 +1,8 @@
 import json
 import logging
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+from operator import itemgetter
 
 from game.computer_ai import ComputerAI
 from game.match import (
@@ -26,15 +29,22 @@ __all__ = ["MatchFullError", "MatchNotFoundError", "MatchService"]
 
 _logger = logging.getLogger(__name__)
 
+# Gets the two player IDs in seat order and returns the one who starts (05 §5.3).
+ChooseStarter = Callable[[Sequence[str]], str]
+
 
 class MatchService:
     """Orchestrates match use cases; loads and persists via MatchRepository."""
 
     def __init__(
-        self, repository: MatchRepository, shuffle: Shuffle = shuffle_deck
+        self,
+        repository: MatchRepository,
+        shuffle: Shuffle = shuffle_deck,
+        choose_starter: ChooseStarter = itemgetter(0),
     ) -> None:
         self._repository = repository
         self._shuffle = shuffle
+        self._choose_starter = choose_starter
 
     def create_match(self, player_id: str, mode: str) -> Match:
         match = new_match(player_id, mode, shuffle=self._shuffle)
@@ -45,9 +55,9 @@ class MatchService:
         return match
 
     def join_match(self, match_id: str, player_id: str) -> Match:
-        match = _begin_turn(
-            seat_second_player(self._repository.load(match_id), player_id)
-        )
+        match = seat_second_player(self._repository.load(match_id), player_id)
+        match = self._start_match(match)
+        _log_info("turn_started", match_id=match.match_id)
         self._repository.save(match)
         _log_info("match_joined", match_id=match.match_id)
         return match
@@ -123,6 +133,11 @@ class MatchService:
         )
         _log_info("turn_started", match_id=rematch.match_id)
         return rematch, True
+
+    def _start_match(self, match: Match) -> Match:
+        """Choose the starting player and start their turn (05 §5.3)."""
+        starter_id = self._choose_starter([p.player_id for p in match.players])
+        return TurnEngine.begin_turn(replace(match, active_player_id=starter_id))
 
 
 def _other_player(match: Match, player_id: str) -> str:
