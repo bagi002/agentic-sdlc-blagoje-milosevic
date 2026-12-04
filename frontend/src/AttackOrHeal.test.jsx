@@ -283,7 +283,7 @@ test(
 //        (computer, amount 4)
 // When:  alice clicks "End Turn"
 // Then:  the "Opponent health" bar shows the healing indicator +4 and the
-//        computer's card lies on "Heal pile", marked as the computer's
+//        computer's card lies on "Heal pile"
 // ---------------------------------------------------------------------------
 test(
   'test_game_fe_019_3_s1_given_computer_heals_by_4_when_click_end_turn_then_plus_4_and_its_card_on_heal_pile',
@@ -306,7 +306,6 @@ test(
     expect(healIndicator('Opponent health')).toHaveTextContent('+4')
     expect(healIndicator('Your health')).toBeNull()
     expect(pile('Heal pile')).toContainElement(card)
-    expect(card.closest('.pile__card')).toHaveAttribute('data-owner', 'Computer')
   }
 )
 

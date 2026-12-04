@@ -6885,7 +6885,7 @@ An enabled card tile can be dragged with the mouse or a finger. Starting a drag 
 * alice clicks `End Turn`
 
 **THEN**
-* the `Opponent health` bar shows the healing indicator `+4`, and `Computer played card, 4 mana` lies on `Heal pile`, marked as the computer's
+* the `Opponent health` bar shows the healing indicator `+4`, and `Computer played card, 4 mana` lies on `Heal pile`
 
 ---
 

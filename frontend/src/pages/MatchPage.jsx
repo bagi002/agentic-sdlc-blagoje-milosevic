@@ -60,7 +60,6 @@ function playedCards(events = [], viewerId, mode) {
         : {
             target,
             manaCost: event.mana_cost,
-            owner: opponent,
             label: `${opponent} played card, ${event.mana_cost} mana`,
             className: 'card--revealed',
             // The opponent's cards are revealed one after another (CSS delay).
@@ -250,7 +249,7 @@ function MatchView({ id }) {
             {playedCards(match.events, me.player_id, match.mode)
               .filter((card) => card.target === target)
               .map((card, index) => (
-                <div key={index} className="pile__card" data-owner={card.owner}>
+                <div key={index} className="pile__card">
                   <Card
                     manaCost={card.manaCost}
                     label={card.label}
