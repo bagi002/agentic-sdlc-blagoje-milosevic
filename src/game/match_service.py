@@ -1,8 +1,8 @@
 import json
 import logging
+import random
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from operator import itemgetter
 
 from game.computer_ai import ComputerAI
 from game.match import (
@@ -32,6 +32,9 @@ _logger = logging.getLogger(__name__)
 # Gets the two player IDs in seat order and returns the one who starts (05 §5.3).
 ChooseStarter = Callable[[Sequence[str]], str]
 
+# The default choice: the operating system's random source (QS-C15).
+choose_random_starter: ChooseStarter = random.SystemRandom().choice
+
 
 class MatchService:
     """Orchestrates match use cases; loads and persists via MatchRepository."""
@@ -40,7 +43,7 @@ class MatchService:
         self,
         repository: MatchRepository,
         shuffle: Shuffle = shuffle_deck,
-        choose_starter: ChooseStarter = itemgetter(0),
+        choose_starter: ChooseStarter = choose_random_starter,
     ) -> None:
         self._repository = repository
         self._shuffle = shuffle

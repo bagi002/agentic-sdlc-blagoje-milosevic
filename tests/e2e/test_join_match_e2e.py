@@ -7,6 +7,7 @@ SQLite database. No mocks.
 """
 
 import sqlite3
+from operator import itemgetter
 
 import pytest
 
@@ -33,7 +34,9 @@ def client(tmp_path):
     token_svc = TokenService(secret=_JWT_SECRET)
     auth_service = AuthService(PlayerRepository(conn), token_service=token_svc)
     app = create_app(auth_service=auth_service, token_service=token_svc)
-    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    register_match_blueprint(
+        app, MatchService(MatchRepository(conn), choose_starter=itemgetter(0))
+    )
     app.config["TESTING"] = True
     with app.test_client() as c:
         yield c, conn

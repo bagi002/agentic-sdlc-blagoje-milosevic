@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from operator import itemgetter
 from unittest.mock import MagicMock
 from uuid import UUID
 
@@ -28,7 +29,9 @@ def alice_pvc_match():
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    service = MatchService(MatchRepository(conn), shuffle=lambda deck: None)
+    service = MatchService(
+        MatchRepository(conn), shuffle=lambda deck: None, choose_starter=itemgetter(0)
+    )
     register_match_blueprint(app, service)
     header = {"Authorization": f"Bearer {token_service.issue_token(UUID(_ALICE_ID))}"}
     with app.test_client() as client:
@@ -92,7 +95,9 @@ def test_game_infra_005_3_s1_given_alice_turn_in_play_phase_when_end_turn_proces
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    register_match_blueprint(
+        app, MatchService(MatchRepository(conn), choose_starter=itemgetter(0))
+    )
     alice = {"Authorization": f"Bearer {token_service.issue_token(UUID(_ALICE_ID))}"}
     bob = {"Authorization": f"Bearer {token_service.issue_token(UUID(_BOB_ID))}"}
     client = app.test_client()

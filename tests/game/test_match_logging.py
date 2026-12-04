@@ -5,6 +5,7 @@ import logging
 import sqlite3
 from dataclasses import replace
 from io import StringIO
+from operator import itemgetter
 from unittest.mock import MagicMock
 from uuid import UUID
 
@@ -28,7 +29,9 @@ def test_game_infra_001_4_s1_given_production_env_when_match_created_then_info_l
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    register_match_blueprint(
+        app, MatchService(MatchRepository(conn), choose_starter=itemgetter(0))
+    )
     token = token_service.issue_token(UUID(_ALICE_ID))
 
     stream = StringIO()
@@ -72,7 +75,7 @@ def test_game_infra_002_4_s1_given_open_pvp_match_when_join_succeeds_then_info_m
     # GIVEN
     conn = sqlite3.connect(":memory:")
     run_migrations(conn)
-    service = MatchService(MatchRepository(conn))
+    service = MatchService(MatchRepository(conn), choose_starter=itemgetter(0))
     match = service.create_match(_ALICE_ID, "PvP")
 
     stream = StringIO()
@@ -107,7 +110,9 @@ def test_game_infra_003_4_s1_given_production_env_when_pvc_match_created_then_in
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(MatchRepository(conn)))
+    register_match_blueprint(
+        app, MatchService(MatchRepository(conn), choose_starter=itemgetter(0))
+    )
     token = token_service.issue_token(UUID(_ALICE_ID))
 
     stream = StringIO()
@@ -172,7 +177,9 @@ def _alice_client_with_pvc_match():
     run_migrations(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    service = MatchService(MatchRepository(conn), shuffle=lambda deck: None)
+    service = MatchService(
+        MatchRepository(conn), shuffle=lambda deck: None, choose_starter=itemgetter(0)
+    )
     register_match_blueprint(app, service)
     header = {"Authorization": f"Bearer {token_service.issue_token(UUID(_ALICE_ID))}"}
     client = app.test_client()
@@ -260,7 +267,9 @@ def test_game_infra_009_4_s1_given_production_env_when_end_turn_raises_game_won_
     repository = MatchRepository(conn)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(repository))
+    register_match_blueprint(
+        app, MatchService(repository, choose_starter=itemgetter(0))
+    )
     client = app.test_client()
     alice_token = token_service.issue_token(UUID(_ALICE_ID))
     alice_header = {"Authorization": f"Bearer {alice_token}"}
@@ -323,7 +332,9 @@ def test_game_infra_017_4_s1_given_finished_match_when_rematch_posted_twice_then
     repository.save(finished)
     token_service = TokenService(secret=_JWT_SECRET)
     app = create_app(auth_service=MagicMock(), token_service=token_service)
-    register_match_blueprint(app, MatchService(repository))
+    register_match_blueprint(
+        app, MatchService(repository, choose_starter=itemgetter(0))
+    )
     token = token_service.issue_token(UUID(_ALICE_ID))
     url = f"/matches/{finished.match_id}/rematch"
 

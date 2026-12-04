@@ -4,6 +4,7 @@ GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1 /
 017.3 / 018.2 / 019.3 / 019.4 / 019.5, GAME-INFRA-009.2.
 """
 
+import random
 import sqlite3
 from dataclasses import replace
 from operator import itemgetter
@@ -37,7 +38,7 @@ def _service_on_memory_db() -> tuple[MatchRepository, MatchService]:
     conn = sqlite3.connect(":memory:")
     run_migrations(conn)
     repository = MatchRepository(conn)
-    return repository, MatchService(repository)
+    return repository, MatchService(repository, choose_starter=itemgetter(0))
 
 
 def test_game_be_001_3_s1_given_service_with_repository_when_create_match_then_saved_and_returned():  # noqa: E501
@@ -75,7 +76,7 @@ def test_game_be_002_1_s2_given_full_match_when_join_match_then_match_full_error
     full_match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
     repository = MagicMock()
     repository.load.return_value = full_match
-    service = MatchService(repository)
+    service = MatchService(repository, choose_starter=itemgetter(0))
 
     # WHEN / THEN
     with pytest.raises(MatchFullError):
@@ -133,7 +134,7 @@ def _alice_turn_match(mana: int, hand_costs: tuple[int, ...]):
 def _service_with_mock_repository(match):
     repository = MagicMock()
     repository.load.return_value = match
-    return repository, MatchService(repository)
+    return repository, MatchService(repository, choose_starter=itemgetter(0))
 
 
 def test_game_be_004_3_s1_given_alice_turn_with_mana_3_when_play_card_index_0_costing_2_then_mana_1_and_saved():  # noqa: E501
@@ -318,7 +319,7 @@ def test_game_be_012_1_s2_given_saved_open_pvp_match_by_alice_when_alice_joins_t
     match = new_match(_ALICE_ID, "PvP")
     repository.save(match)
     spy = MagicMock(wraps=repository)
-    service = MatchService(spy)
+    service = MatchService(spy, choose_starter=itemgetter(0))
 
     # WHEN / THEN
     with pytest.raises(CannotJoinOwnMatchError):
@@ -355,7 +356,9 @@ def _saved_waiting_match():
     """Return (repository, service, match): alice's PvP match with an empty
     second seat and a 0-mana card at index 0 of her hand."""
     repository, _ = _service_on_memory_db()
-    service = MatchService(repository, shuffle=lambda deck: None)
+    service = MatchService(
+        repository, shuffle=lambda deck: None, choose_starter=itemgetter(0)
+    )
     return repository, service, service.create_match(_ALICE_ID, "PvP")
 
 
@@ -400,7 +403,11 @@ def _spied_service(*matches):
     for match in matches:
         repository.save(match)
     spy = MagicMock(wraps=repository)
-    return repository, spy, MatchService(spy, shuffle=lambda deck: None)
+    return (
+        repository,
+        spy,
+        MatchService(spy, shuffle=lambda deck: None, choose_starter=itemgetter(0)),
+    )
 
 
 def test_game_be_017_3_s1_given_no_match_unknown_id_when_rematch_then_match_not_found_error_and_no_link():  # noqa: E501
@@ -633,3 +640,17 @@ def test_game_be_019_4_s3_given_second_seat_starts_when_alice_requests_rematch_t
 
     # THEN
     assert (rematch.active_player_id, rematch.phase) == (_BOB_ID, "PLAY")
+
+
+def test_game_be_019_4_s4_given_no_injected_choice_and_random_bits_1_when_bob_joins_then_bob_is_active():  # noqa: E501
+    # GIVEN
+    repository, _ = _service_on_memory_db()
+    service = MatchService(repository)
+    created = service.create_match(_ALICE_ID, "PvP")
+
+    # WHEN
+    with patch.object(random.SystemRandom, "getrandbits", return_value=1):
+        match = service.join_match(created.match_id, _BOB_ID)
+
+    # THEN
+    assert match.active_player_id == _BOB_ID
