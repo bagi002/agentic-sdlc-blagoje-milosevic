@@ -443,3 +443,55 @@ def test_game_be_017_3_s3_given_active_match_when_alice_requests_rematch_then_ma
     spy.link_rematch.assert_not_called()
     spy.save.assert_not_called()
     assert repository.load(match.match_id) == match
+
+
+def _seat(player) -> dict:
+    """The numbers of a seat that a rematch must set up (QS-C8)."""
+    return {
+        "player_id": player.player_id,
+        "health": player.health,
+        "mana_slots": player.mana_slots,
+        "mana": player.mana,
+        "hand": len(player.hand),
+        "deck": len(player.deck),
+    }
+
+
+def test_game_be_017_3_s4_given_finished_pvc_match_when_alice_requests_rematch_then_new_match_against_computer():  # noqa: E501
+    # GIVEN
+    finished = replace(
+        new_match(_ALICE_ID, "PvC"), status="FINISHED", winner_id=COMPUTER_ID
+    )
+    _, spy, service = _spied_service(finished)
+
+    # WHEN
+    rematch, created = service.rematch(finished.match_id, _ALICE_ID)
+
+    # THEN
+    assert created is True
+    assert rematch.match_id != finished.match_id
+    assert (rematch.mode, rematch.status, rematch.phase) == ("PvC", "ACTIVE", "PLAY")
+    assert rematch.active_player_id == _ALICE_ID
+    assert rematch.winner_id is None
+    assert rematch.rematch_id is None
+    assert [_seat(player) for player in rematch.players] == [
+        {
+            "player_id": _ALICE_ID,
+            "health": 30,
+            "mana_slots": 1,
+            "mana": 1,
+            "hand": 4,
+            "deck": 16,
+        },
+        {
+            "player_id": COMPUTER_ID,
+            "health": 30,
+            "mana_slots": 0,
+            "mana": 0,
+            "hand": 3,
+            "deck": 17,
+        },
+    ]
+    # The service's shuffle is passed on (GAME-BE-018.1): identity order here.
+    assert [card.mana_cost for card in rematch.players[0].hand] == [0, 0, 1, 1]
+    spy.link_rematch.assert_called_once_with(finished.match_id, rematch)

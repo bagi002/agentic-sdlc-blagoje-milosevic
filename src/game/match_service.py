@@ -101,6 +101,10 @@ class MatchService:
         _ensure_participant(finished, player_id)
         if finished.status != "FINISHED":
             raise MatchNotFinishedError(match_id)
+        rematch = new_match(player_id, finished.mode, shuffle=self._shuffle)
+        rematch = TurnEngine.begin_turn(rematch)
+        self._repository.link_rematch(match_id, rematch)
+        return rematch, True
 
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
