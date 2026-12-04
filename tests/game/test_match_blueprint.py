@@ -1,6 +1,7 @@
 """Match routes.
 
-GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1 / 018.2.
+GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1 / 017.1 /
+017.4 / 018.2.
 """
 
 from dataclasses import replace
@@ -344,3 +345,25 @@ def test_game_be_018_2_s4_given_service_raises_waiting_for_opponent_when_post_ca
     error = response.get_json()["error"]
     assert error["code"] == "WAITING_FOR_OPPONENT"
     assert error["message"]
+
+
+def test_game_be_017_1_s4_given_finished_match_with_rematch_and_active_match_when_get_and_post_cards_then_both_contain_rematch_id(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match_service.get_match.return_value = replace(
+        match, status="FINISHED", winner_id=_ALICE_ID, rematch_id="m-2"
+    )
+    match_service.play_card.return_value = match
+
+    # WHEN
+    get_response = client.get("/matches/m-1", headers=auth_header)
+    post_response = client.post(
+        "/matches/m-3/cards", json={"card_index": 0}, headers=auth_header
+    )
+
+    # THEN
+    assert get_response.get_json()["rematch_id"] == "m-2"
+    assert post_response.get_json()["rematch_id"] is None

@@ -150,6 +150,7 @@ def _match_view(match: Match, viewer_id: str) -> dict:
         "phase": match.phase,
         "active_player_id": match.active_player_id,
         "winner_id": match.winner_id,
+        "rematch_id": match.rematch_id,
         "players": [_player_view(player, viewer_id) for player in match.players],
         "events": [_event_view(event) for event in match.events],
     }
