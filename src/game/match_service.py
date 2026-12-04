@@ -49,7 +49,8 @@ class MatchService:
     def create_match(self, player_id: str, mode: str) -> Match:
         match = new_match(player_id, mode, shuffle=self._shuffle)
         if mode == "PvC":
-            match = _begin_turn(match)
+            match = self._start_match(match)
+            _log_info("turn_started", match_id=match.match_id)
         self._repository.save(match)
         _log_info("match_created", match_id=match.match_id, mode=mode)
         return match
@@ -135,9 +136,17 @@ class MatchService:
         return rematch, True
 
     def _start_match(self, match: Match) -> Match:
-        """Choose the starting player and start their turn (05 §5.3)."""
+        """Choose the starting player and start their turn (05 §5.3).
+
+        If the computer starts, it plays its whole turn and the human's turn
+        starts.
+        """
         starter_id = self._choose_starter([p.player_id for p in match.players])
-        return TurnEngine.begin_turn(replace(match, active_player_id=starter_id))
+        match = TurnEngine.begin_turn(replace(match, active_player_id=starter_id))
+        if starter_id == COMPUTER_ID:
+            match = TurnEngine.end_turn(_play_computer_turn(match))
+            match = TurnEngine.begin_turn(match)
+        return match
 
 
 def _other_player(match: Match, player_id: str) -> str:

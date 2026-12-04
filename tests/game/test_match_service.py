@@ -606,3 +606,17 @@ def test_game_be_019_4_s1_given_second_seat_starts_when_bob_joins_then_bob_activ
     assert (match.active_player_id, match.phase) == (_BOB_ID, "PLAY")
     alice, bob = match.players
     assert (bob.mana, alice.mana) == (1, 0)
+
+
+def test_game_be_019_4_s2_given_second_seat_starts_when_create_pvc_match_then_computer_has_played_and_alice_active():  # noqa: E501
+    # GIVEN
+    _, service = _service_where_second_seat_starts()
+
+    # WHEN
+    match = service.create_match(_ALICE_ID, "PvC")
+
+    # THEN
+    assert (match.active_player_id, match.phase) == (_ALICE_ID, "PLAY")
+    alice, computer = match.players
+    assert alice.health == 29
+    assert len(computer.hand) == 1
