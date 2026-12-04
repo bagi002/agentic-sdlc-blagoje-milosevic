@@ -246,3 +246,25 @@ test(
     expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'self' }]])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.2-S3
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0];
+//        she has started to drag "Play card, 3 mana" and sees "Attack for 3"
+// When:  she releases the card on "Your area"
+// Then:  "Attack for 3" is not shown and no POST was sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_2_s3_given_card_dragged_when_released_outside_the_piles_then_not_selected_and_no_post',
+  async () => {
+    // GIVEN
+    startDrag(await openMatch())
+    expect(screen.getByRole('button', { name: 'Attack for 3' })).toBeInTheDocument()
+
+    // WHEN
+    fireEvent.pointerUp(screen.getByRole('region', { name: 'Your area' }))
+
+    // THEN
+    expectNothingToChoose()
+  }
+)

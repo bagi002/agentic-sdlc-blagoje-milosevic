@@ -6,8 +6,9 @@ const DRAG_DISTANCE_PX = 8
 // Drags a hand card with Pointer Events (08 §8.6 Playing a card). The browser's
 // own drag and drop is not used: it does not start on a button in every browser
 // and not at all on touch screens.
-// onDrop gets the card's index and the target of the pile it was released on.
-export default function useCardDrag({ onStart, onDrop }) {
+// onDrop gets the card's index and the target of the pile it was released on;
+// onMiss is called when the card was not released on a pile.
+export default function useCardDrag({ onStart, onDrop, onMiss }) {
   const [drag, setDrag] = useState(null)
   const listeners = useRef(null)
 
@@ -42,9 +43,14 @@ export default function useCardDrag({ onStart, onDrop }) {
     listen('pointerup', (up) => {
       cancel()
       const target = up.target.closest?.('.pile')?.dataset.target
-      if (dragging && target) onDrop(index, target)
+      if (!dragging) return
+      if (target) onDrop(index, target)
+      else onMiss()
     })
-    listen('pointercancel', cancel)
+    listen('pointercancel', () => {
+      cancel()
+      if (dragging) onMiss()
+    })
   }
 
   return { drag, press, cancel }

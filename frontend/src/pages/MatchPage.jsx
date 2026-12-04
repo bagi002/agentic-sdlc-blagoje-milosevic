@@ -72,7 +72,11 @@ function MatchView({ id }) {
   const [selected, setSelected] = useState(null)
   const [rematchPending, setRematchPending] = useState(false)
   const handSize = useRef(null)
-  const cardDrag = useCardDrag({ onStart: setSelected, onDrop: playCard })
+  const cardDrag = useCardDrag({
+    onStart: setSelected,
+    onDrop: playCard,
+    onMiss: () => setSelected(null),
+  })
 
   function clearSelection() {
     setSelected(null)
