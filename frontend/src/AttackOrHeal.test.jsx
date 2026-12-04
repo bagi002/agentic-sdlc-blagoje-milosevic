@@ -106,3 +106,25 @@ test(
     expect(posts()).toEqual([])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.1-S2
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0]
+// When:  alice clicks "Play card, 3 mana" and then "Heal for 3"
+// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 1,
+//        "target": "self" } was sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_1_s2_given_alices_turn_when_click_play_card_3_mana_and_heal_for_3_then_one_post_with_target_self',
+  async () => {
+    // GIVEN
+    const tile = await openMatch()
+
+    // WHEN
+    await userEvent.click(tile)
+    await userEvent.click(screen.getByRole('button', { name: 'Heal for 3' }))
+
+    // THEN
+    expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'self' }]])
+  }
+)

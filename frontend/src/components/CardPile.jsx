@@ -23,7 +23,7 @@ export default function CardPile({ target, selectedCard, onChoose }) {
         <path d={icon} />
       </svg>
       {selectedCard ? (
-        <button type="button" className="pile__action" onClick={() => onChoose(target)}>
+        <button type="button" className="pile__action" onClick={onChoose}>
           {name} for {selectedCard.mana_cost}
         </button>
       ) : (

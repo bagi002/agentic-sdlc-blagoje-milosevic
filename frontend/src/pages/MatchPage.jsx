@@ -125,12 +125,12 @@ function MatchView({ id }) {
     )
   }
 
-  async function playCard(cardIndex) {
+  async function playCard(cardIndex, target) {
     setSelected(null)
     try {
       const updated = await request('POST', `/matches/${id}/cards`, {
         card_index: cardIndex,
-        target: 'opponent',
+        target,
       })
       setError(null)
       // The hand returned by the API replaces the hand on screen (TD-07).
@@ -219,7 +219,7 @@ function MatchView({ id }) {
                   key={target}
                   target={target}
                   selectedCard={me.hand[selected]}
-                  onChoose={() => playCard(selected)}
+                  onChoose={() => playCard(selected, target)}
                 />
               ))}
             </div>
