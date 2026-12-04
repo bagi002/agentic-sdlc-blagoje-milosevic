@@ -292,3 +292,31 @@ test(
     expect(container.querySelector('.card--drawn')).toBeNull()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S5
+// Given: the viewer is on the finished PvC match m-1, which already has
+//        rematch_id m-2; POST /api/matches/m-1/rematch returns 200 with m-2
+// When:  the viewer clicks Rematch
+// Then:  the current route is /matches/m-2
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s5_given_pvc_match_with_existing_rematch_when_click_rematch_then_existing_rematch_open',
+  async () => {
+    // GIVEN
+    const rematch = matchView({ id: 'm-2' })
+    stubApi({
+      'GET /api/matches/m-1': jsonResponse(200, finishedMatch({ rematch_id: 'm-2' })),
+      [REMATCH_REQUEST]: jsonResponse(200, rematch),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Rematch' }))
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
+  }
+)
