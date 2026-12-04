@@ -215,3 +215,18 @@ def test_game_be_017_2_s2_given_finished_match_already_linked_when_link_rematch_
     with pytest.raises(MatchNotFoundError):
         repository.load(late_rematch.match_id)
     assert repository.load(finished.match_id).rematch_id == "m-2"
+
+
+def test_game_be_017_2_s3_given_finished_row_without_rematch_id_key_when_link_rematch_then_linked():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    finished = _finished_match()
+    _save_without_rematch_id(conn, finished)
+    rematch = seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID)
+
+    # WHEN
+    linked_id = repository.link_rematch(finished.match_id, rematch)
+
+    # THEN
+    assert linked_id == rematch.match_id
+    assert repository.load(finished.match_id).rematch_id == rematch.match_id
