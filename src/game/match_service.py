@@ -58,13 +58,16 @@ class MatchService:
         _ensure_participant(match, player_id)
         return match
 
-    def play_card(self, match_id: str, player_id: str, card_index: int) -> Match:
-        """Phase 2 — play the card at card_index from the active player's hand."""
+    def play_card(
+        self, match_id: str, player_id: str, card_index: int, target: str = "opponent"
+    ) -> Match:
+        """Phase 2 — play the card at card_index from the active player's hand
+        on the target "opponent" (attack) or "self" (heal)."""
         match = self._repository.load(match_id)
         _ensure_player_may_act(match, player_id)
         match, card = take_card_from_hand(match, card_index)
         try:
-            match = TurnEngine.play_card(match, card)
+            match = TurnEngine.play_card(match, card, target)
         except InsufficientManaError:
             # Business-rule violation: WARNING without a stack trace (08 §8.3).
             _log_warning("insufficient_mana", match_id=match_id)

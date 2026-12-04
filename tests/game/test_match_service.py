@@ -1,7 +1,7 @@
 """MatchService tests.
 
 GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1 /
-017.3 / 018.2, GAME-INFRA-009.2.
+017.3 / 018.2 / 019.3 / 019.4 / 019.5, GAME-INFRA-009.2.
 """
 
 import sqlite3
@@ -569,3 +569,17 @@ def test_game_be_017_3_s8_given_finished_match_when_bob_requests_rematch_then_on
     assert repository.load(finished.match_id) == replace(
         finished, rematch_id=rematch.match_id
     )
+
+
+def test_game_be_019_3_s1_given_alice_health_20_when_play_card_costing_3_on_self_then_saved_with_health_23():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _alice_turn_match(mana=3, hand_costs=(3,))
+    alice, bob = match.players
+    repository.save(replace(match, players=(replace(alice, health=20), bob)))
+
+    # WHEN
+    service.play_card(match.match_id, _ALICE_ID, 0, "self")
+
+    # THEN
+    assert repository.load(match.match_id).players[0].health == 23
