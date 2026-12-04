@@ -110,6 +110,13 @@ class MatchService:
         linked_id = self._repository.link_rematch(match_id, rematch)
         if linked_id != rematch.match_id:
             return self._repository.load(linked_id), False
+        _log_info(
+            "rematch_created",
+            match_id=match_id,
+            rematch_id=rematch.match_id,
+            mode=rematch.mode,
+        )
+        _log_info("turn_started", match_id=rematch.match_id)
         return rematch, True
 
 

@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4 / 009.4 / 018.4: match logs."""
+"""GAME-INFRA-001.4 / 002.4 / 003.4 / 004.4 / 005.4 / 009.4 / 017.4 / 018.4: logs."""
 
 import json
 import logging
@@ -10,6 +10,7 @@ from uuid import UUID
 
 import pytest
 
+from game.match import new_match
 from game.match_blueprint import register_match_blueprint
 from game.match_repository import MatchRepository
 from game.match_service import MatchService
@@ -307,3 +308,42 @@ def test_game_infra_018_4_s1_given_waiting_pvp_match_when_end_turn_rejected_then
         "match_id": match_id,
     } in _json_log_lines(log_stream)
     assert "Traceback" not in log_stream.getvalue()
+
+
+def test_game_infra_017_4_s1_given_finished_match_when_rematch_posted_twice_then_one_info_rematch_created_log_without_token(  # noqa: E501
+    log_stream,
+):
+    # GIVEN
+    conn = sqlite3.connect(":memory:")
+    run_migrations(conn)
+    repository = MatchRepository(conn)
+    finished = replace(
+        new_match(_ALICE_ID, "PvC"), status="FINISHED", winner_id=_ALICE_ID
+    )
+    repository.save(finished)
+    token_service = TokenService(secret=_JWT_SECRET)
+    app = create_app(auth_service=MagicMock(), token_service=token_service)
+    register_match_blueprint(app, MatchService(repository))
+    token = token_service.issue_token(UUID(_ALICE_ID))
+    url = f"/matches/{finished.match_id}/rematch"
+
+    # WHEN
+    responses = [
+        app.test_client().post(url, headers={"Authorization": f"Bearer {token}"})
+        for _ in range(2)
+    ]
+
+    # THEN
+    assert [response.status_code for response in responses] == [201, 200]
+    rematch_id = responses[0].get_json()["match_id"]
+    assert _json_log_lines(log_stream) == [
+        {
+            "level": "INFO",
+            "event": "rematch_created",
+            "match_id": finished.match_id,
+            "rematch_id": rematch_id,
+            "mode": "PvC",
+        },
+        {"level": "INFO", "event": "turn_started", "match_id": rematch_id},
+    ]
+    assert token not in log_stream.getvalue()
