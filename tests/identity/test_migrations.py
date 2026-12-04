@@ -1,6 +1,8 @@
 import sqlite3
 
 from identity.migrations import run_migrations
+from identity.player import Player
+from identity.player_repository import PlayerRepository
 
 
 def test_identity_infra_001_2_s1_given_fresh_db_when_migrate_then_players_table_exists():  # noqa: E501
@@ -56,3 +58,31 @@ def test_identity_infra_001_2_s2_given_table_exists_when_migrate_again_then_no_e
     ).fetchone()
     assert row is not None
     assert row[0] == "alice"
+
+
+def test_identity_infra_002_2_s1_given_alice_in_players_table_when_find_by_username_then_player_returned():  # noqa: E501
+    # GIVEN
+    # the players table exists and contains a row for alice (created via registration)
+    from uuid import UUID
+
+    connection = sqlite3.connect(":memory:")
+    run_migrations(connection)
+    alice_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    repo = PlayerRepository(connection)
+    repo.save(
+        Player(
+            player_id=alice_id,
+            username="alice",
+            hashed_password="$2b$12$examplehash",  # pragma: allowlist secret
+        )
+    )
+
+    # WHEN
+    # PlayerRepository.find_by_username("alice") is called during login
+    result = repo.find_by_username("alice")
+
+    # THEN
+    # the matching Player entity is returned without a schema error
+    assert result is not None
+    assert result.player_id == alice_id
+    assert result.username == "alice"

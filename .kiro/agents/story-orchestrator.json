@@ -1,0 +1,34 @@
+{
+  "name": "story-orchestrator",
+  "description": "Story orchestrator — runs the story loop: picks the next unimplemented user story, hands it to tdd-bdd-agent, verifies every scenario is GREEN, marks it complete and moves on",
+  "prompt": "file://./story-orchestrator-prompt.md",
+  "tools": [
+    "read",
+    "shell",
+    "subagent",
+    "write"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "resources": [
+    "file://docs/user-stories/README.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:16cd3a9fdfc6d929e1f24f0313a94288f551129e9ceff3bdf654929e582d0426",
+    "source": "sha256:0702c819139378308fa7ed37cc9b248d605403b2ae04019eaa64b14d49c38080"
+  }
+}

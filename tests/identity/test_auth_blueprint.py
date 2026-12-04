@@ -74,3 +74,24 @@ def test_identity_be_001_3_s3_given_missing_password_when_register_then_400(clie
     assert response.status_code == 400
     body = response.get_json()
     assert "password" in str(body).lower()
+
+
+@pytest.mark.parametrize("body", [{}, {"username": ""}, {"username": "  "}])
+def test_identity_be_001_3_given_missing_or_blank_username_when_register_then_400(
+    client_ok, body
+):
+    # GIVEN
+    # a registration body without a usable username
+
+    # WHEN
+    response = client_ok.post(
+        "/auth/register",
+        json={**body, "password": "Secret123"},  # pragma: allowlist secret
+    )
+
+    # THEN
+    assert response.status_code == 400
+    assert response.get_json()["error"] == {
+        "code": "MISSING_FIELD",
+        "field": "username",
+    }

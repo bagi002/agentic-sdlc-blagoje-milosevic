@@ -1,4 +1,5 @@
 import sqlite3
+from uuid import UUID
 
 from identity.player import Player
 
@@ -22,3 +23,17 @@ class PlayerRepository:
             "SELECT 1 FROM players WHERE username = ?", (username,)
         ).fetchone()
         return row is not None
+
+    def find_by_username(self, username: str) -> "Player | None":
+        row = self._connection.execute(
+            "SELECT player_id, username, hashed_password "
+            "FROM players WHERE username = ?",
+            (username,),
+        ).fetchone()
+        if row is None:
+            return None
+        return Player(
+            player_id=UUID(row[0]),
+            username=row[1],
+            hashed_password=row[2],
+        )

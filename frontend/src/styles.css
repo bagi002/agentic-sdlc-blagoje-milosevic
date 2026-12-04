@@ -1,0 +1,1445 @@
+/* Global stylesheet (GAME-FE-013.1, 08 §8.6 Visual design).
+   Plain CSS with design tokens on :root; no UI framework (ADR-007). */
+
+:root {
+  /* Colours */
+  --color-bg: #0d1117;
+  --color-bg-deep: #070a0f;
+  --color-surface: #161d29;
+  --color-surface-raised: #1f2938;
+  --color-border: #2e3a4d;
+  --color-text: #e8ecf3;
+  --color-text-muted: #98a4b8;
+  --color-accent: #e2b04a;
+  --color-accent-strong: #f5c862;
+  --color-accent-text: #1b1405;
+  --color-felt: #12382c;
+  --color-felt-dark: #0a2219;
+  --color-felt-edge: #3b2a17;
+  --color-health: #e0484f;
+  --color-health-dark: #8f1d24;
+  --color-mana: #3d8bfd;
+  --color-mana-dark: #1b4fa8;
+  --color-slots: #7a5cf0;
+  --color-damage: #ff6b6b;
+  --color-success: #4cc38a;
+  --color-danger: #ff7a7a;
+  --color-danger-bg: rgba(224, 72, 79, 0.14);
+  --color-card-face: #f6ecd6;
+  --color-card-face-edge: #d9c49b;
+  --color-card-ink: #2a2116;
+  --color-card-back: #5a1d2b;
+  --color-card-back-pattern: #7b2a3c;
+  --color-card-back-trim: #e2b04a;
+  --color-focus: #8fc1ff;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Typography and depth */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
+
+  /* Card size */
+  --card-width: 92px;
+  --card-height: 128px;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background:
+    radial-gradient(ellipse at top, rgba(226, 176, 74, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+h1 {
+  font-size: 1.75rem;
+  color: var(--color-accent-strong);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+
+button {
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-accent-text);
+  background: linear-gradient(180deg, var(--color-accent-strong), var(--color-accent));
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-5);
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.8) brightness(0.7);
+  box-shadow: none;
+}
+
+.button-secondary {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+/* ── Forms ───────────────────────────────────────────────────────────── */
+
+label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-1);
+}
+
+input[type='text'],
+input[type='password'] {
+  width: 100%;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg-deep);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input[type='text']:focus,
+input[type='password']:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(226, 176, 74, 0.25);
+}
+
+input[type='radio'] {
+  accent-color: var(--color-accent);
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+/* ── Page panels (Login, Register, Matches) ──────────────────────────── */
+
+.page {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-4);
+}
+
+.panel {
+  width: 100%;
+  max-width: 400px;
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-5);
+  box-shadow: var(--shadow-lg);
+}
+
+.panel h1,
+.panel h2 {
+  text-align: center;
+}
+
+.panel > div {
+  margin-bottom: var(--space-4);
+}
+
+.panel button[type='submit'] {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.panel > p:not(.error-message) {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-deep);
+}
+
+.choice label {
+  margin: 0;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.field-error {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+/* ── Main menu (§5.4 MenuPage) ───────────────────────────────────────── */
+
+.menu__game-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--color-accent-strong);
+  text-shadow: 0 4px 18px rgba(226, 176, 74, 0.35);
+}
+
+.menu h1 {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.menu__entries {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.menu__entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Links look like the raised menu buttons next to them. */
+a.menu__entry {
+  color: var(--color-text);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+a.menu__entry:hover {
+  text-decoration: none;
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* ── Rules guide (§5.4 GuidePage): numbered sections laid out like cards ── */
+
+.guide {
+  counter-reset: guide-section;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-5);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  text-align: center;
+}
+
+.guide__back {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 3;
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+}
+
+.guide h1 {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.25rem, 8vw, 4rem);
+  line-height: 1.1;
+}
+
+.guide__section {
+  counter-increment: guide-section;
+  position: relative;
+  grid-column: 1 / -1;
+  padding: var(--space-6) var(--space-4) var(--space-5);
+  background: linear-gradient(180deg, var(--color-surface-raised), var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* The section number sits in the corner, like the gem of a card. */
+.guide__section::before {
+  content: counter(guide-section);
+  position: absolute;
+  top: calc(-1 * var(--space-3));
+  left: calc(-1 * var(--space-2));
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-accent-text);
+  background: linear-gradient(180deg, var(--color-accent-strong), var(--color-accent));
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+
+.guide h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--color-accent-strong);
+}
+
+.guide p {
+  max-width: 34rem;
+  margin: 0 auto var(--space-2);
+  text-wrap: balance;
+}
+
+/* Sections played out on the felt of the board. */
+.guide__section--table {
+  background: radial-gradient(ellipse at center, var(--color-felt), var(--color-felt-dark));
+  border: 6px solid var(--color-felt-edge);
+}
+
+.guide__section--wide p,
+.guide__section--table p {
+  font-size: 1.15rem;
+}
+
+.guide__picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--card-height);
+  margin-bottom: var(--space-4);
+}
+
+/* Face-down cards held like a hand. */
+.guide__picture--fan {
+  gap: 0;
+}
+
+.guide__picture--fan .card + .card {
+  margin-left: calc(var(--card-width) * -0.45);
+}
+
+.guide__picture--fan .card + .guide__discarded {
+  margin-left: var(--space-4);
+  transform: rotate(8deg);
+  filter: grayscale(1) brightness(0.7);
+}
+
+.guide .guide__gem {
+  position: static;
+  flex: none;
+}
+
+.guide__arrow {
+  font-size: 1.25rem;
+  color: var(--color-accent);
+}
+
+.guide__hit {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--color-damage);
+}
+
+.guide__empty-deck {
+  width: var(--card-width);
+  height: var(--card-height);
+  border: 3px dashed var(--color-text-muted);
+  border-radius: var(--radius-md);
+}
+
+.guide__duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  max-width: 40rem;
+  margin: 0 auto var(--space-4);
+}
+
+.guide__deck,
+.guide__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide__deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) var(--space-2);
+  padding-top: var(--space-5);
+}
+
+.guide__deck li:nth-child(odd) {
+  transform: rotate(-2deg);
+}
+
+.guide__deck li:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.guide__deck .card {
+  animation: guide-deal 420ms ease-out backwards;
+}
+
+.guide__steps {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guide__section--modes {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guide__section--modes h2 {
+  margin: 0;
+}
+
+.guide__player {
+  width: 4rem;
+  height: 4rem;
+  fill: var(--color-accent);
+}
+
+.guide__section--modes .guide__picture {
+  min-height: 0;
+}
+
+.guide__section--modes strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+/* On narrow screens the three steps of a turn are rows: picture, then text. */
+@media (max-width: 999px) {
+  .guide__steps li {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+  }
+
+  .guide__steps p,
+  .guide__steps .guide__picture {
+    min-height: 0;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1000px) {
+  .guide__section--quarter {
+    grid-column: span 3;
+  }
+
+  .guide__section--third {
+    grid-column: span 4;
+  }
+
+  .guide__section--half {
+    grid-column: span 6;
+  }
+
+  .guide__section--two-thirds {
+    grid-column: span 8;
+  }
+
+  .guide__steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .guide__section--modes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .guide__section--modes h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes guide-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-14deg);
+  }
+}
+
+/* ── App header ──────────────────────────────────────────────────────── */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(7, 10, 15, 0.85);
+  border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(6px);
+}
+
+.app-header p {
+  margin: 0 0 0 auto;
+  color: var(--color-text-muted);
+}
+
+.app-header button {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4);
+}
+
+/* ── Alerts ──────────────────────────────────────────────────────────── */
+
+.error-message {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-health);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+/* ── Game board (§5.4 GameBoard, 08 §8.6 Board layout) ─────────────────── */
+
+.match-page {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.match-page > h1 {
+  margin-bottom: var(--space-3);
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.match-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(200px, 1fr) auto;
+  gap: var(--space-3);
+  min-height: 640px;
+  padding: var(--space-4);
+  border-radius: 28px;
+  border: 10px solid var(--color-felt-edge);
+  background:
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0.07) 0%, transparent 65%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%);
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 0 0 2px rgba(226, 176, 74, 0.35),
+    inset 0 0 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.board__area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.board__area--opponent {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px dashed rgba(226, 176, 74, 0.25);
+}
+
+.board__area--play {
+  display: grid;
+  grid-template: 'center center' auto 'attack heal' auto / minmax(0, 260px) minmax(0, 260px);
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--space-4);
+  border: 2px solid rgba(226, 176, 74, 0.18);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18), transparent 70%);
+}
+
+.play-area__center {
+  position: relative;
+  grid-area: center;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Shown over the piles, so an Overload does not make the board taller. */
+.play-area__center .card--discarded {
+  position: absolute;
+  top: calc(100% + var(--space-5));
+  z-index: 2;
+  pointer-events: none;
+}
+
+.board__area--you {
+  padding-top: var(--space-3);
+  border-top: 1px dashed rgba(226, 176, 74, 0.25);
+}
+
+.board__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-4);
+  width: 100%;
+}
+
+.board__stats .stat {
+  flex: 0 1 220px;
+}
+
+.board__stats .stat--slots {
+  flex-basis: 140px;
+}
+
+.board__hand-size {
+  margin: 0;
+  padding: 2px var(--space-3);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-pill);
+}
+
+.end-turn {
+  min-width: 140px;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Turn banner and game-over banner in the play area. */
+.banner {
+  margin: 0;
+  padding: var(--space-1) var(--space-5);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.banner--your-turn {
+  color: var(--color-accent-strong);
+  border-color: rgba(226, 176, 74, 0.6);
+  box-shadow: 0 0 18px rgba(226, 176, 74, 0.35);
+}
+
+.banner--waiting {
+  color: var(--color-text-muted);
+}
+
+/* Game-over panel (§5.4): the banner and its actions are one gold-framed
+   element, so the frame moves from the banner to the panel. */
+.game-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  text-align: center;
+  background: linear-gradient(180deg, rgba(20, 14, 4, 0.92), rgba(0, 0, 0, 0.85));
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 40px rgba(226, 176, 74, 0.45);
+}
+
+.banner--game-over {
+  padding: 0;
+  font-size: 2rem;
+  color: var(--color-accent-strong);
+  background: none;
+  border: 0;
+}
+
+/* Always rendered, so screen readers announce the text when it appears. */
+.game-over__offer {
+  margin: 0;
+}
+
+.game-over__offer:not(:empty) {
+  margin-bottom: var(--space-3);
+}
+
+.game-over__buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.game-over__buttons .button-secondary {
+  border-color: var(--color-accent);
+}
+
+.board__area--play .error-message {
+  max-width: 420px;
+  text-align: center;
+}
+
+/* Match ID to share while the second seat is empty (§5.4 MatchInvite). */
+.invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.invite p {
+  margin: 0;
+}
+
+.invite__hint {
+  color: var(--color-text-muted);
+}
+
+.invite__id {
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: 1rem;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px dashed rgba(226, 176, 74, 0.6);
+  border-radius: var(--radius-md);
+}
+
+/* Keeps its line while empty, so the board does not jump after copying. */
+.invite__result {
+  min-height: 1.5em;
+}
+
+/* Attack pile and Heal pile (§5.4 CardPile): side by side, also on a phone. */
+.pile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  border: 2px solid var(--pile-color);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at center, var(--pile-glow), rgba(0, 0, 0, 0.35) 75%);
+  transition: box-shadow 160ms ease;
+}
+
+.pile--opponent {
+  --pile-color: var(--color-damage);
+  --pile-glow: rgba(224, 72, 79, 0.28);
+
+  grid-area: attack;
+}
+
+.pile--self {
+  --pile-color: var(--color-success);
+  --pile-glow: rgba(76, 195, 138, 0.28);
+
+  grid-area: heal;
+}
+
+.pile--open {
+  box-shadow: 0 0 0 2px var(--pile-color), 0 0 22px var(--pile-color);
+}
+
+.pile--open:hover {
+  box-shadow: 0 0 0 5px var(--pile-color), 0 0 34px var(--pile-color);
+}
+
+.pile__icon {
+  position: absolute;
+  top: calc(var(--space-4) + var(--card-height) / 2);
+  width: 64px;
+  height: 64px;
+  transform: translateY(-50%);
+  fill: var(--pile-color);
+  opacity: 0.4;
+}
+
+/* Name and button have the same size, so selecting a card moves nothing. */
+.pile__name,
+button.pile__action {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.pile__name {
+  color: var(--pile-color);
+}
+
+button.pile__action {
+  color: var(--color-bg-deep);
+  background: var(--pile-color);
+}
+
+/* The whole pile is the click area of its button. A filter or transform would
+   shrink that area to the button. */
+button.pile__action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+button.pile__action:hover:not(:disabled),
+button.pile__action:active:not(:disabled) {
+  filter: none;
+  transform: none;
+}
+
+/* The thrown cards lie on top of each other in an untidy heap. */
+.pile__cards {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--card-height);
+  perspective: 900px;
+}
+
+.pile__card {
+  grid-area: 1 / 1;
+}
+
+.pile__card .card {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Only the top card can be read; a covered card shows its values until the
+   next card has landed on it. */
+.pile__card[aria-hidden] .card__gem,
+.pile__card[aria-hidden] .card__power {
+  opacity: 0;
+  animation: card-cover 200ms ease-out backwards;
+  animation-delay: calc(var(--reveal-order, 0) * 260ms + 520ms);
+}
+
+/* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
+
+.card {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: var(--card-width);
+  height: var(--card-height);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  user-select: none;
+}
+
+.card--face {
+  color: var(--color-card-ink);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.7), transparent 55%),
+    linear-gradient(160deg, var(--color-card-face) 0%, #eadbb8 100%);
+  border: 3px solid var(--color-card-face-edge);
+  outline: 1px solid rgba(0, 0, 0, 0.45);
+  outline-offset: -1px;
+}
+
+/* A hand tile is a button: reset the generic button look. */
+button.card {
+  min-height: 0;
+  font-weight: 400;
+  letter-spacing: normal;
+  filter: none;
+  transform: none;
+}
+
+.card__gem {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(circle at 35% 30%, #9cc8ff 0%, var(--color-mana) 45%, var(--color-mana-dark) 100%);
+  border: 2px solid #dbe9ff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 10px rgba(61, 139, 253, 0.55);
+}
+
+.card__art {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 2px solid rgba(90, 29, 43, 0.55);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(circle, rgba(224, 72, 79, 0.85) 0 22%, transparent 24%),
+    repeating-linear-gradient(45deg, rgba(90, 29, 43, 0.18) 0 4px, transparent 4px 8px);
+}
+
+.card__power {
+  position: relative;
+  padding: 2px var(--space-2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: linear-gradient(180deg, var(--color-health), var(--color-health-dark));
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* Card back (glossary Card Back): patterned, no value. */
+.card--back {
+  background:
+    radial-gradient(circle at 50% 50%, var(--color-card-back-trim) 0 7px, transparent 8px),
+    radial-gradient(circle at 50% 50%, transparent 0 15px, rgba(226, 176, 74, 0.7) 16px 17px, transparent 18px),
+    repeating-linear-gradient(45deg, var(--color-card-back-pattern) 0 6px, var(--color-card-back) 6px 12px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 0 6px, transparent 6px 12px);
+  background-blend-mode: normal, normal, normal, multiply;
+  border: 3px solid var(--color-card-back-trim);
+  outline: 2px solid #2a0d14;
+  outline-offset: -6px;
+}
+
+/* ── Opponent hand: a compact, overlapping row of card backs ─────────── */
+
+.opponent-hand {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--card-height) * 0.72);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponent-hand__slot {
+  margin: 0 -14px;
+  transform: rotate(180deg);
+}
+
+.opponent-hand .card {
+  --card-width: 66px;
+  --card-height: 92px;
+}
+
+/* ── Player hand: fanned, slightly overlapping tiles ─────────────────── */
+
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: calc(var(--card-height) + var(--space-5));
+  margin: 0;
+  padding: var(--space-4) var(--space-4) 0;
+  list-style: none;
+}
+
+.hand__slot {
+  margin: 0 -5px;
+  transform: rotate(var(--card-tilt, 0deg));
+  transform-origin: 50% 120%;
+}
+
+.hand__slot:nth-child(odd) {
+  --card-tilt: -3deg;
+}
+
+.hand__slot:nth-child(even) {
+  --card-tilt: 3deg;
+}
+
+.hand__slot:hover,
+.hand__slot:focus-within {
+  z-index: 2;
+}
+
+/* A dragged card follows the pointer; the pile below must get the events. */
+.hand__slot--dragged {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.hand .card {
+  cursor: grab;
+  touch-action: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.hand .card:hover:not(:disabled),
+.hand .card:focus-visible,
+.hand .card[aria-pressed='true'] {
+  transform: translateY(-22px) scale(1.06);
+  box-shadow: var(--shadow-lg), 0 0 18px rgba(245, 200, 98, 0.55);
+}
+
+.hand .card[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  outline: 3px solid var(--color-accent-strong);
+}
+
+.hand .card:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.45) brightness(0.72);
+}
+
+/* ── Health and mana bars (§5.4 HealthBar / ManaBar) ─────────────────── */
+
+.stat {
+  position: relative;
+  min-width: 140px;
+}
+
+.bar {
+  position: relative;
+  height: 26px;
+  overflow: visible;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+.bar__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: width 450ms ease-out;
+}
+
+.bar--health .bar__fill {
+  background: linear-gradient(180deg, #ff7b80 0%, var(--color-health) 45%, var(--color-health-dark) 100%);
+}
+
+.bar--mana .bar__fill {
+  background: linear-gradient(180deg, #8dbcff 0%, var(--color-mana) 45%, var(--color-mana-dark) 100%);
+}
+
+.bar--slots {
+  height: 14px;
+}
+
+.bar--slots .bar__fill {
+  background: linear-gradient(180deg, #b7a4ff, var(--color-slots));
+}
+
+.bar__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+
+.bar--slots .bar__text {
+  font-size: 0.68rem;
+}
+
+/* −N / +N label floating over the health bar of the player hit or healed. */
+.damage-indicator,
+.heal-indicator {
+  position: absolute;
+  top: -20px;
+  left: 86%;
+  z-index: 3;
+  transform: translate(-50%, -8px);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--color-damage);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 2px 0 #5a0d12;
+  pointer-events: none;
+}
+
+.heal-indicator {
+  left: 70%;
+  color: var(--color-success);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 2px 0 #0b3a25;
+}
+
+/* ── Responsive: tablet and phone widths ──────────────────────────────── */
+
+@media (max-width: 960px) {
+  .match-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --card-width: 68px;
+    --card-height: 96px;
+  }
+
+  .match-page {
+    padding: var(--space-2);
+  }
+
+  .board {
+    min-height: 0;
+    padding: var(--space-2);
+    border-width: 6px;
+    border-radius: var(--radius-lg);
+  }
+
+  .board__area--play {
+    gap: var(--space-2);
+    min-height: 150px;
+    padding: var(--space-2);
+  }
+
+  .hand {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+    padding: var(--space-3) var(--space-2) 0;
+  }
+
+  .hand__slot {
+    margin: 0 -6px;
+  }
+
+  .opponent-hand .card {
+    --card-width: 44px;
+    --card-height: 62px;
+  }
+
+  .opponent-hand__slot {
+    margin: 0 -10px;
+  }
+
+  .card__gem {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .card__art {
+    top: 12px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .card__power {
+    font-size: 0.6rem;
+    padding: 1px var(--space-1);
+  }
+
+  .board__stats .stat {
+    flex: 1 1 100%;
+  }
+
+  .end-turn {
+    width: 100%;
+  }
+
+  .game-over {
+    align-items: stretch;
+    width: 100%;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .game-over__buttons {
+    grid-auto-flow: row;
+  }
+
+  .banner--game-over {
+    font-size: 1.5rem;
+  }
+
+  .panel {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+/* ── Animations (08 §8.6 Game board and animations) ──────────────────────
+   State first, animation second: every class only decorates a state that
+   is already rendered, so nothing waits for an animation. */
+
+.card--played {
+  animation: card-fly-to-table 520ms cubic-bezier(0.2, 0.8, 0.25, 1.1) both;
+}
+
+.card--revealed {
+  animation: card-reveal 480ms ease-out both;
+  animation-delay: calc(var(--reveal-order, 0) * 260ms);
+}
+
+.card--drawn {
+  animation: card-slide-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.card--discarded {
+  animation: card-discard 1400ms ease-in forwards;
+}
+
+.damage-indicator,
+.heal-indicator {
+  animation: damage-float 1300ms ease-out forwards;
+}
+
+@keyframes card-fly-to-table {
+  0% {
+    opacity: 0;
+    transform: translateY(160px) scale(0.75) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-36px) scale(1.12) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes card-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px) rotateY(90deg) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes card-cover {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes card-slide-in {
+  0% {
+    opacity: 0;
+    transform: translateX(140px) rotate(12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes card-discard {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(0.9) rotate(-6deg);
+    filter: grayscale(1);
+  }
+}
+
+@keyframes damage-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -42px) scale(1);
+  }
+}
+
+/* Reduced motion (QS-U8): every keyframe and transition is switched off;
+   the new state is shown instantly and stays the same. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .guide,
+  .guide .card {
+    animation: none;
+    transition: none;
+  }
+
+  .damage-indicator,
+  .heal-indicator {
+    opacity: 1;
+    transform: translate(-50%, -8px);
+  }
+}

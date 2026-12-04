@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { request } from '../api.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -18,45 +20,43 @@ export default function RegisterPage() {
       return
     }
 
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    if (response.status === 201) {
+    try {
+      await request('POST', '/auth/register', { username, password })
       navigate('/login')
-      return
-    }
-    const data = await response.json()
-    if (response.status === 409) {
-      setError('Username already taken.')
+    } catch (apiError) {
+      setError(apiError.message)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Register</h1>
-      <div>
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        {usernameError && <span>{usernameError}</span>}
-      </div>
-      <div>
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </div>
-      {error && <p>{error}</p>}
-      <button type="submit">Submit</button>
-    </form>
+    <main className="page">
+      <form className="panel" onSubmit={handleSubmit}>
+        <h1>Register</h1>
+        <div>
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          {usernameError && <span className="field-error">{usernameError}</span>}
+        </div>
+        <div>
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <ErrorMessage message={error} />
+        <button type="submit">Submit</button>
+        <p>
+          Already registered? <Link to="/login">Log in</Link>
+        </p>
+      </form>
+    </main>
   )
 }
