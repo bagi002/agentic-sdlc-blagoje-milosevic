@@ -70,7 +70,7 @@ All expected errors use a consistent JSON envelope:
 
 | Situation | Status code |
 |---|---|
-| Missing or invalid request fields | `400 Bad Request` |
+| Missing or invalid request fields (e.g. an unknown card `target`) | `400 Bad Request` |
 | Missing, malformed, or expired JWT | `401 Unauthorized` |
 | Valid JWT but wrong player or wrong turn | `403 Forbidden` |
 | Match not found (`MATCH_NOT_FOUND`) | `404 Not Found` |
@@ -119,6 +119,7 @@ Request validation happens in the blueprints, before any domain code runs, with 
 | `POST /auth/register`, `POST /auth/login` | `password` is present and not empty | `400 MISSING_FIELD` |
 | `POST /matches` | `mode` is `PvP` or `PvC` | `400 INVALID_FIELD` |
 | `POST /matches/{id}/cards` | `card_index` is a non-negative integer | `400 INVALID_FIELD` |
+| `POST /matches/{id}/cards` | `target` is `opponent` or `self`; a missing `target` means `opponent` | `400 INVALID_FIELD` |
 
 A `card_index` past the end of the hand is rejected by the domain (`CardNotInHandError`) and answered with `400 INVALID_FIELD`. The domain layer raises typed domain exceptions only for business-rule violations.
 
@@ -132,12 +133,13 @@ Domain events are raised by `TurnEngine` and accumulated on the `Match` aggregat
 |---|---|---|
 | `CardPlayed` | `TurnEngine.play_card` | `MatchService` (included in API response) |
 | `PlayerDamaged` | `TurnEngine.play_card` | `MatchService` (included in API response) |
+| `PlayerHealed` (`player_id`, `amount`, `health`) | `TurnEngine.play_card` | `MatchService` (included in API response) |
 | `CardDiscarded` | `TurnEngine.begin_turn` | `MatchService` (included in API response) |
 | `BleedingOut` | `TurnEngine.begin_turn` | `MatchService` (included in API response) |
 | `TurnEnded` | `TurnEngine.end_turn` | `MatchService` (included in API response) |
 | `GameWon` | `TurnEngine.play_card` (opponent health ≤ 0 after damage) or `TurnEngine.begin_turn` (active player health ≤ 0 after Bleeding Out) | `MatchService` (included in API response); `TurnEngine` sets `Match.status = FINISHED` and `Match.winner_id` in the same step |
 
-After `MatchService` has saved the updated `Match`, the Match Blueprint serialises the accumulated event list into the API response. The SPA uses the event list to animate what happened during the request (cards played, damage dealt, cards discarded) without having to diff two state snapshots.
+After `MatchService` has saved the updated `Match`, the Match Blueprint serialises the accumulated event list into the API response. The SPA uses the event list to animate what happened during the request (cards played, damage dealt, health restored, cards discarded) without having to diff two state snapshots.
 
 Events are not persisted to the database, so every request starts with an empty list. Facts that must survive the request are stored as aggregate fields instead: the outcome of `GameWon` is kept as `Match.winner_id` (ADR-008), so `GET /matches/{id}` can report the winner although it carries no events.
 
@@ -195,18 +197,18 @@ Messages are rendered in one error component with `role="alert"`. Two errors are
 ### Polling
 
 - `MatchPage` polls `GET /matches/{id}` every **2 seconds** (`POLL_INTERVAL_MS`) while the match is loaded and it is not the viewer's turn. The `useEffect` cleanup clears the interval when the turn changes or the page unmounts, so there is never more than one timer.
-- **Waiting polling.** The same 2-second polling also runs while the opponent's seat is empty, although it is the creator's turn. It stops when a poll returns an opponent and it is the viewer's turn.
+- **Waiting polling.** The same 2-second polling also runs while the opponent's seat is empty, although it is the creator's turn. It stops when a poll returns an opponent and it is the viewer's turn; if the opponent starts, the normal turn polling continues.
 - Turn polling stops when `status` is `FINISHED`, and a `401` during polling ends the session (see API client).
 - **Rematch polling.** A finished **PvP** match view polls `GET /matches/{id}` every **5 seconds** while its `rematch_id` is `null`, so the opponent learns about a rematch ("Your opponent wants a rematch — Join rematch", §6.6). It stops as soon as `rematch_id` is set or the page unmounts. A finished PvC view does not poll (the computer never requests a rematch).
 - Polling is a known trade-off (TD-01); replacing it with WebSocket or SSE would only change this concept, not the pages.
 
 ### Domain events in the UI
 
-The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view uses them only for the board: the play area (played cards, the computer's cards revealed after End Turn), the board animations and the damage indicator on the health bars (see Game board and animations). There is no event log: a panel listing every event as a readable line was planned, but it was dropped on the user's decision. The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so these effects only cover the response that carried the events.
+The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view uses them only for the board: the play area (played cards, the computer's cards revealed after End Turn), the board animations and the damage and healing indicators on the health bars (see Game board and animations). There is no event log: a panel listing every event as a readable line was planned, but it was dropped on the user's decision. The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so these effects only cover the response that carried the events.
 
 ### Accessibility and testability
 
-- Every form field has a `<label htmlFor>` matching the input `id`; radio buttons for the game mode have their own labels. Component tests find elements by label and role (`getByLabelText`, `getByRole`) rather than by CSS selectors, so the accessible names are part of the tested contract. CSS classes are checked only for decoration without an accessible name (animation classes, bar fill, damage indicator).
+- Every form field has a `<label htmlFor>` matching the input `id`; radio buttons for the game mode have their own labels. Component tests find elements by label and role (`getByLabelText`, `getByRole`) rather than by CSS selectors, so the accessible names are part of the tested contract. CSS classes are checked only for decoration without an accessible name (animation classes, bar fill, damage and healing indicators).
 - Error messages use `role="alert"`; the hand is a list with `aria-label="Your hand"`.
 - All other controls (Join, Logout, card tiles, menu entries, **Rematch** / **Join rematch** / **Main menu** buttons, the guide's card illustrations as `role="img"` with an accessible name such as "Card, 3 mana") follow the same rule: a visible label or accessible name, real `<button>` or link elements, controls disabled with the `disabled` attribute.
 
@@ -225,12 +227,22 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 | Centre — play area | Where played cards land; computer cards are revealed here after End Turn; turn, waiting and game-over banner with its actions; error message |
 | Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn |
 
+**Playing a card.** A card is played in two steps: choose the card, then choose its target. Both ways below use the same state in `MatchPage`, the selected card; nothing is sent before the target is chosen.
+
+| Way | Choose the card | Choose the target |
+|---|---|---|
+| Mouse | Drag a card tile | Drop it on the opponent's area (attack) or on the player's own area (heal); dropping it anywhere else cancels |
+| Touch and keyboard (also mouse) | Click or tap the tile (`aria-pressed`) | The button **Attack for N** in the opponent's area or **Heal for N** in the player's area; choosing the card again or Escape cancels |
+
+Both areas are highlighted and show their button while a card is dragged or selected. Dragging uses the browser's own drag and drop (no npm dependency). The buttons do not depend on it, so the game stays playable where dragging is not supported. N is the mana cost; the API decides how much is really healed.
+
 **Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
 
 | Trigger (from API state / events) | Animation |
 |---|---|
 | Player plays a card (`CardPlayed` in the play-card response) | The tile leaves the hand and flies into the play area |
 | A player loses health (`PlayerDamaged`, `BleedingOut`) | Damage indicator ("−N") floats over the hit player's health bar; the bar shrinks with a transition |
+| A player gains health (`PlayerHealed`, also by the computer) | Healing indicator ("+N") floats over that player's health bar; the bar grows with a transition |
 | A card is drawn (the hand is larger than in the previous state) | The new tile slides into the hand from the side |
 | The viewer's card is discarded by Overload (`CardDiscarded`; PvC only, because in PvP the event is in the opponent's response) | A face-down card appears in the play area and fades |
 | Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | The played cards are revealed face-up in the play area one after another and stay until the next response |

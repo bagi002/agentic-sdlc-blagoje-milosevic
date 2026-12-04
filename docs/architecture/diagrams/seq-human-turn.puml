@@ -18,22 +18,24 @@ end note
 
 == Phase 2: Card Play (P1 plays one card) ==
 
-P1 -> SPA1 : Click card to play
-SPA1 -> API : POST /matches/{id}/cards\n{card_index: N}\nAuthorization: Bearer <jwt>
+P1 -> SPA1 : Play a card on a target\n(opponent or self)
+SPA1 -> API : POST /matches/{id}/cards\n{card_index: N, target}\nAuthorization: Bearer <jwt>
 API -> API : Verify JWT → player_id (P1)
-API -> MS : play_card(match_id, player_id, card_index)
+API -> MS : play_card(match_id, player_id,\ncard_index, target)
 MS -> MR : load(match_id)
 MR -> DB : SELECT FROM matches WHERE id = ?
 DB --> MR : row (JSON)
 MR --> MS : Match aggregate
 MS -> MS : Run the checks of 8.1:\nparticipant, not finished,\nopponent joined, P1's turn
-MS -> TE : play_card(match, card)
+MS -> TE : play_card(match, card, target)
 note right of TE
   1. Verify mana >= card cost
   2. Deduct mana
-  3. Damage = mana_cost
-     (0-cost → Dud, no damage)
-  4. Raise CardPlayed, PlayerDamaged
+  3. Target opponent: damage = mana_cost
+     Target self: heal by mana_cost (max 30)
+     (0-cost → Dud, neither)
+  4. Raise CardPlayed and
+     PlayerDamaged or PlayerHealed
      (Dud: CardPlayed only)
   5. Check win condition:
      if P2 health <= 0 →
@@ -46,7 +48,7 @@ MR -> DB : UPDATE matches SET state = ?
 DB --> MR : ok
 MS --> API : match state
 API --> SPA1 : 200 OK {match_state}
-SPA1 --> P1 : Update opponent health,\nremaining mana
+SPA1 --> P1 : Update health and\nremaining mana
 
 == End of P1's Turn / Start of P2's Turn ==
 
@@ -70,7 +72,7 @@ MS -> TE : begin_turn(match)
 note right of TE
   P2's start-of-turn:
   1. Gain mana slot (max 10)
-  2. Refill mana
+  2. Gain 3 mana (max: slots)
   3. Draw card:
      - Empty deck → BleedingOut (P2 -1 HP)
        then check win condition:

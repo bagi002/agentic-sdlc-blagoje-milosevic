@@ -53,7 +53,7 @@ The two contexts communicate in one direction only: the Game context reads the a
 | Session tokens | Signed JWT (HS256, `PyJWT`) | Stateless verification on every request; no server-side session store needed |
 | Testing | pytest | TC-05; the tests are plain pytest functions named after the Gherkin scenarios of the user stories (pytest-bdd is not used yet, TD-10) |
 | Containerisation | Docker + Docker Compose | TC-06; one command starts the full stack locally |
-| Computer opponent | Greedy AI (play the highest-cost affordable card each turn) | Simple, deterministic, correct; no external dependency |
+| Computer opponent | Greedy AI (spend as much mana as possible; heal only at low health) | Simple, deterministic, correct; no external dependency |
 | Frontend routing | React Router 6 (`BrowserRouter`) | Client-side routes for the six screens; nginx falls back to `index.html` for deep links (ADR-007) |
 | Frontend build and tests | Vite 6 + Vitest + React Testing Library (jsdom) | Fast build; component tests run inside the frontend Docker build stage |
 | Frontend styling | One global stylesheet with CSS variables, no UI framework | Small UI surface; no extra dependency (ADR-007) |
@@ -75,7 +75,7 @@ Full ADRs are in Chapter 9. The decisions with the widest impact are:
 
 The React SPA is a **thin client**: every game rule is decided by the Flask API and the SPA only renders the state it receives (see §5.4).
 
-- **Server is the source of truth.** Each page fetches the match state from the API and renders it; the SPA never recomputes mana, damage or win conditions. The hand on screen is always the hand returned by the API.
+- **Server is the source of truth.** Each page fetches the match state from the API and renders it; the SPA never recomputes mana, damage, healing or win conditions. The hand on screen is always the hand returned by the API.
 - **Page-level state.** Each page keeps its own state with React hooks (`useState`, `useEffect`). There is no global store (Redux, Zustand, Context); the only shared state is the session (token and username) in `auth.js`.
 - **Same-origin API.** The SPA calls relative `/api/*` URLs. nginx in the `spa` container proxies them to the Flask API, so there is no CORS configuration.
 - **Polling instead of push.** The match view polls `GET /matches/{id}` while the player cannot act: on the opponent's turn and while a PvP match waits for an opponent. A finished PvP match is polled for a rematch (TD-01, §8.6).

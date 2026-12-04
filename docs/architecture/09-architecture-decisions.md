@@ -93,7 +93,7 @@ Deploy a single Flask application (modular monolith) with two DDD bounded contex
 The kata's turn sequence is: gain mana slot → refill mana → draw card → play cards → end turn. A single-request design (send all cards at once) forces the player to choose cards before seeing the drawn card and the refreshed mana, which is not faithful to the kata and creates a poor user experience.
 
 **Decision:**
-Split the turn into two phases. Phase 1 (start of turn: mana slot gain, mana refill, card draw) runs automatically when the previous turn ends, via `TurnEngine.begin_turn`. Phase 2 (card play) is driven by the player: one `POST /matches/{id}/cards` per card, followed by `POST /matches/{id}/end-turn`.
+Split the turn into two phases. Phase 1 (start of turn: mana slot gain, mana gain, card draw) runs automatically when the previous turn ends, via `TurnEngine.begin_turn`. Phase 2 (card play) is driven by the player: one `POST /matches/{id}/cards` per card, followed by `POST /matches/{id}/end-turn`.
 
 **Rationale:**
 - The player sees the drawn card and refreshed mana before making decisions, which matches the kata's intent.
@@ -108,7 +108,7 @@ Split the turn into two phases. Phase 1 (start of turn: mana slot gain, mana ref
 
 ## ADR-006: Greedy Computer Opponent
 
-**Status:** Accepted
+**Status:** Accepted; the choice of the card was changed by ADR-010
 
 **Context:**
 Player vs Computer mode requires an automated opponent. The opponent must be deterministic (testable), correct (follows all game rules including mana deduction per card), and simple to implement and maintain.
@@ -181,7 +181,7 @@ Add `winner_id` to the `Match` aggregate. It is `null` while the match is `ACTIV
 
 ## ADR-009: Rematch as a New Match Linked from the Finished One
 
-**Status:** Accepted
+**Status:** Accepted; the starting player was changed by ADR-010
 
 **Context:**
 After a game the players want to play again without going back through the menu. In PvC this is one click. In PvP both players must end up in the **same** new match although each of them clicks on their own, possibly at the same moment, and without the PvP join step (sharing a match ID). A finished match is final (QS-C5: no further moves), its outcome is persisted (ADR-008), and matches are stored as one JSON document per row (`matches.state`).
@@ -209,3 +209,42 @@ Option 3. `MatchService.rematch(match_id, player_id)` is allowed only for a part
 - The finished PvP view must poll slowly (5 s) while `rematch_id` is `null` so the opponent can follow (TD-01 polling trade-off; the polling ends when the link appears or the page closes).
 - The opponent cannot decline: a rematch exists as soon as one player asks for it; the other simply does not join (the new match then stays `ACTIVE` with nobody acting, like an abandoned match today). The requester always starts the rematch (first seat), so the starting player alternates only if the players take turns asking.
 - Rematches form a chain (each new match can get its own `rematch_id`); there is no history view over the chain.
+
+---
+
+## ADR-010: Attack or Heal and 3 Mana per Turn
+
+**Status:** Accepted (implemented by GAME-STORY-019)
+
+**Context:**
+In the original kata, mana is refilled completely each turn and a card can only attack. Simulated matches with these rules showed two problems: the starting player won about 88% of them, and the player had no decision to make, because playing as many cards as possible was always right.
+
+**Decision:**
+The game deviates from the kata in three rules. They replace the kata rules; there is no second game mode.
+
+| Rule | Kata | This game |
+|---|---|---|
+| Mana | Refilled to the number of slots each turn | +3 each turn, never more than the number of slots; unspent mana is kept |
+| Card effect | Damages the opponent | Damages the opponent **or** heals its player by its mana cost, up to 30 health |
+| Starting player | Not specified; until now the creator or the player who asked for the rematch | Chosen at random for every match, including rematches |
+
+The computer follows the same rules (§5.3 *Computer strategy*). The win condition, the deck, the hand limit, the 10 mana slots, Bleeding Out and Overload stay as in the kata.
+
+**Alternatives considered:**
+1. **Minions** (cards that stay on the board and fight). The most decisions, but a new kind of card, combat rules and a new board: too large for the kata.
+2. **Healing with a full refill.** Adds the choice between attacking and healing, but unspent mana is still lost, so playing as many cards as possible stays right and there is no reason to save mana.
+3. **2 mana per turn.** Also limits the mana, but the cards pile up in the hand: in simulated matches Overload discarded about 7 cards per match.
+
+**Rationale:**
+- The kata itself suggests healing cards as an extra rule.
+- With 3 mana per turn the player has to choose: play cheap cards now or save for an expensive one, attack or heal.
+- Simulated matches between two players with the computer's strategy took about 41 turns (both players together), and the starting player won about 67% of them. The random choice makes the remaining advantage fair.
+- The change is small: one line in `begin_turn`, a target in `play_card` and one more event.
+
+**Consequences:**
+- `POST /matches/{id}/cards` accepts a `target`. A request without it still attacks, so older clients keep working.
+- No data migration: a stored match continues with the new rules from its next turn.
+- Two players who both heal early can make a match long; it then ends by Bleeding Out, which limits its length.
+- Playing a card takes two steps in the UI (§8.6 *Playing a card*).
+- If the computer starts, the player first sees the board after its first turn. The match page loads the match with `GET /matches/{id}`, which carries no events (§8.5), so this first turn is not animated.
+- Tests inject the choice of the starting player, as they already inject the shuffle.

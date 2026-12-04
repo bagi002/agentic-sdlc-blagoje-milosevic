@@ -2,7 +2,7 @@
 
 ## 1.1 Purpose
 
-This document describes the architecture of the **Trading Card Game** (TCG) system, a web-based implementation of the [TCG kata](https://codingdojo.org/kata/TradingCardGame/). Two players fight with damage cards; each card costs mana and deals damage equal to its mana cost. The player whose health reaches zero or below first loses.
+This document describes the architecture of the **Trading Card Game** (TCG) system, a web-based implementation of the [TCG kata](https://codingdojo.org/kata/TradingCardGame/). Two players fight with damage cards; each card costs mana and either damages the opponent or heals its player by its mana cost. The player whose health reaches zero or below first loses.
 
 ## 1.2 Requirements Overview
 
@@ -11,12 +11,16 @@ This document describes the architecture of the **Trading Card Game** (TCG) syst
 | Rule | Detail |
 |------|--------|
 | Starting health | 30 HP per player |
-| Starting mana | 0 slots; +1 slot per turn (max 10), refilled fully each turn |
+| Starting player | Chosen at random for every match |
+| Starting mana | 0 slots, 0 mana |
+| Mana per turn | +1 slot (max 10), then +3 mana, never more than the number of slots; unspent mana is kept |
 | Deck | 20 cards with mana costs: 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8 |
 | Opening hand | 3 cards drawn before the first turn |
-| Turn sequence | Gain mana slot → refill mana → draw card → play any affordable cards → end turn |
-| Damage | A played card deals damage equal to its mana cost |
+| Turn sequence | Gain mana slot → gain 3 mana → draw card → play any affordable cards → end turn |
+| Attack or heal | Each played card either deals damage equal to its mana cost to the opponent or heals its player by that amount, up to 30 health |
 | Win condition | Opponent health ≤ 0 |
+
+These rules change the kata in three points: the mana per turn, healing and the random starting player (ADR-010).
 
 ### Special Rules
 
@@ -24,7 +28,7 @@ This document describes the architecture of the **Trading Card Game** (TCG) syst
 |------|---------|--------|
 | Bleeding Out | Active player draws from an empty deck | Takes 1 damage instead of drawing |
 | Overload | Hand already holds 5 cards when a card would be drawn | Drawn card is discarded (hand stays at 5) |
-| Dud | A 0-mana card is played | No damage dealt |
+| Dud | A 0-mana card is played | No damage dealt, no health restored |
 
 ### Game Modes
 

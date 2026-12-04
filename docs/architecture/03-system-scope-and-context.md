@@ -22,7 +22,7 @@ The diagram below shows the system as a black box, together with the people and 
 
 - Player registration and login (accounts stored in SQLite, passwords hashed with bcrypt, session tokens issued on login)
 - Match creation and joining (PvP and PvC modes)
-- Full turn engine: mana slot gain, mana refill, card draw, card play, damage resolution
+- Full turn engine: mana slot and mana gain, card draw, card play (attack or heal), damage resolution
 - Special rule enforcement: Bleeding Out, Overload, Dud
 - Computer opponent logic (PvC)
 - Persistence of match state across turns

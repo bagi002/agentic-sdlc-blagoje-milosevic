@@ -34,7 +34,7 @@ TE --> MS : updated Match (active = Computer)
 MS -> TE : begin_turn(match)
 note right of TE
   1. Gain mana slot (max 10)
-  2. Refill mana
+  2. Gain 3 mana (max: slots)
   3. Draw card (Bleeding Out /
      Overload rules apply)
   4. Check win condition:
@@ -57,22 +57,24 @@ else status = ACTIVE
     == Computer's Card Play (one card at a time) ==
 
     loop while status = ACTIVE
-        MS -> AI : next_card(computer_player_state)
+        MS -> AI : next_card(computer_player_state,\nhuman_health)
         note right of AI
-          Find the highest-cost card
-          with cost <= current mana.
+          Spend as much mana as possible.
+          Attack, or heal at low health.
           Return None if none affordable.
         end note
         alt next_card returns None
             AI --> MS : None
             MS -> MS : exit loop
         else next_card returns a Card
-            AI --> MS : Card
-            MS -> TE : play_card(match, card)
+            AI --> MS : Card, target
+            MS -> TE : play_card(match, card, target)
             note right of TE
               1. Deduct mana
-              2. Deal damage (Dud if cost = 0)
-              3. Raise CardPlayed, PlayerDamaged
+              2. Deal damage or heal
+                 (Dud if cost = 0: neither)
+              3. Raise CardPlayed and
+                 PlayerDamaged or PlayerHealed
               4. Check win condition:
                  if Human health <= 0 →
                  raise GameWon,
@@ -96,7 +98,7 @@ else status = ACTIVE
         note right of TE
           Human's start-of-turn:
           1. Gain mana slot (max 10)
-          2. Refill mana
+          2. Gain 3 mana (max: slots)
           3. Draw card (Bleeding Out /
              Overload rules apply)
           4. Check win condition:
