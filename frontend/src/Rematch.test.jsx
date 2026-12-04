@@ -119,3 +119,28 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S2
+// Given: GET /api/matches/m-1 returns an ACTIVE match on the viewer's turn
+// When:  the viewer opens /matches/m-1
+// Then:  no group "Game over actions" and no buttons Rematch or Main menu are
+//        shown; the header link Main menu is still present
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s2_given_active_match_when_open_match_then_no_game_over_actions',
+  async () => {
+    // GIVEN
+    stubApi({ 'GET /api/matches/m-1': jsonResponse(200, matchView()) })
+
+    // WHEN
+    renderApp('/matches/m-1')
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Game over actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Main menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Main menu' })).toBeInTheDocument()
+  }
+)
