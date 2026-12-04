@@ -354,3 +354,37 @@ test(
     }
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-019-S3
+// Given: alice is on the match m-1 with 20 health and a 3-mana card; it is her
+//        turn; POST /api/matches/m-1/cards returns alice with 23 health and
+//        the events CardPlayed and PlayerHealed (alice, amount 3, health 23)
+// When:  alice clicks "Play card, 3 mana" and then "Heal for 3"
+// Then:  the "Your health" meter has the value 23 and shows the healing
+//        indicator +3
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_019_s3_given_alice_health_20_when_heal_with_3_mana_card_then_health_23_and_plus_3_shown',
+  async () => {
+    // GIVEN
+    const healed = matchForAlice({
+      handCosts: [1, 0],
+      health: 23,
+      events: [
+        { type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3, target: 'self' },
+        { type: 'PlayerHealed', player_id: ALICE_ID, amount: 3, health: 23 },
+      ],
+    })
+    const tile = await openMatch(matchForAlice({ health: 20 }), healed)
+
+    // WHEN
+    await userEvent.click(tile)
+    await userEvent.click(screen.getByRole('button', { name: 'Heal for 3' }))
+
+    // THEN
+    await screen.findByText('Health: 23')
+    expect(screen.getByRole('meter', { name: 'Your health' })).toHaveAttribute('aria-valuenow', '23')
+    expect(healIndicator('Your health')).toHaveTextContent('+3')
+  }
+)
