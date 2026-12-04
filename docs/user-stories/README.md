@@ -76,9 +76,9 @@ Listed in implementation (dependency) order.
 | GAME-STORY-016 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-018 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
 | GAME-STORY-017 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #13) |
-| GAME-STORY-019 | [game.md](game.md) | ✅ Done | ⏳ Not started |
+| GAME-STORY-019 | [game.md](game.md) | ✅ Done | ✅ Implemented (TDD, issue #15) |
 
-**Implementation progress:** 21/22 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario).
+**Implementation progress:** 22/22 stories implemented end to end with TDD (INFRA, BE, FE and E2E scenarios, one commit per scenario).
 
 The frontend stories follow their dependency order: IDENTITY-STORY-004 provides the route guard, session module and shared API client with the error-message table that the others use; GAME-STORY-012 (join) only extends the Matches page; GAME-STORY-014 fixes the functional gaps of the match view (finished matches, events, errors, TD-07) before GAME-STORY-013 restyles the same view as a game board, whose tests rely on the labels and roles that are already in place (QS-T4). GAME-STORY-015 (main menu) comes next because the guide's back link and the game-over action **Main menu** lead to `/menu`; GAME-STORY-016 (guide) only needs the menu and the shared card tiles; GAME-STORY-018 (random cards and waiting) comes before GAME-STORY-017 because it fixes defects in the match factory and the match page that rematch reuses; GAME-STORY-017 (rematch) comes last because it needs the persisted `winner_id` and banner of GAME-STORY-014 and the menu of GAME-STORY-015.
 
@@ -100,4 +100,4 @@ The frontend stories follow their dependency order: IDENTITY-STORY-004 provides 
 📊 **Pareto Progress**: 3/3 core stories written (100% of core stories)
 🎯 **Core functionality coverage**: ~80% of 80% target  _(formula: 3/3 × 80%)_
 
-Supporting stories: 19/19 written, 18/19 implemented. The 4 frontend stories, the 3 stories for the main menu, the guide and rematch, GAME-STORY-018 and GAME-STORY-019 are Supporting and add no core story, so the core coverage stays at 3/3.
+Supporting stories: 19/19 written, 19/19 implemented. The 4 frontend stories, the 3 stories for the main menu, the guide and rematch, GAME-STORY-018 and GAME-STORY-019 are Supporting and add no core story, so the core coverage stays at 3/3.

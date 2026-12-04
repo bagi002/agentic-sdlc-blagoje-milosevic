@@ -197,3 +197,12 @@ Story loop defined in `.kiro/agents/story-orchestrator-prompt.md`, one entry per
 - Covered / N/A: GAME-INFRA-017.2-S1 and 017.5-S1 covered by the kata-tests container run and the docker-test hook; GAME-INFRA-017.5-S2 covered by the spa image build; GAME-INFRA-017.3 N/A per the bundle. Plus style commit e78534c. The machine was suspended overnight during this story; the subagent continued after it woke up.
 - Verification: pytest 182 passed / 12 skipped, FE 154 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-019 — Attack or Heal
+
+- Started: 2026-12-04 09:38, start commit 5ae1bb9; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 32 committed: GAME-BE-019.1-S1 41fd66b, GAME-BE-019.1-S2 6637b1d, GAME-BE-019.2-S1 1c004bf, GAME-BE-019.2-S2 d586429, GAME-BE-019.2-S3 4fb2cb9, GAME-BE-019.3-S1 247acb6, GAME-BE-019.3-S2 61b4666, GAME-BE-019.4-S1 0ce126d, GAME-BE-019.4-S2 7747182, GAME-BE-019.4-S3 2cb93a4, GAME-BE-019.4-S4 3e1c192, GAME-BE-019.5-S1 2c52c06, GAME-BE-019.5-S2 6c0e1e8, GAME-BE-019.5-S3 8c4dcde, GAME-BE-019.5-S4 eb3a752, GAME-BE-019.5-S5 0b0a4d1, GAME-FE-019.1-S1 9f28ed6, GAME-FE-019.1-S2 03a2bcf, GAME-FE-019.1-S3 f04b1b2, GAME-FE-019.1-S4 a599bfb, GAME-FE-019.2-S1 0a41545, GAME-FE-019.2-S2 f05713c, GAME-FE-019.2-S3 9445c59, GAME-FE-019.3-S1 efe2cca, GAME-FE-019.4-S1 edead8f, GAME-STORY-019-S1 35d954a, GAME-STORY-019-S2 f0f18bf, GAME-STORY-019-S3 e5b91ea, GAME-FE-019.5-S1 c99d755, GAME-FE-019.5-S2 6de33bc, GAME-FE-019.5-S3 4dc93fc, GAME-FE-019.5-S4 41d385a
+- Covered / N/A: GAME-INFRA-019.5-S1 covered by the kata-tests container run. GAME-FE-019.5 (piles of thrown cards) was added during the story at the user's request. Plus style commit ae7c360 (restores the pile styles removed by mistake in 0a41545) and refactor commit b6ff446.
+- Verification: pytest 204 passed / 12 skipped, FE 168 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
