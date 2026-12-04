@@ -101,6 +101,8 @@ class MatchService:
         _ensure_participant(finished, player_id)
         if finished.status != "FINISHED":
             raise MatchNotFinishedError(match_id)
+        if finished.rematch_id is not None:
+            return self._repository.load(finished.rematch_id), False
         rematch = new_match(player_id, finished.mode, shuffle=self._shuffle)
         if finished.mode == "PvP":
             rematch = seat_second_player(rematch, _other_player(finished, player_id))

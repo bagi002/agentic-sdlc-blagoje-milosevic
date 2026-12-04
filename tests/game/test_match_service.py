@@ -512,3 +512,23 @@ def test_game_be_017_3_s5_given_finished_pvp_match_created_by_alice_when_bob_req
     bob, alice = rematch.players
     assert (bob.player_id, bob.mana_slots, len(bob.hand)) == (_BOB_ID, 1, 4)
     assert (alice.player_id, alice.mana_slots, len(alice.hand)) == (_ALICE_ID, 0, 3)
+
+
+def test_game_be_017_3_s6_given_finished_match_with_rematch_when_alice_requests_rematch_then_existing_match_returned():  # noqa: E501
+    # GIVEN
+    existing = replace(
+        seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID), phase="PLAY"
+    )
+    finished = _pvp_match_of_alice_and_bob(
+        status="FINISHED", winner_id=_ALICE_ID, rematch_id=existing.match_id
+    )
+    repository, spy, service = _spied_service(finished, existing)
+
+    # WHEN
+    rematch, created = service.rematch(finished.match_id, _ALICE_ID)
+
+    # THEN
+    assert (rematch, created) == (existing, False)
+    spy.link_rematch.assert_not_called()
+    spy.save.assert_not_called()
+    assert repository.load(existing.match_id) == existing
