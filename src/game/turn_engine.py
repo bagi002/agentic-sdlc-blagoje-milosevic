@@ -6,6 +6,7 @@ Pure domain code — no Flask, no SQLite (CV-04).
 from dataclasses import replace
 
 from game.match import (
+    STARTING_HEALTH,
     BleedingOut,
     Card,
     CardDiscarded,
@@ -75,12 +76,14 @@ class TurnEngine:
         active = replace(active, mana=active.mana - card.mana_cost)
         events = (CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),)
         if target == "self":
-            active = replace(active, health=active.health + card.mana_cost)
+            health = min(active.health + card.mana_cost, STARTING_HEALTH)
+            amount = health - active.health
+            active = replace(active, health=health)
             events += (
                 PlayerHealed(
                     player_id=active.player_id,
-                    amount=card.mana_cost,
-                    health=active.health,
+                    amount=amount,
+                    health=health,
                 ),
             )
         elif card.mana_cost > 0:

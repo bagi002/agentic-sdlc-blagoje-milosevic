@@ -408,3 +408,15 @@ def test_game_be_019_2_s1_given_health_20_and_mana_4_when_play_card_costing_4_on
     assert opponent.health == 30
     assert [type(event) for event in result.events] == [CardPlayed, PlayerHealed]
     assert result.events[1] == PlayerHealed(player_id=_ALICE_ID, amount=4, health=24)
+
+
+def test_game_be_019_2_s2_given_health_28_when_play_card_costing_5_on_self_then_health_30_and_amount_2():  # noqa: E501
+    # GIVEN
+    match = _healing_match(health=28, mana=5)
+
+    # WHEN
+    result = TurnEngine.play_card(match, Card(5), "self")
+
+    # THEN
+    assert result.players[0].health == 30
+    assert result.events[1] == PlayerHealed(player_id=_ALICE_ID, amount=2, health=30)
