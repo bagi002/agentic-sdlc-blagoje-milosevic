@@ -409,3 +409,48 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(1)
   }
 )
+
+function expectJoinRematchOffered() {
+  expect(screen.getByText('Your opponent wants a rematch')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Join rematch' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument()
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S3
+// Given: fake timers; the viewer is on the finished PvP match m-1 with
+//        rematch_id null; the next poll returns it with rematch_id m-2
+// When:  5 s elapse, then three more intervals of 5 s
+// Then:  after the first poll "Your opponent wants a rematch" (announced
+//        politely) and the button Join rematch are shown, and no button
+//        Rematch; the banner is unchanged; no further poll is sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s3_given_poll_reports_rematch_when_received_then_join_rematch_shown_and_polling_stopped',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    const finished = finishedMatch({ mode: 'PvP' })
+    const answers = [finished, { ...finished, rematch_id: 'm-2' }]
+    stubApi({ [POLL_REQUEST]: () => jsonResponse(200, answers.shift()) })
+    renderApp('/matches/m-1')
+    await elapse(0)
+
+    // WHEN
+    await elapse(5000)
+
+    // THEN
+    expectJoinRematchOffered()
+    expect(screen.getByText('Your opponent wants a rematch')).toHaveAttribute(
+      'aria-live',
+      'polite'
+    )
+    expect(screen.getByRole('status').textContent).toBe('You won')
+
+    // WHEN
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(countRequests(POLL_REQUEST)).toBe(2)
+  }
+)

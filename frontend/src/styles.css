@@ -774,6 +774,15 @@ a.menu__entry:hover {
   border: 0;
 }
 
+/* Always rendered, so screen readers announce the text when it appears. */
+.game-over__offer {
+  margin: 0;
+}
+
+.game-over__offer:not(:empty) {
+  margin-bottom: var(--space-3);
+}
+
 .game-over__buttons {
   display: grid;
   grid-auto-flow: column;

@@ -189,6 +189,7 @@ function MatchView({ id }) {
                   {match.winner_id === me.player_id ? 'You won' : 'You lost'}
                 </p>
                 <GameOverActions
+                  rematchOffered={match.mode === 'PvP' && match.rematch_id !== null}
                   rematchPending={rematchPending}
                   onRematch={rematch}
                   onMainMenu={() => navigate('/menu')}
