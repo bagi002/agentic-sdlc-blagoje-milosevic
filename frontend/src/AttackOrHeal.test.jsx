@@ -501,3 +501,31 @@ test(
     )
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.5-S4
+// Given: alice has won the match m-1 with a card that lies on "Attack pile"
+// When:  she clicks "Rematch" and the new match m-2 is shown
+// Then:  both piles are empty
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_5_s4_given_won_match_with_card_on_pile_when_click_rematch_then_piles_empty',
+  async () => {
+    // GIVEN
+    const won = { ...afterPlayingThreeOn('opponent'), status: 'FINISHED', winner_id: ALICE_ID }
+    const tile = await openMatch(matchForAlice(), won)
+    await userEvent.click(tile)
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
+    await screen.findByText('You won')
+    expect(heap('Attack pile')).toHaveLength(1)
+
+    // WHEN
+    global.fetch.mockResolvedValue(jsonResponse(200, { ...matchForAlice(), match_id: 'm-2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Rematch' }))
+    await screen.findByText('Your turn')
+
+    // THEN
+    expect(heap('Attack pile')).toEqual([])
+    expect(heap('Heal pile')).toEqual([])
+  }
+)
