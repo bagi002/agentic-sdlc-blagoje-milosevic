@@ -4,6 +4,7 @@ import { request } from '../api.js'
 import Card, { CardBack } from '../components/Card.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import GameBoard from '../components/GameBoard.jsx'
+import GameOverActions from '../components/GameOverActions.jsx'
 import MatchInvite from '../components/MatchInvite.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
@@ -160,9 +161,12 @@ export default function MatchPage() {
         playArea={
           <>
             {finished ? (
-              <p role="status" className="banner banner--game-over">
-                {match.winner_id === me.player_id ? 'You won' : 'You lost'}
-              </p>
+              <div className="game-over">
+                <p role="status" className="banner banner--game-over">
+                  {match.winner_id === me.player_id ? 'You won' : 'You lost'}
+                </p>
+                <GameOverActions />
+              </div>
             ) : waiting ? (
               <>
                 <p className="banner banner--waiting">Waiting for an opponent</p>
