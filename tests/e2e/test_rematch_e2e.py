@@ -110,3 +110,65 @@ def test_game_story_017_s1_given_finished_pvc_match_when_alice_requests_rematch_
     assert (computer["hand_size"], computer["deck_size"]) == (3, 17)
     after = flask_client.get(f"/matches/{m1}", headers=alice_header).get_json()
     assert after == finished | {"rematch_id": rematch["match_id"]}
+
+
+def _pvp_match(flask_client, alice_header, bob_header):
+    """alice creates a PvP match and bob joins; alice's turn has started."""
+    match_id = flask_client.post(
+        "/matches", json={"mode": "PvP"}, headers=alice_header
+    ).get_json()["match_id"]
+    flask_client.post(f"/matches/{match_id}/join", headers=bob_header)
+    return match_id
+
+
+def _count_matches(conn):
+    return conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-017-S2
+# Given: alice and bob played the PvP match m-1, which is FINISHED with
+#        winner_id = alice and no rematch_id; the matches table holds N rows
+# When:  bob and then alice submit POST /matches/m-1/rematch
+# Then:  bob: 201 with m-2, bob first and active in PLAY phase, alice second;
+#        alice: 200 with m-2 and only her own hand (QS-C9); N + 1 rows; m-1 has
+#        rematch_id = m-2 for both; a third request by bob returns 200 with m-2
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_017_s2_given_finished_pvp_match_when_bob_and_alice_request_rematch_then_both_in_same_match(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    bob_id, bob_header = _login(flask_client, conn, "bob")
+    m1 = _pvp_match(flask_client, alice_header, bob_header)
+    _finish(conn, m1, alice_id)
+    rows_before = _count_matches(conn)
+
+    # WHEN
+    bob_response = flask_client.post(f"/matches/{m1}/rematch", headers=bob_header)
+    alice_response = flask_client.post(f"/matches/{m1}/rematch", headers=alice_header)
+
+    # THEN
+    assert bob_response.status_code == 201
+    bob_view = bob_response.get_json()
+    m2 = bob_view["match_id"]
+    assert m2 != m1
+    assert (bob_view["active_player_id"], bob_view["phase"]) == (bob_id, "PLAY")
+    assert [p["player_id"] for p in bob_view["players"]] == [bob_id, alice_id]
+    assert alice_response.status_code == 200
+    alice_view = alice_response.get_json()
+    assert alice_view["match_id"] == m2
+    players = _players_by_id(alice_view)
+    assert len(players[alice_id]["hand"]) == 3
+    assert "hand" not in players[bob_id]
+    assert players[bob_id]["hand_size"] == 4
+    assert _count_matches(conn) == rows_before + 1
+    for header in (alice_header, bob_header):
+        finished = flask_client.get(f"/matches/{m1}", headers=header).get_json()
+        assert finished["rematch_id"] == m2
+    third_response = flask_client.post(f"/matches/{m1}/rematch", headers=bob_header)
+    assert third_response.status_code == 200
+    assert third_response.get_json()["match_id"] == m2
