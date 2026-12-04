@@ -87,8 +87,8 @@ def end_turn(match_id: str):
 @require_auth
 def rematch(match_id: str):
     match_service: MatchService = current_app.extensions[_EXT_KEY]
-    match, _ = match_service.rematch(match_id, g.player_id)
-    return jsonify(_match_view(match, g.player_id)), 201
+    match, created = match_service.rematch(match_id, g.player_id)
+    return jsonify(_match_view(match, g.player_id)), 201 if created else 200
 
 
 @match_bp.errorhandler(MatchNotFoundError)

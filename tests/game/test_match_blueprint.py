@@ -391,3 +391,23 @@ def test_game_be_017_4_s1_given_created_rematch_when_alice_posts_rematch_then_20
     assert "hand" not in bob
     assert bob["hand_size"] == 3
     match_service.rematch.assert_called_once_with("m-1", _ALICE_ID)
+
+
+def test_game_be_017_4_s2_given_existing_rematch_when_bob_posts_rematch_then_200_with_match_view_for_bob(  # noqa: E501
+    bob_client,
+):
+    # GIVEN
+    client, auth_header, match_service = bob_client
+    existing = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match_service.rematch.return_value = (existing, False)
+
+    # WHEN
+    response = client.post("/matches/m-1/rematch", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["match_id"] == existing.match_id
+    alice, bob = body["players"]
+    assert "hand" not in alice
+    assert len(bob["hand"]) == 3
