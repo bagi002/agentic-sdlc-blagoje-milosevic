@@ -1,30 +1,47 @@
 #!/usr/bin/env bash
 # Start, stop or inspect the Trading Card Game locally with Docker Compose.
 #
-#   ./start.sh          build and start the game (spa + api) and print its home page link
+#   ./start.sh          build and start the game (spa + api) and print its link
 #   ./start.sh stop     stop the containers (the SQLite data on the tcg_data volume is kept)
 #   ./start.sh logs     follow the container logs
 #   ./start.sh status   show the container status
+#
+# Missing Docker? ./setup.sh installs it; ./start.sh offers to run it.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 URL="http://localhost"
 BUILD_LOG="${TMPDIR:-/tmp}/tcg-start.log"
+COMMAND="${1:-start}"
 
 require() {
-    if ! command -v docker >/dev/null 2>&1; then
-        echo "Docker is not installed: https://docs.docker.com/get-docker/" >&2
-        exit 1
+    if ! command -v docker >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 ||
+        ! docker compose version >/dev/null 2>&1; then
+        echo "Docker, Docker Compose or curl is missing."
+        if [ ! -t 0 ]; then
+            echo "Install them with ./setup.sh" >&2
+            exit 1
+        fi
+        read -r -p "Install what is missing now? [Y/n] " answer
+        case "$answer" in
+            [nN]*) exit 1 ;;
+        esac
+        ./setup.sh
     fi
-    if ! docker compose version >/dev/null 2>&1; then
-        echo "Docker Compose v2 is not available (docker compose)." >&2
+    if ! docker info >/dev/null 2>&1; then
+        # Right after ./setup.sh this terminal does not have the docker group yet.
+        if [ -z "${TCG_REEXEC:-}" ] && command -v sg >/dev/null 2>&1 &&
+            grep -qw docker <<<"$(id -nG "$(id -un)")"; then
+            TCG_REEXEC=1 exec sg docker -c "./start.sh $COMMAND"
+        fi
+        echo "Docker is installed but not available. Start Docker, or log out and in again." >&2
         exit 1
     fi
 }
 
 progress() {
-    # Overwrite the same terminal line, so only the home page link stays on screen.
+    # Overwrite the same terminal line, so only the final message stays on screen.
     printf '\r\033[K%s' "$1"
 }
 
@@ -51,7 +68,14 @@ start() {
     for i in $(seq 1 60); do
         if curl -fs -o /dev/null "$URL"; then
             printf '\r\033[K'
-            echo "$URL"
+            cat <<EOF
+
+  Trading Card Game is running
+
+    Open in the browser:  $URL
+    Stop the game:        ./start.sh stop
+
+EOF
             return 0
         fi
         progress "Waiting for the game to answer on $URL ... ${i}s"
@@ -60,7 +84,7 @@ start() {
     fail "The game did not answer within 60 seconds."
 }
 
-case "${1:-start}" in
+case "$COMMAND" in
     start)
         start
         exit 0
@@ -71,7 +95,7 @@ esac
 # Docker Compose does not warn about the unset variable.
 export JWT_SECRET="${JWT_SECRET:-unused}"
 
-case "${1:-start}" in
+case "$COMMAND" in
     stop) require; docker compose down ;;
     logs) require; docker compose logs -f ;;
     status) require; docker compose ps ;;
