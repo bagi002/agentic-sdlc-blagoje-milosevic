@@ -17,6 +17,8 @@ from game.match import (
     MatchFinishedError,
     MatchFullError,
     MatchNotFinishedError,
+    MatchNotFoundError,
+    NotParticipantError,
     NotYourTurnError,
     PlayerDamaged,
     TurnEnded,
@@ -429,3 +431,37 @@ def test_game_be_017_4_s3_given_match_not_finished_error_when_post_rematch_then_
     error = response.get_json()["error"]
     assert error["code"] == "MATCH_NOT_FINISHED"
     assert error["message"]
+
+
+_CHARLIE_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+
+
+@pytest.fixture()
+def charlie_client():
+    yield from _client_for(_CHARLIE_ID)
+
+
+def test_game_be_017_4_s4_given_not_participant_and_not_found_errors_when_charlie_posts_rematch_then_403_and_404(  # noqa: E501
+    charlie_client,
+):
+    # GIVEN
+    errors = {
+        "m-1": NotParticipantError("m-1"),
+        "unknown-id": MatchNotFoundError("unknown-id"),
+    }
+
+    def raise_error(match_id, _player_id):
+        raise errors[match_id]
+
+    client, auth_header, match_service = charlie_client
+    match_service.rematch.side_effect = raise_error
+
+    # WHEN
+    forbidden = client.post("/matches/m-1/rematch", headers=auth_header)
+    missing = client.post("/matches/unknown-id/rematch", headers=auth_header)
+
+    # THEN
+    assert forbidden.status_code == 403
+    assert forbidden.get_json()["error"]["code"] == "NOT_PARTICIPANT"
+    assert missing.status_code == 404
+    assert missing.get_json()["error"]["code"] == "MATCH_NOT_FOUND"
