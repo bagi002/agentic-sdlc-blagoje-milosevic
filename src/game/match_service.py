@@ -205,9 +205,9 @@ def _play_computer_turn(match: Match) -> Match:
         choice = ComputerAI.next_card(computer, human.health)
         if choice is None:
             break
-        card, _ = choice
+        card, target = choice
         match, card = take_card_from_hand(match, computer.hand.index(card))
-        match = TurnEngine.play_card(match, card)
+        match = TurnEngine.play_card(match, card, target)
     return match
 
 

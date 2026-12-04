@@ -654,3 +654,18 @@ def test_game_be_019_4_s4_given_no_injected_choice_and_random_bits_1_when_bob_jo
 
     # THEN
     assert match.active_player_id == _BOB_ID
+
+
+def test_game_be_019_5_s5_given_computer_health_5_and_card_costing_3_when_alice_ends_turn_then_computer_health_8():  # noqa: E501
+    # GIVEN
+    repository, service = _service_on_memory_db()
+    match = _pvc_alice_turn_match((3,), (8,), health=5, mana_slots=4)
+    repository.save(match)
+
+    # WHEN
+    result = service.end_turn(match.match_id, _ALICE_ID)
+
+    # THEN
+    alice, computer = result.players
+    assert computer.health == 8
+    assert alice.health == match.players[0].health
