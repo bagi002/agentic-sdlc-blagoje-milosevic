@@ -6543,7 +6543,7 @@ After the new mana slot the active player gains 3 mana, capped at the number of 
 **Parent**: GAME-STORY-019
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (TurnEngine, Domain events raised by TurnEngine); `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C14
 
-`play_card(match, card, target="opponent")` attacks as before. With `target="self"` it heals the active player by the mana cost, up to 30 health, and raises the new event `PlayerHealed(player_id, amount, health)` instead of `PlayerDamaged`. A card that restores nothing (a Dud, or a player with 30 health) raises only `CardPlayed`.
+`play_card(match, card, target="opponent")` attacks as before. With `target="self"` it heals the active player by the mana cost, up to 30 health, and raises the new event `PlayerHealed(player_id, amount, health)` instead of `PlayerDamaged`. A card that restores nothing (a Dud, or a player with 30 health) raises only `CardPlayed`. `CardPlayed` carries the `target`, so the board knows the pile of every card, also of a Dud.
 
 #### SCENARIO 1: A card heals the active player
 
@@ -6582,7 +6582,7 @@ After the new mana slot the active player gains 3 mana, capped at the number of 
 * `TurnEngine.play_card(match, Card(0), "self")` is called
 
 **THEN**
-* the active player still has 20 health and the only event is `CardPlayed`
+* the active player still has 20 health and the only event is `CardPlayed` with `target="self"`
 
 ---
 

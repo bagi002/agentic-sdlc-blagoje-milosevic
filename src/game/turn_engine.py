@@ -74,18 +74,21 @@ class TurnEngine:
         if active.mana < card.mana_cost:
             raise InsufficientManaError(match.match_id)
         active = replace(active, mana=active.mana - card.mana_cost)
-        events = (CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),)
+        events = (
+            CardPlayed(
+                player_id=active.player_id, mana_cost=card.mana_cost, target=target
+            ),
+        )
         if target == "self":
             health = min(active.health + card.mana_cost, STARTING_HEALTH)
             amount = health - active.health
             active = replace(active, health=health)
-            events += (
-                PlayerHealed(
-                    player_id=active.player_id,
-                    amount=amount,
-                    health=health,
-                ),
-            )
+            if amount > 0:
+                events += (
+                    PlayerHealed(
+                        player_id=active.player_id, amount=amount, health=health
+                    ),
+                )
         elif card.mana_cost > 0:
             # Dud (QS-C4): a 0-cost card deals no damage, so no PlayerDamaged.
             opponent = replace(opponent, health=opponent.health - card.mana_cost)

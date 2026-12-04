@@ -131,7 +131,7 @@ Domain events are raised by `TurnEngine` and accumulated on the `Match` aggregat
 
 | Event | Raised by | Consumed by |
 |---|---|---|
-| `CardPlayed` | `TurnEngine.play_card` | `MatchService` (included in API response) |
+| `CardPlayed` (`player_id`, `mana_cost`, `target`) | `TurnEngine.play_card` | `MatchService` (included in API response) |
 | `PlayerDamaged` | `TurnEngine.play_card` | `MatchService` (included in API response) |
 | `PlayerHealed` (`player_id`, `amount`, `health`) | `TurnEngine.play_card` | `MatchService` (included in API response) |
 | `CardDiscarded` | `TurnEngine.begin_turn` | `MatchService` (included in API response) |

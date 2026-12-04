@@ -171,7 +171,7 @@ A turn has two phases. The start-of-turn phase runs automatically when the previ
 
 | Event | Trigger |
 |---|---|
-| `CardPlayed` | A card is successfully played |
+| `CardPlayed` | A card is successfully played; `target` says whether it attacks (`opponent`) or heals (`self`) |
 | `PlayerDamaged` | A played card deals damage (Bleeding Out raises `BleedingOut` instead) |
 | `PlayerHealed` | A played card restores health; `amount` is the health really restored. A card that restores nothing (Dud, or already 30 health) raises only `CardPlayed` |
 | `CardDiscarded` | Overload rule fires |

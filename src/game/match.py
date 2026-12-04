@@ -63,6 +63,7 @@ class CardPlayed:
 
     player_id: str
     mana_cost: int
+    target: str = "opponent"
 
 
 @dataclass(frozen=True)
