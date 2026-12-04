@@ -83,6 +83,14 @@ def end_turn(match_id: str):
     return jsonify(_match_view(match, g.player_id)), 200
 
 
+@match_bp.route("/matches/<match_id>/rematch", methods=["POST"])
+@require_auth
+def rematch(match_id: str):
+    match_service: MatchService = current_app.extensions[_EXT_KEY]
+    match, _ = match_service.rematch(match_id, g.player_id)
+    return jsonify(_match_view(match, g.player_id)), 201
+
+
 @match_bp.errorhandler(MatchNotFoundError)
 def _match_not_found(_error: MatchNotFoundError):
     return _error_response("MATCH_NOT_FOUND", "No match exists with this id.", 404)

@@ -367,3 +367,27 @@ def test_game_be_017_1_s4_given_finished_match_with_rematch_and_active_match_whe
     # THEN
     assert get_response.get_json()["rematch_id"] == "m-2"
     assert post_response.get_json()["rematch_id"] is None
+
+
+def test_game_be_017_4_s1_given_created_rematch_when_alice_posts_rematch_then_201_with_match_view_for_alice(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    new = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    match_service.rematch.return_value = (new, True)
+
+    # WHEN
+    response = client.post("/matches/m-1/rematch", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 201
+    body = response.get_json()
+    assert body["match_id"] == new.match_id
+    assert body["winner_id"] is None
+    assert body["rematch_id"] is None
+    alice, bob = body["players"]
+    assert len(alice["hand"]) == 3
+    assert "hand" not in bob
+    assert bob["hand_size"] == 3
+    match_service.rematch.assert_called_once_with("m-1", _ALICE_ID)
