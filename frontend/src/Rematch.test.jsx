@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
-import { clearSession, setSession } from './auth.js'
+import { clearSession, getToken, setSession } from './auth.js'
 
 // GAME-STORY-017 (Rematch), verified as App-level integration tests: <App> in
 // a MemoryRouter, fetch stubbed per route with responses of the _match_view
@@ -541,6 +541,38 @@ test(
     await elapse(THREE_INTERVALS)
 
     // THEN
+    expect(countRequests(POLL_REQUEST)).toBe(2)
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S7
+// Given: fake timers; the viewer is on the finished PvP match m-1 with
+//        rematch_id null; the next poll returns 401 with code UNAUTHORIZED
+// When:  5 s elapse, then three more intervals of 5 s
+// Then:  getToken() returns null and the login form is shown; no further
+//        GET /api/matches/m-1 is sent (QS-S4)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s7_given_rematch_poll_returns_401_when_received_then_session_ended_and_no_retry',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    const answers = [
+      jsonResponse(200, finishedMatch({ mode: 'PvP' })),
+      errorResponse(401, 'UNAUTHORIZED'),
+    ]
+    stubApi({ [POLL_REQUEST]: () => answers.shift() })
+    renderApp('/matches/m-1')
+    await elapse(0)
+
+    // WHEN
+    await elapse(5000)
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(getToken()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument()
     expect(countRequests(POLL_REQUEST)).toBe(2)
   }
 )
