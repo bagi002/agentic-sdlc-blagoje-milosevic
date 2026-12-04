@@ -172,3 +172,36 @@ def test_game_story_017_s2_given_finished_pvp_match_when_bob_and_alice_request_r
     third_response = flask_client.post(f"/matches/{m1}/rematch", headers=bob_header)
     assert third_response.status_code == 200
     assert third_response.get_json()["match_id"] == m2
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-017-S3
+# Given: alice and bob play the PvP match m-1, which is still ACTIVE; the
+#        matches table holds N rows
+# When:  alice submits POST /matches/m-1/rematch
+# Then:  409 MATCH_NOT_FINISHED (QS-C10); still N rows; GET /matches/m-1 returns
+#        rematch_id = null and the unchanged state
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_017_s3_given_active_pvp_match_when_alice_requests_rematch_then_409_and_nothing_created(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    _, alice_header = _login(flask_client, conn, "alice")
+    _, bob_header = _login(flask_client, conn, "bob")
+    m1 = _pvp_match(flask_client, alice_header, bob_header)
+    before = flask_client.get(f"/matches/{m1}", headers=alice_header).get_json()
+    rows_before = _count_matches(conn)
+
+    # WHEN
+    response = flask_client.post(f"/matches/{m1}/rematch", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "MATCH_NOT_FINISHED"
+    assert _count_matches(conn) == rows_before
+    after = flask_client.get(f"/matches/{m1}", headers=alice_header).get_json()
+    assert after["rematch_id"] is None
+    assert after == before
