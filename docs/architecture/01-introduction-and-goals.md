@@ -42,7 +42,7 @@ The following quality attributes drive key architecture decisions, ordered by pr
 | Priority | Quality Attribute | Scenario |
 |----------|-------------------|----------|
 | 1 | **Correctness** | All game rules (including edge cases: Bleeding Out, Overload, Dud) produce the same outcome regardless of how many times a scenario is replayed. |
-| 2 | **Testability** | The game engine can be exercised in full isolation via pytest and pytest-bdd without a running server or database. |
+| 2 | **Testability** | The game engine can be exercised in full isolation via pytest without a running server or database. |
 | 3 | **Maintainability** | A developer unfamiliar with the codebase can add a new game rule or mode within one working day. |
 | 4 | **Security** | Only authenticated players can create or participate in matches; a player cannot act on behalf of their opponent. |
 | 5 | **Usability** | The React SPA guides players through a match without requiring knowledge of the underlying rules. |

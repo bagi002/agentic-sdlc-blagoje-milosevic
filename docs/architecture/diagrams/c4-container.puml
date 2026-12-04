@@ -11,7 +11,7 @@ System_Boundary(tcg, "Trading Card Game") {
     ContainerDb(db, "SQLite Database", "SQLite 3", "Stores player accounts and match state")
 }
 
-Rel(player, spa, "Uses", "HTTPS")
+Rel(player, spa, "Uses", "HTTP")
 Rel(spa, api, "Calls", "REST / JSON")
 Rel(api, db, "Reads / Writes", "SQL")
 

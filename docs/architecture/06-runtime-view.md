@@ -12,7 +12,7 @@ The player submits a username and password. The Auth Blueprint delegates to `Aut
 
 **Error paths (not shown):**
 - Username already taken → `409 Conflict`.
-- Missing or blank fields → `400 Bad Request` (request validation before `AuthService` is called).
+- Missing or empty password → `400 Bad Request` (checked before `AuthService` is called). The username is checked only by the SPA (TD-08).
 
 ---
 
@@ -43,7 +43,9 @@ When the active player calls `POST /matches/{id}/end-turn`, `MatchService` calls
 **Error paths (not shown):**
 - Not the player's turn → `403 Forbidden`.
 - Insufficient mana for the chosen card → `422 Unprocessable Entity`.
-- Match already finished → `409 Conflict`.
+- Match already finished, or no opponent has joined yet → `409 Conflict`.
+
+The checks run in the order given in §8.1.
 
 ---
 
@@ -55,30 +57,30 @@ The computer's entire turn runs synchronously inside the same HTTP request as th
 
 After ending the human's turn, `MatchService` calls `TurnEngine.begin_turn` for the computer (mana slot gain, mana refill, card draw). If Bleeding Out fires and reduces the computer's health to ≤ 0, `begin_turn` raises `GameWon`, the match is saved as `FINISHED`, and the response is returned immediately — the computer loses at the start of its turn without playing any cards. Otherwise, `MatchService` enters a loop driven by `ComputerAI.next_card`: on each iteration, `ComputerAI` inspects the computer's current `PlayerState` and returns the single highest-cost card it can still afford, or `None` if no card is affordable. `MatchService` calls `TurnEngine.play_card` for each returned card, which deducts mana and deals damage, so mana is correctly reduced before the next card is selected. The loop exits when `ComputerAI` returns `None` or the win condition is met.
 
-After the loop, `MatchService` calls `TurnEngine.end_turn` for the computer, then `TurnEngine.begin_turn` for the human player, so the single response already contains the human's new hand and mana for their next turn.
+If the match is still `ACTIVE` after the loop, `MatchService` calls `TurnEngine.end_turn` for the computer, then `TurnEngine.begin_turn` for the human player, so the single response already contains the human's new hand and mana for their next turn.
 
 ---
 
 ## 6.5 Frontend: From Login to Game Over (React SPA)
 
-This scenario follows one player through the SPA building blocks of §5.4. Steps marked **(planned)** are the target behaviour; the rest is what the code does today.
+This scenario follows one player through the SPA building blocks of §5.4.
 
-**1. Open the app.** The browser requests `/`. nginx returns `index.html` (`try_files` fallback) and the bundle; React Router redirects `/` to `/login`. **(planned)** With a token in the session module, `/` redirects to `/menu` instead (§6.6).
+**1. Open the app.** The browser requests `/`. nginx returns `index.html` (`try_files` fallback) and the bundle; React Router redirects `/` to `/login`. With a token in the session module, `/` redirects to `/menu` instead (§6.6).
 
 **2. Log in.** `LoginPage` checks that the password is not empty ("Password is required"), then sends `POST /api/auth/login`. nginx strips `/api` and forwards to `POST /auth/login` (§6.2).
-- `200` → `setSession(token, username)` stores the JWT and the username typed in the form in the session module (memory only). Navigate to the location the route guard kept, otherwise to `/matches`; **(planned)** otherwise to `/menu` (§6.6).
+- `200` → `setSession(token, username)` stores the JWT and the username typed in the form in the session module (memory only). Navigate to the location the route guard kept, otherwise to `/menu` (§6.6).
 - `401` → "Invalid username or password." stays on the page.
-- A link leads to `/register`; `RegisterPage` links back to `/login`. **(planned)** A link leads to the public `/guide`.
+- A link leads to `/register`; `RegisterPage` links back to `/login`. Another link leads to the public `/guide`.
 
-**3. Guarded route.** The route guard around `/matches` and `/matches/:id` (**planned:** and `/menu`) reads the session module. No token (first visit, page reload, or after logout) → `<Navigate to="/login" replace />`. With a token, the page renders inside the App Header (player name + **Logout**).
+**3. Guarded route.** The route guard around `/menu`, `/matches` and `/matches/:id` reads the session module. No token (first visit, page reload, or after logout) → `<Navigate to="/login" replace />`. With a token, the page renders inside the App Header (**Main menu** link, player name, **Logout**).
 
 **4. Create or join a match.** `MatchesPage` sends `POST /api/matches {mode}` with the `Bearer` header; `201` → navigate to `/matches/{match_id}`. A "Join match" field sends `POST /api/matches/{id}/join` and navigates to the same view on success; `404` / `409` are shown as readable messages — including `409 CANNOT_JOIN_OWN_MATCH` when the player tries to join a match they created (§5.3 Join flow).
 
 **5. Match view and polling.** `MatchPage` loads `GET /api/matches/{id}`. The viewer is the player entry that carries `hand`; it is the viewer's turn when `active_player_id` equals the viewer's `player_id`. While it is **not** the viewer's turn, a 2-second `setInterval` re-loads the match; the interval is cleared as soon as the turn passes to the viewer or the page unmounts.
 
-**(planned) Waiting for an opponent.** The creator of a PvP match is the active player from the start, so the rule above does not poll for them. While the opponent's entry has `player_id: null`, the page shows "Waiting for an opponent" with the match ID and a **Copy match ID** button, disables the cards and **End Turn**, and polls every 2 seconds. The join runs the creator's start of turn (§5.3), so the first poll after it brings the drawn card and 1 mana; the page then shows "Your turn", enables the controls and stops polling.
+**Waiting for an opponent.** The creator of a PvP match is the active player from the start, so the rule above alone would not poll for them. While the opponent's entry has `player_id: null`, the page shows "Waiting for an opponent" with the match ID and a **Copy match ID** button, disables the cards and **End Turn**, and polls every 2 seconds. The join runs the creator's start of turn (§5.3), so the first poll after it brings the drawn card and 1 mana; the page then shows "Your turn", enables the controls and stops polling.
 
-**6. Play cards.** Each card button sends `POST /api/matches/{id}/cards {card_index}`.
+**6. Play cards.** Each card tile sends `POST /api/matches/{id}/cards {card_index}`.
 - `200` → the returned state replaces the view, including the viewer's hand as returned by the API.
 - `422` → "Card costs X mana but you only have Y." (`role="alert"`).
 - The `events` of the response (`CardPlayed`, `PlayerDamaged`; a Dud is `CardPlayed` without `PlayerDamaged`) drive the board animations and the damage indicator (§8.6); they are not listed as text (the event log was dropped on the user's decision).
@@ -87,15 +89,15 @@ This scenario follows one player through the SPA building blocks of §5.4. Steps
 
 **Board and animations.** Steps 5–7 are rendered on the game board (§8.6): the played card flies from the bottom hand to the centre, a damage indicator appears on the hit player's health bar, a drawn card slides into the hand, and after End Turn in PvC the computer's played cards (from the `CardPlayed` events) are revealed briefly in the play area. The state is applied first; animations are skipped under `prefers-reduced-motion`.
 
-**8. Game over.** When the state has `status: FINISHED` (after a card play, after end-turn, or discovered by polling), `MatchPage` shows a banner — "You won" if the match view's `winner_id` is the viewer, otherwise "You lost" (the banner ignores the `GameWon` event; `winner_id` is persisted, so a reload or a poll shows the same banner, ADR-008) — disables all card buttons and End Turn, and stops the turn polling. **(planned)** Under the banner it shows **Rematch** and **Main menu** (§6.6).
+**8. Game over.** When the state has `status: FINISHED` (after a card play, after end-turn, or discovered by polling), `MatchPage` shows a banner — "You won" if the match view's `winner_id` is the viewer, otherwise "You lost" (the banner ignores the `GameWon` event; `winner_id` is persisted, so a reload or a poll shows the same banner, ADR-008) — disables all card tiles and End Turn, and stops the turn polling. Under the banner it shows **Rematch** and **Main menu** (§6.6).
 
 **9. Errors and logout.** Any `401` (expired or missing token) clears the session and navigates to `/login`. **Logout** in the header does the same on purpose. Reloading the browser tab also empties the in-memory session, so the guard sends the player to `/login` (R-06, TD-06).
 
 ---
 
-## 6.6 Main Menu, Guide and Rematch (planned)
+## 6.6 Main Menu, Guide and Rematch
 
-This scenario is the target navigation around a match (§5.4 MenuPage, GuidePage, game-over actions; §5.3 Rematch flow; ADR-009). None of it exists in the code yet.
+This scenario shows the navigation around a match (§5.4 MenuPage, GuidePage, game-over actions; §5.3 Rematch flow; ADR-009).
 
 **1. Landing on the menu.** After a successful login, `LoginPage` navigates to `/menu` (or to the guarded page the player originally requested). Opening `/` with a session also redirects to `/menu`; without a session `/` still goes to `/login`. `/menu` is guarded like `/matches`, so a reload (session lost) sends the player to `/login`. The App Header on every guarded page has a **Main menu** link back to `/menu`.
 
@@ -103,8 +105,8 @@ This scenario is the target navigation around a match (§5.4 MenuPage, GuidePage
 
 | Entry | What happens |
 |---|---|
-| **Play vs Computer** | `POST /api/matches {mode: "PvC"}` (unchanged endpoint, §6.4: the opening turn of the human has already started); `201` → navigate to `/matches/{match_id}`. An error is shown with the API client's message and the player stays on the menu |
-| **Play vs Player** | Navigate to `/matches`; the existing forms create a PvP match or join one by ID (§6.5 step 4) |
+| **Play vs Computer** | `POST /api/matches {mode: "PvC"}` (the human's first turn has already started); `201` → navigate to `/matches/{match_id}`. An error is shown with the API client's message and the player stays on the menu |
+| **Play vs Player** | Navigate to `/matches`; the forms there create a match or join one by ID (§6.5 step 4) |
 | **Guide** | Navigate to `/guide` |
 | **Log out** | `clearSession()`, navigate to `/login` (same as the header's Logout) |
 

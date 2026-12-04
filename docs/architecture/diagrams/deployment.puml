@@ -21,7 +21,7 @@ Deployment_Node(host, "Host Machine", "Docker Engine") {
     }
 }
 
-Rel(browser, spa_serve, "Requests static assets and API calls", "HTTPS :80")
+Rel(browser, spa_serve, "Requests static assets and API calls", "HTTP :80")
 Rel(spa_serve, api, "Proxies /api/* to", "HTTP :5000 (internal)")
 Rel(api, db, "Reads / Writes", "SQLite file I/O (volume mount)")
 

@@ -7,13 +7,13 @@ Container(api_client, "Flask API", "Python 3.12 / Flask", "Entry point for all H
 ContainerDb(db, "SQLite Database", "SQLite 3", "matches table")
 
 Container_Boundary(game, "Game Bounded Context") {
-    Component(match_routes, "Match Blueprint", "Flask Blueprint", "Exposes GET /matches/{id}, POST /matches, POST /matches/{id}/join, POST /matches/{id}/cards, POST /matches/{id}/end-turn; planned: POST /matches/{id}/rematch")
-    Component(match_service, "MatchService", "Python class", "Orchestrates match creation, joining (rejects joining your own match), start-of-turn, card play, end-of-turn and (planned) rematch: participant of a FINISHED match only; creates a new match with the same mode and players or returns the linked one")
-    Component(match_repo, "MatchRepository", "Python class", "Reads and writes the matches table; serialises and deserialises Match aggregates to JSON. Planned: inserts a rematch and links it (rematch_id) in one transaction")
-    Component(turn_engine, "TurnEngine", "Python module", "Three pure functions: begin_turn (mana slot gain, mana refill, card draw, Bleeding Out / Overload, win check); play_card (mana deduction, damage, Dud rule, win check); end_turn (emits TurnEnded, advances active player)")
-    Component(computer_ai, "ComputerAI", "Python module", "Stateless loop: picks the single highest-cost affordable card, calls play_card, repeats until no card is affordable or game is won")
-    Component(match_aggregate, "Match", "Python dataclass", "Aggregate root: match_id, status (ACTIVE / FINISHED), PlayerState x 2, turn_number, phase (AWAITING_START / PLAY), winner_id (null until FINISHED), rematch_id (planned; null until a rematch exists), transient domain events")
-    Component(player_state, "PlayerState", "Python dataclass", "Value object: health, mana_slots, mana, deck, hand")
+    Component(match_routes, "Match Blueprint", "Flask Blueprint", "Exposes GET /matches/{id}, POST /matches, POST /matches/{id}/join, POST /matches/{id}/cards, POST /matches/{id}/end-turn, POST /matches/{id}/rematch")
+    Component(match_service, "MatchService", "Python class", "Orchestrates match creation, joining (rejects joining your own match), start-of-turn, card play, end-of-turn, the computer's turn loop and rematch: participant of a FINISHED match only; creates a new match with the same mode and players or returns the linked one")
+    Component(match_repo, "MatchRepository", "Python class", "Reads and writes the matches table; serialises and deserialises Match aggregates to JSON. Inserts a rematch and links it (rematch_id) in one transaction")
+    Component(turn_engine, "TurnEngine", "Python class", "Three pure functions: begin_turn (mana slot gain, mana refill, card draw, Bleeding Out / Overload, win check); play_card (mana deduction, damage, Dud rule, win check); end_turn (emits TurnEnded, advances active player)")
+    Component(computer_ai, "ComputerAI", "Python class", "next_card: stateless; returns the highest-cost affordable card, or None")
+    Component(match_aggregate, "Match", "Python dataclass", "Aggregate root: match_id, mode (PvP / PvC), status (ACTIVE / FINISHED), phase (AWAITING_START / PLAY), active_player_id, PlayerState x 2, winner_id (null until FINISHED), rematch_id (null until a rematch exists), transient domain events")
+    Component(player_state, "PlayerState", "Python dataclass", "Value object: player_id, health, mana_slots, mana, deck, hand")
     Component(card, "Card", "Python dataclass", "Value object: mana_cost")
 }
 
@@ -21,13 +21,12 @@ Rel(api_client, match_routes, "Routes /matches/* to")
 Rel(match_routes, match_service, "Calls")
 Rel(match_service, match_repo, "Loads / saves Match via")
 Rel(match_service, turn_engine, "Delegates begin_turn (also for a new rematch), play_card, end_turn to")
-Rel(match_service, computer_ai, "Drives AI turn via")
+Rel(match_service, computer_ai, "Asks for the computer's next card")
 Rel(match_repo, db, "Reads / Writes", "SQL + JSON")
 Rel(match_repo, match_aggregate, "Instantiates")
 Rel(match_aggregate, player_state, "Contains 2x")
 Rel(player_state, card, "Contains N x")
 Rel(turn_engine, match_aggregate, "Reads and returns updated")
-Rel(computer_ai, turn_engine, "Calls play_card and end_turn via")
 Rel(computer_ai, player_state, "Reads to select next card")
 
 @enduml

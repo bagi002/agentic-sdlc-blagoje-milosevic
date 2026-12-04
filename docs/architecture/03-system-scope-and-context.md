@@ -14,7 +14,7 @@ The diagram below shows the system as a black box, together with the people and 
 
 | From | To | Interaction | Protocol |
 |------|----|-------------|----------|
-| Player | Trading Card Game | Registers a new account, logs in, creates and joins matches, plays cards, views game state | HTTPS |
+| Player | Trading Card Game | Registers a new account, logs in, creates and joins matches, plays cards, views game state | HTTP (no TLS yet, R-04) |
 
 ## 3.3 Scope Boundaries
 

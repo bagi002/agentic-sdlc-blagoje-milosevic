@@ -22,7 +22,7 @@ The `api` container is not reachable directly from the browser. All traffic ente
 ## 7.3 Docker Compose Structure
 
 ```yaml
-# docker-compose.yml (illustrative — not the authoritative source)
+# docker-compose.yml (copy for reading; the file in the repository is authoritative)
 services:
   spa:
     build:
@@ -35,8 +35,14 @@ services:
 
   api:
     build:
-      context: ./backend
-      dockerfile: Dockerfile          # python:3.12-slim, gunicorn entrypoint
+      context: .
+      dockerfile: Dockerfile          # python:3.12-slim; runs the tests by default
+    command:
+      - gunicorn
+      - --workers=2
+      - --bind=0.0.0.0:5000
+      - --chdir=/app/src
+      - wsgi:app
     environment:
       - JWT_SECRET=${JWT_SECRET}
       - DATABASE_PATH=/data/tcg.db
@@ -57,10 +63,10 @@ Secrets (e.g. `JWT_SECRET`) are injected via environment variables and never com
 ## 7.4 Local Development
 
 ```
-docker compose up --build
+./start.sh
 ```
 
-This single command builds both images and starts both containers. The SPA is available at `http://localhost:80`. Hot-reload in development mode can be enabled by mounting the source tree into the containers and switching to the Flask development server.
+This single command generates a `JWT_SECRET` if none is set, builds both images (`docker compose up --build -d`) and starts both containers. The SPA is available at `http://localhost:80`. Hot-reload in development mode can be enabled by mounting the source tree into the containers and switching to the Flask development server.
 
 ---
 

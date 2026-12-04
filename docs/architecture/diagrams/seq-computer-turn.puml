@@ -18,6 +18,7 @@ MS -> MR : load(match_id)
 MR -> DB : SELECT FROM matches WHERE id = ?
 DB --> MR : row (JSON)
 MR --> MS : Match aggregate
+MS -> MS : Run the checks of 8.1
 
 == End Human's Turn ==
 
@@ -55,7 +56,7 @@ alt status = FINISHED (Computer lost to Bleeding Out)
 else status = ACTIVE
     == Computer's Card Play (one card at a time) ==
 
-    loop
+    loop while status = ACTIVE
         MS -> AI : next_card(computer_player_state)
         note right of AI
           Find the highest-cost card
@@ -83,28 +84,30 @@ else status = ACTIVE
 
     == End Computer's Turn / Start Human's Turn ==
 
-    MS -> TE : end_turn(match)
-    note right of TE
-      Emit TurnEnded for Computer
-      Advance active player → Human
-    end note
-    TE --> MS : updated Match (active = Human)
+    opt status = ACTIVE (the computer's cards did not end the match)
+        MS -> TE : end_turn(match)
+        note right of TE
+          Emit TurnEnded for Computer
+          Advance active player → Human
+        end note
+        TE --> MS : updated Match (active = Human)
 
-    MS -> TE : begin_turn(match)
-    note right of TE
-      Human's start-of-turn:
-      1. Gain mana slot (max 10)
-      2. Refill mana
-      3. Draw card (Bleeding Out /
-         Overload rules apply)
-      4. Check win condition:
-         if Bleeding Out reduced
-         Human health <= 0 →
-         raise GameWon,
-         set status = FINISHED
-      If not finished: set phase = PLAY
-    end note
-    TE --> MS : updated Match (Human phase = PLAY\nor status = FINISHED)
+        MS -> TE : begin_turn(match)
+        note right of TE
+          Human's start-of-turn:
+          1. Gain mana slot (max 10)
+          2. Refill mana
+          3. Draw card (Bleeding Out /
+             Overload rules apply)
+          4. Check win condition:
+             if Bleeding Out reduced
+             Human health <= 0 →
+             raise GameWon,
+             set status = FINISHED
+          If not finished: set phase = PLAY
+        end note
+        TE --> MS : updated Match (Human phase = PLAY\nor status = FINISHED)
+    end
 
     MS -> MR : save(match)
     MR -> DB : UPDATE matches SET state = ?

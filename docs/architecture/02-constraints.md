@@ -8,7 +8,7 @@
 | TC-02 | REST API framework is **Flask** | Chosen for its simplicity and low boilerplate for small REST APIs |
 | TC-03 | Frontend is **React 18** SPA | Course-mandated UI technology |
 | TC-04 | Database is **SQLite** | Chosen to avoid running a separate database server; sufficient for the scale of this kata |
-| TC-05 | Testing uses **pytest** and **pytest-bdd** | Course-mandated test stack |
+| TC-05 | Testing uses **pytest** and **pytest-bdd** | Course-mandated test stack (pytest-bdd is not used yet, TD-10) |
 | TC-06 | All services run in **Docker** containers | Reproducible local dev and CI environments |
 | TC-07 | **No AWS** | AWS is not available for this project |
 

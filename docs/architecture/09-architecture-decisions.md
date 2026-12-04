@@ -136,11 +136,11 @@ Implement the computer opponent as a stateless loop in `ComputerAI`. On each ite
 TC-03 mandates a React 18 SPA, but ADR-001 does not say how the SPA is structured. The SPA has five screens (register, login, match list, match view, root redirect), all game rules live in the Flask API (§4.6), and the only state shared between screens is the session token. The SPA needs routing with deep links, a place to keep the JWT, and a consistent look, without adding weight that the kata does not need.
 
 **Decision:**
-- Use **React Router 6** (`BrowserRouter`) for client-side routing; nginx falls back to `index.html` for every non-`/api` path. Authenticated routes are wrapped by one route guard (planned).
+- Use **React Router 6** (`BrowserRouter`) for client-side routing; nginx falls back to `index.html` for every non-`/api` path. Authenticated routes are wrapped by one route guard.
 - Use **no global state library** (no Redux, Zustand or React Context store). Each page owns its state with `useState` / `useEffect`; the session lives in a small module (`auth.js`).
 - Keep the **JWT in memory only** — never in `localStorage`, `sessionStorage` or a cookie.
-- Use **no UI framework and no animation library** (no Material UI, Bootstrap, Tailwind, Framer Motion). One global stylesheet with CSS variables, plain CSS transitions / keyframes that respect `prefers-reduced-motion`, and a few shared components (planned).
-- Call the API through relative `/api` URLs on the same origin; a shared API client with error mapping replaces the per-page `fetch` calls (planned).
+- Use **no UI framework and no animation library** (no Material UI, Bootstrap, Tailwind, Framer Motion). One global stylesheet with CSS variables, plain CSS transitions / keyframes that respect `prefers-reduced-motion`, and a few shared components.
+- Call the API through relative `/api` URLs on the same origin; a shared API client with error mapping replaces the per-page `fetch` calls.
 
 **Rationale:**
 - React Router is the standard routing library for React; `BrowserRouter` gives readable URLs such as `/matches/42` that can be shared for PvP joins.
