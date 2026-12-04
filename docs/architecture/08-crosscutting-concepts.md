@@ -234,7 +234,7 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 | Mouse or finger | Drag a card tile | Release it on the Attack pile or on the Heal pile; a card released anywhere else was not played and stays in the hand |
 | Click, tap or keyboard | Click or tap the tile (`aria-pressed`) | The button **Attack for N** on the Attack pile or **Heal for N** on the Heal pile; choosing the card again or Escape cancels |
 
-Both piles are highlighted and show their button while a card is dragged or selected. Dragging uses Pointer Events (`src/useCardDrag.js`, no npm dependency), because the browser's own drag and drop does not start on buttons in every browser and not on touch screens. The cards played in the latest response lie on their pile (`target` of `CardPlayed`). N is the mana cost; the API decides how much is really healed.
+Both piles are highlighted and show their button while a card is dragged or selected. Dragging uses Pointer Events (`src/useCardDrag.js`, no npm dependency), because the browser's own drag and drop does not start on buttons in every browser and not on touch screens. The thrown cards of both players stay on their pile (`target` of `CardPlayed`) for the whole match as an untidy heap; only the top card is readable and exposed to assistive technology. `MatchPage` collects them from the responses, so a reload or a new match starts with empty piles, and in PvP the opponent's cards are missing, because a polling `GET` returns no events. N is the mana cost; the API decides how much is really healed.
 
 **Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
 
@@ -245,7 +245,7 @@ Both piles are highlighted and show their button while a card is dragged or sele
 | A player gains health (`PlayerHealed`, also by the computer) | Healing indicator ("+N") floats over that player's health bar; the bar grows with a transition |
 | A card is drawn (the hand is larger than in the previous state) | The new tile slides into the hand from the side |
 | The viewer's card is discarded by Overload (`CardDiscarded`; PvC only, because in PvP the event is in the opponent's response) | A face-down card appears in the play area and fades |
-| Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | The played cards are revealed face-up on their piles one after another and stay until the next response |
+| Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | The played cards are revealed on their piles one after another; the last one stays on top |
 
 Rules for animations:
 

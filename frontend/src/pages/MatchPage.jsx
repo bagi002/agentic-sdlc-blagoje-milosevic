@@ -43,9 +43,8 @@ function healthRestored(events = [], playerId) {
     .reduce((total, event) => total + event.amount, 0)
 }
 
-// Cards shown on the piles for the latest response; the next response replaces
-// them (§8.6 Game board and animations).
-function playedCards(events = [], viewerId, mode) {
+// The cards thrown in a response (§8.6 Game board and animations).
+function thrownCards({ events = [], mode }, viewerId) {
   const opponent = mode === 'PvC' ? 'Computer' : 'Opponent'
   return events
     .filter((event) => event.type === 'CardPlayed')
@@ -77,6 +76,8 @@ function MatchView({ id }) {
   const [cardDrawn, setCardDrawn] = useState(false)
   // Index of the selected card; it is played by choosing a pile (08 §8.6).
   const [selected, setSelected] = useState(null)
+  // Every card thrown since the match was opened; the API keeps no events.
+  const [thrown, setThrown] = useState([])
   const [rematchPending, setRematchPending] = useState(false)
   const handSize = useRef(null)
   const cardDrag = useCardDrag({
@@ -93,9 +94,11 @@ function MatchView({ id }) {
   // Applies a match state from the API; a hand that grew compared with the
   // previous state marks its newest tile as drawn (§8.6).
   function applyMatch(updated) {
-    const size = updated.players.find((player) => Array.isArray(player.hand)).hand.length
+    const viewer = updated.players.find((player) => Array.isArray(player.hand))
+    const size = viewer.hand.length
     setCardDrawn(handSize.current !== null && size > handSize.current)
     handSize.current = size
+    setThrown((cards) => [...cards, ...thrownCards(updated, viewer.player_id)])
     clearSelection()
     setMatch(updated)
   }
@@ -245,9 +248,7 @@ function MatchView({ id }) {
             target={target}
             selectedCard={me.hand[selected]}
             onChoose={() => playCard(selected, target)}
-            cards={playedCards(match.events, me.player_id, match.mode).filter(
-              (card) => card.target === target
-            )}
+            cards={thrown.filter((card) => card.target === target)}
           />
         ))}
         yourArea={

@@ -436,3 +436,42 @@ test(
     expect(below[1]).not.toBe(top[1])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.5-S2
+// Given: alice has thrown a 3-mana card onto "Attack pile"
+// When:  she throws a 1-mana card onto "Attack pile" and then ends her turn;
+//        the end-turn response has no card
+// Then:  "Played card, 1 mana" is still on top and the 3-mana card lies below
+//        it, with the same rotation and offset as before
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_5_s2_given_card_on_attack_pile_when_throw_another_and_end_turn_then_both_stay_in_place',
+  async () => {
+    // GIVEN
+    const tile = await openMatch(matchForAlice(), afterPlayingThreeOn('opponent'))
+    await userEvent.click(tile)
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 3' }))
+    await screen.findByRole('img', { name: 'Played card, 3 mana' })
+    const [first] = heap('Attack pile')
+
+    // WHEN
+    global.fetch
+      .mockResolvedValueOnce(
+        jsonResponse(
+          200,
+          matchForAlice({ handCosts: [0], events: [thrown(ALICE_ID, 1, 'opponent')] })
+        )
+      )
+      .mockResolvedValueOnce(jsonResponse(200, matchForAlice({ handCosts: [0], health: 29 })))
+    await userEvent.click(screen.getByRole('button', { name: 'Play card, 1 mana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Attack for 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+    await screen.findByText('Health: 29')
+
+    // THEN
+    expect(topCards('Attack pile')).toEqual(['Played card, 1 mana'])
+    expect(heap('Attack pile')).toHaveLength(2)
+    expect(heap('Attack pile')[0]).toEqual(first)
+  }
+)
