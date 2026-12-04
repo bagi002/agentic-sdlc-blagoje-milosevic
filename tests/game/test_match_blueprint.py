@@ -25,6 +25,7 @@ from game.match import (
     WaitingForOpponentError,
     new_match,
     seat_second_player,
+    take_card_from_hand,
 )
 from game.match_blueprint import register_match_blueprint
 from game.turn_engine import InsufficientManaError
@@ -479,3 +480,24 @@ def test_game_be_017_4_s5_given_no_authorization_header_when_post_rematch_then_4
     # THEN
     assert response.status_code == 401
     match_service.rematch.assert_not_called()
+
+
+def test_game_be_004_4_given_card_index_beyond_the_hand_when_post_cards_then_400_naming_card_index(  # noqa: E501
+    alice_client,
+):
+    # GIVEN — the real domain rule: the opening hand has 3 cards
+    client, auth_header, match_service = alice_client
+    match = new_match(_ALICE_ID, "PvC")
+    match_service.play_card.side_effect = lambda _id, _player, index: (
+        take_card_from_hand(match, index)
+    )
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards", json={"card_index": 3}, headers=auth_header
+    )
+
+    # THEN
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "INVALID_FIELD"
+    assert response.get_json()["error"]["field"] == "card_index"

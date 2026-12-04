@@ -4,6 +4,7 @@ from flask import Blueprint, Flask, current_app, g, jsonify, request
 
 from game.match import (
     CannotJoinOwnMatchError,
+    CardNotInHandError,
     Match,
     MatchFinishedError,
     MatchFullError,
@@ -136,6 +137,11 @@ def _waiting_for_opponent(_error: WaitingForOpponentError):
 @match_bp.errorhandler(NotYourTurnError)
 def _not_your_turn(_error: NotYourTurnError):
     return _error_response("NOT_YOUR_TURN", "It is not your turn.", 403)
+
+
+@match_bp.errorhandler(CardNotInHandError)
+def _card_not_in_hand(_error: CardNotInHandError):
+    return _invalid_field("card_index", "No card in your hand has this index.")
 
 
 @match_bp.errorhandler(InsufficientManaError)

@@ -34,6 +34,10 @@ class MatchNotFinishedError(Exception):
     """A rematch is only possible once the match is FINISHED (QS-C10)."""
 
 
+class CardNotInHandError(Exception):
+    """The card index points past the end of the active player's hand."""
+
+
 class NotParticipantError(Exception):
     """The player is not one of the two match participants (08 §8.1)."""
 
@@ -187,6 +191,8 @@ def take_card_from_hand(match: Match, card_index: int) -> tuple[Match, Card]:
     players = []
     for player in match.players:
         if player.player_id == match.active_player_id:
+            if card_index >= len(player.hand):
+                raise CardNotInHandError(match.match_id)
             card = player.hand[card_index]
             hand = player.hand[:card_index] + player.hand[card_index + 1 :]
             player = replace(player, hand=hand)
