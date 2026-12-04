@@ -156,3 +156,24 @@ test(
     expectNothingToChoose()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.1-S4
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0];
+//        "Play card, 3 mana" is selected
+// When:  alice presses Escape
+// Then:  "Attack for 3" and "Heal for 3" are not shown and no POST was sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_1_s4_given_card_selected_when_press_escape_then_not_selected_and_no_post',
+  async () => {
+    // GIVEN
+    await userEvent.click(await openMatch())
+
+    // WHEN
+    await userEvent.keyboard('{Escape}')
+
+    // THEN
+    expectNothingToChoose()
+  }
+)

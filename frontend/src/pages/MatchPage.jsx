@@ -116,6 +116,13 @@ function MatchView({ id }) {
     return () => clearInterval(timer)
   }, [id, polling, pollInterval])
 
+  useEffect(() => {
+    if (selected === null) return undefined
+    const cancelOnEscape = (event) => event.key === 'Escape' && setSelected(null)
+    window.addEventListener('keydown', cancelOnEscape)
+    return () => window.removeEventListener('keydown', cancelOnEscape)
+  }, [selected])
+
   // A failed initial load replaces the loading text, so the page never hangs.
   if (!match) {
     return (
