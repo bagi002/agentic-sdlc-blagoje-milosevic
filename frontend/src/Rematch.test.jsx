@@ -384,3 +384,28 @@ test(
     expect(screen.getByRole('button', { name: 'Rematch' })).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S2
+// Given: fake timers; GET /api/matches/m-1 returns a FINISHED PvC match with
+//        rematch_id null
+// When:  the viewer opens /matches/m-1 and three intervals of 5 s elapse
+// Then:  fetch was called only once (the initial load)
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s2_given_finished_pvc_match_when_three_intervals_elapse_then_no_poll',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    stubApi({ [POLL_REQUEST]: jsonResponse(200, finishedMatch()) })
+
+    // WHEN
+    renderApp('/matches/m-1')
+    await elapse(0)
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(screen.getByText('You won')).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  }
+)

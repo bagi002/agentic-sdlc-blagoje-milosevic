@@ -101,7 +101,8 @@ function MatchView({ id }) {
 
   // A finished match changes only once, when a rematch is linked to it, so the
   // turn polling stops (QS-U4) and the rematch polling takes over (QS-U11).
-  const awaitingRematch = finished && match.rematch_id === null
+  // The computer never asks for one, so a finished PvC match is not polled.
+  const awaitingRematch = finished && match.mode === 'PvP' && match.rematch_id === null
   const polling = finished ? awaitingRematch : loaded && !canAct
   const pollInterval = finished ? REMATCH_POLL_INTERVAL_MS : POLL_INTERVAL_MS
 
