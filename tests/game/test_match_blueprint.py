@@ -465,3 +465,17 @@ def test_game_be_017_4_s4_given_not_participant_and_not_found_errors_when_charli
     assert forbidden.get_json()["error"]["code"] == "NOT_PARTICIPANT"
     assert missing.status_code == 404
     assert missing.get_json()["error"]["code"] == "MATCH_NOT_FOUND"
+
+
+def test_game_be_017_4_s5_given_no_authorization_header_when_post_rematch_then_401_and_service_not_called(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, _, match_service = alice_client
+
+    # WHEN
+    response = client.post("/matches/m-1/rematch")
+
+    # THEN
+    assert response.status_code == 401
+    match_service.rematch.assert_not_called()
