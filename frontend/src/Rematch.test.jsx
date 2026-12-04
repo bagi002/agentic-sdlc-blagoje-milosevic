@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -515,5 +515,32 @@ test(
     expect(await screen.findByText("Opponent's turn")).toBeInTheDocument()
     expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
     expect(countRequests(REMATCH_REQUEST)).toBe(1)
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S6
+// Given: fake timers; the viewer is on the finished PvP match m-1 with
+//        rematch_id null, so the view polls every 5 s
+// When:  the viewer clicks Main menu, then three intervals of 5 s elapse
+// Then:  no GET /api/matches/m-1 is sent after the click
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s6_given_rematch_polling_when_click_main_menu_then_no_further_poll',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    stubApi({ [POLL_REQUEST]: jsonResponse(200, finishedMatch({ mode: 'PvP' })) })
+    renderApp('/matches/m-1')
+    await elapse(0)
+    await elapse(5000)
+    expect(countRequests(POLL_REQUEST)).toBe(2)
+
+    // WHEN
+    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(countRequests(POLL_REQUEST)).toBe(2)
   }
 )
