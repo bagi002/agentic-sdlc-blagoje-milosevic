@@ -1166,6 +1166,7 @@ button.card {
   }
 
   .game-over {
+    align-items: stretch;
     width: 100%;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) var(--space-4);
