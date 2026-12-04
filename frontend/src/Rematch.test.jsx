@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -344,5 +344,43 @@ test(
     expect(await screen.findByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
     expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
     expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
+
+// Lets fake time pass and applies the responses received meanwhile.
+function elapse(milliseconds) {
+  return act(() => vi.advanceTimersByTimeAsync(milliseconds))
+}
+
+const POLL_REQUEST = 'GET /api/matches/m-1'
+const THREE_INTERVALS = 3 * 5000
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S1
+// Given: fake timers; GET /api/matches/m-1 returns a FINISHED PvP match with
+//        rematch_id null on load and on every poll
+// When:  the viewer opens /matches/m-1 and 4.9 s, 0.1 s and 5 s elapse
+// Then:  no poll within 4.9 s, exactly one at 5 s and a second one at 10 s;
+//        the button Rematch stays shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s1_given_finished_pvp_match_without_rematch_when_10_s_elapse_then_polled_every_5_s',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    stubApi({ [POLL_REQUEST]: jsonResponse(200, finishedMatch({ mode: 'PvP' })) })
+
+    // WHEN
+    renderApp('/matches/m-1')
+    await elapse(0)
+    const requestCounts = [countRequests(POLL_REQUEST)]
+    for (const milliseconds of [4900, 100, 5000]) {
+      await elapse(milliseconds)
+      requestCounts.push(countRequests(POLL_REQUEST))
+    }
+
+    // THEN
+    expect(requestCounts).toEqual([1, 1, 2, 3])
+    expect(screen.getByRole('button', { name: 'Rematch' })).toBeInTheDocument()
   }
 )

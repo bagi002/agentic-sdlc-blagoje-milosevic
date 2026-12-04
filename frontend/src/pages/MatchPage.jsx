@@ -14,6 +14,9 @@ import { HealthBar, ManaBar } from '../components/StatBar.jsx'
 // view polls the match (12 Polling).
 const POLL_INTERVAL_MS = 2000
 
+// A finished match is polled less often, only for the opponent's rematch.
+const REMATCH_POLL_INTERVAL_MS = 5000
+
 function loadMatch(id) {
   return request('GET', `/matches/${id}`)
 }
@@ -96,12 +99,17 @@ function MatchView({ id }) {
   const waiting = opponent?.player_id === null
   const canAct = isMyTurn && !waiting && !finished
 
+  // A finished match changes only once, when a rematch is linked to it, so the
+  // turn polling stops (QS-U4) and the rematch polling takes over (QS-U11).
+  const awaitingRematch = finished && match.rematch_id === null
+  const polling = finished ? awaitingRematch : loaded && !canAct
+  const pollInterval = finished ? REMATCH_POLL_INTERVAL_MS : POLL_INTERVAL_MS
+
   useEffect(() => {
-    // A finished match never changes again, so polling stops (QS-U4).
-    if (!loaded || canAct || finished) return undefined
-    const timer = setInterval(() => loadMatch(id).then(applyMatch, () => {}), POLL_INTERVAL_MS)
+    if (!polling) return undefined
+    const timer = setInterval(() => loadMatch(id).then(applyMatch, () => {}), pollInterval)
     return () => clearInterval(timer)
-  }, [id, loaded, canAct, finished])
+  }, [id, polling, pollInterval])
 
   // A failed initial load replaces the loading text, so the page never hangs.
   if (!match) {
