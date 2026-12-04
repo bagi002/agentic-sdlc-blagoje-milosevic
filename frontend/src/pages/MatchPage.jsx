@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { request } from '../api.js'
 import Card, { CardBack } from '../components/Card.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
@@ -68,9 +68,11 @@ function playAreaCards(events = [], viewerId, mode) {
 // The viewer's own player entry is the one that carries the hand (08 §8.1).
 export default function MatchPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState(null)
   const [cardDrawn, setCardDrawn] = useState(false)
+  const [rematchPending, setRematchPending] = useState(false)
   const handSize = useRef(null)
 
   // Applies a match state from the API; a hand that grew compared with the
@@ -140,6 +142,14 @@ export default function MatchPage() {
     }
   }
 
+  // Opens the rematch, whether this request created it (201) or the opponent
+  // was first (200) (06 §6.6).
+  async function rematch() {
+    setRematchPending(true)
+    const { match_id: rematchId } = await request('POST', `/matches/${id}/rematch`)
+    navigate(`/matches/${rematchId}`)
+  }
+
   return (
     <main className="match-page">
       <h1>Match</h1>
@@ -165,7 +175,7 @@ export default function MatchPage() {
                 <p role="status" className="banner banner--game-over">
                   {match.winner_id === me.player_id ? 'You won' : 'You lost'}
                 </p>
-                <GameOverActions />
+                <GameOverActions rematchPending={rematchPending} onRematch={rematch} />
               </div>
             ) : waiting ? (
               <>

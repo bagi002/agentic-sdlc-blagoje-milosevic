@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi } from 'vitest'
 import App from './App.jsx'
@@ -142,5 +143,61 @@ test(
     expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Main menu' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Main menu' })).toBeInTheDocument()
+  }
+)
+
+// The requests sent so far as "METHOD /url".
+function sentRequests() {
+  return global.fetch.mock.calls.map(([url, { method }]) => `${method} ${url}`)
+}
+
+function countRequests(request) {
+  return sentRequests().filter((sent) => sent === request).length
+}
+
+const REMATCH_REQUEST = 'POST /api/matches/m-1/rematch'
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.2-S3
+// Given: the viewer is on the finished PvC match m-1; POST
+//        /api/matches/m-1/rematch stays pending until it is resolved with 201
+//        and match_id m-2; GET /api/matches/m-2 returns an ACTIVE match on
+//        the viewer's turn
+// When:  the viewer clicks Rematch twice, then the request is resolved
+// Then:  exactly one POST with the Bearer token was sent and the button was
+//        disabled while it was pending; the current route is /matches/m-2,
+//        GET /api/matches/m-2 was sent and "Your turn" is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_2_s3_given_pending_rematch_request_when_click_twice_and_resolved_then_one_request_and_new_match_open',
+  async () => {
+    // GIVEN
+    let resolveRematch
+    const rematch = matchView({ id: 'm-2' })
+    stubApi({
+      'GET /api/matches/m-1': jsonResponse(200, finishedMatch()),
+      [REMATCH_REQUEST]: () => new Promise((resolve) => (resolveRematch = resolve)),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    renderApp('/matches/m-1')
+    const button = await screen.findByRole('button', { name: 'Rematch' })
+
+    // WHEN
+    await userEvent.click(button)
+    await userEvent.click(button)
+    expect(button).toBeDisabled()
+    resolveRematch(jsonResponse(201, rematch))
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
+    expect(countRequests(REMATCH_REQUEST)).toBe(1)
+    expect(countRequests('GET /api/matches/m-2')).toBe(1)
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/matches/m-1/rematch',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: `Bearer ${TOKEN}` }),
+      })
+    )
   }
 )
