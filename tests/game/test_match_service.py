@@ -1,7 +1,7 @@
 """MatchService tests.
 
 GAME-BE-001.3 / 002.1 / 004.3 / 005.2 / 009.2 / 010.2 / 011.1 / 012.1 /
-018.2, GAME-INFRA-009.2.
+017.3 / 018.2, GAME-INFRA-009.2.
 """
 
 import sqlite3
@@ -389,3 +389,23 @@ def test_game_be_018_2_s3_given_waiting_match_when_charlie_ends_turn_then_not_pa
     # WHEN / THEN
     with pytest.raises(NotParticipantError):
         service.end_turn(match.match_id, _CHARLIE_ID)
+
+
+def _spied_service(*matches):
+    """Return (repository, spy, service): the matches are saved in a real
+    repository and the spy records every call the service makes on it."""
+    repository, _ = _service_on_memory_db()
+    for match in matches:
+        repository.save(match)
+    spy = MagicMock(wraps=repository)
+    return repository, spy, MatchService(spy, shuffle=lambda deck: None)
+
+
+def test_game_be_017_3_s1_given_no_match_unknown_id_when_rematch_then_match_not_found_error_and_no_link():  # noqa: E501
+    # GIVEN
+    _, spy, service = _spied_service()
+
+    # WHEN / THEN
+    with pytest.raises(MatchNotFoundError):
+        service.rematch("unknown-id", _ALICE_ID)
+    spy.link_rematch.assert_not_called()

@@ -91,6 +91,13 @@ class MatchService:
             _log_info("game_won", match_id=match.match_id)
         return match
 
+    def rematch(self, match_id: str, player_id: str) -> tuple[Match, bool]:
+        """Start a new match of the same players (05 §5.3 Rematch flow).
+
+        Return the rematch and whether this call created it.
+        """
+        self._repository.load(match_id)
+
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
     """Checks before a turn action, in the order of 08 §8.1."""
