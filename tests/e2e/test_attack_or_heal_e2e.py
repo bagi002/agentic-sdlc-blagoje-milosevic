@@ -90,3 +90,37 @@ def test_game_story_019_s1_given_alice_health_20_when_plays_4_mana_card_on_self_
     alice_view, bob_view = response.get_json()["players"]
     assert (alice_view["health"], alice_view["mana"]) == (24, 1)
     assert bob_view["health"] == 30
+
+
+# ---------------------------------------------------------------------------
+# GAME-STORY-019-S2
+# Given: the app runs with choose_starter=itemgetter(1) and no shuffle;
+#        alice's PvC match m-1 is FINISHED
+# When:  alice submits POST /matches/m-1/rematch
+# Then:  201; alice is the active player in PLAY phase and has 29 health (the
+#        computer has already played its 1-mana card)
+# ---------------------------------------------------------------------------
+
+
+def test_game_story_019_s2_given_computer_starts_when_alice_requests_rematch_then_201_and_alice_active_with_29_health(  # noqa: E501
+    client,
+):
+    # GIVEN
+    flask_client, conn = client
+    alice_id, alice_header = _login(flask_client, conn, "alice")
+    finished = replace(
+        new_match(alice_id, "PvC"),
+        match_id="m-1",
+        status="FINISHED",
+        winner_id=alice_id,
+    )
+    MatchRepository(conn).save(finished)
+
+    # WHEN
+    response = flask_client.post("/matches/m-1/rematch", headers=alice_header)
+
+    # THEN
+    assert response.status_code == 201
+    body = response.get_json()
+    assert (body["active_player_id"], body["phase"]) == (alice_id, "PLAY")
+    assert body["players"][0]["health"] == 29
