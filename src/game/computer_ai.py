@@ -34,7 +34,8 @@ class ComputerAI:
         best = max(affordable, key=lambda cards: (_total_cost(cards), len(cards)))
         if not best:
             return None
-        heals = player_state.health <= LOW_HEALTH
+        wins_now = _total_cost(best) >= opponent_health
+        heals = player_state.health <= LOW_HEALTH and not wins_now
         card = max(best, key=lambda card: card.mana_cost)
         return card, "self" if heals else "opponent"
 

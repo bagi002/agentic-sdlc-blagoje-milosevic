@@ -69,3 +69,14 @@ def test_game_be_019_5_s3_given_health_6_and_hand_3_when_next_card_then_card_hea
 
     # THEN
     assert choice == (Card(mana_cost=3), "self")
+
+
+def test_game_be_019_5_s4_given_health_6_and_opponent_health_5_when_next_card_then_card_costing_3_attacks():  # noqa: E501
+    # GIVEN
+    computer = _computer(mana=5, hand_costs=(3, 2), health=6)
+
+    # WHEN
+    choice = ComputerAI.next_card(computer, 5)
+
+    # THEN
+    assert choice == (Card(mana_cost=3), "opponent")
