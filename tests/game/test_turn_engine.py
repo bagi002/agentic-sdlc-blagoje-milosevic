@@ -15,6 +15,7 @@ from game.match import (
     GameWon,
     Match,
     PlayerDamaged,
+    PlayerHealed,
     PlayerState,
     TurnEnded,
 )
@@ -385,3 +386,25 @@ def test_game_be_019_1_s2_given_slots_10_and_mana_8_when_begin_turn_then_mana_st
     active = result.players[0]
     assert active.mana_slots == 10
     assert active.mana == 10
+
+
+def _healing_match(health: int, mana: int) -> Match:
+    """A match in PLAY phase; alice is active, bob has 30 health."""
+    match = _play_phase_match(active_mana=mana, opponent_health=30)
+    alice, bob = match.players
+    return replace(match, players=(replace(alice, health=health), bob))
+
+
+def test_game_be_019_2_s1_given_health_20_and_mana_4_when_play_card_costing_4_on_self_then_health_24_and_player_healed():  # noqa: E501
+    # GIVEN
+    match = _healing_match(health=20, mana=4)
+
+    # WHEN
+    result = TurnEngine.play_card(match, Card(4), "self")
+
+    # THEN
+    active, opponent = result.players
+    assert (active.health, active.mana) == (24, 0)
+    assert opponent.health == 30
+    assert [type(event) for event in result.events] == [CardPlayed, PlayerHealed]
+    assert result.events[1] == PlayerHealed(player_id=_ALICE_ID, amount=4, health=24)

@@ -75,6 +75,15 @@ class PlayerDamaged:
 
 
 @dataclass(frozen=True)
+class PlayerHealed:
+    """Domain event (08 §8.5) — a played card restored a player's health."""
+
+    player_id: str
+    amount: int
+    health: int
+
+
+@dataclass(frozen=True)
 class GameWon:
     """Domain event (08 §8.5) — the opponent's health reached 0 or below."""
 

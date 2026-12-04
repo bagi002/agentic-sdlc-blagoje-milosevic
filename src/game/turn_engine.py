@@ -13,6 +13,7 @@ from game.match import (
     GameWon,
     Match,
     PlayerDamaged,
+    PlayerHealed,
     PlayerState,
     TurnEnded,
     active_and_opponent,
@@ -65,16 +66,26 @@ class TurnEngine:
         )
 
     @staticmethod
-    def play_card(match: Match, card: Card) -> Match:
-        """Phase 2 — the active player spends mana to damage the opponent."""
+    def play_card(match: Match, card: Card, target: str = "opponent") -> Match:
+        """Phase 2 — the active player spends mana to attack the opponent or,
+        with the target "self", to heal (QS-C14)."""
         active, opponent = active_and_opponent(match)
         if active.mana < card.mana_cost:
             raise InsufficientManaError(match.match_id)
         active = replace(active, mana=active.mana - card.mana_cost)
-        opponent = replace(opponent, health=opponent.health - card.mana_cost)
         events = (CardPlayed(player_id=active.player_id, mana_cost=card.mana_cost),)
-        if card.mana_cost > 0:
+        if target == "self":
+            active = replace(active, health=active.health + card.mana_cost)
+            events += (
+                PlayerHealed(
+                    player_id=active.player_id,
+                    amount=card.mana_cost,
+                    health=active.health,
+                ),
+            )
+        elif card.mana_cost > 0:
             # Dud (QS-C4): a 0-cost card deals no damage, so no PlayerDamaged.
+            opponent = replace(opponent, health=opponent.health - card.mana_cost)
             events += (
                 PlayerDamaged(
                     player_id=opponent.player_id,
