@@ -495,3 +495,20 @@ def test_game_be_017_3_s4_given_finished_pvc_match_when_alice_requests_rematch_t
     # The service's shuffle is passed on (GAME-BE-018.1): identity order here.
     assert [card.mana_cost for card in rematch.players[0].hand] == [0, 0, 1, 1]
     spy.link_rematch.assert_called_once_with(finished.match_id, rematch)
+
+
+def test_game_be_017_3_s5_given_finished_pvp_match_created_by_alice_when_bob_requests_rematch_then_bob_first_and_alice_seated():  # noqa: E501
+    # GIVEN
+    finished = _pvp_match_of_alice_and_bob(status="FINISHED", winner_id=_ALICE_ID)
+    _, _, service = _spied_service(finished)
+
+    # WHEN
+    rematch, created = service.rematch(finished.match_id, _BOB_ID)
+
+    # THEN
+    assert created is True
+    assert rematch.mode == "PvP"
+    assert rematch.active_player_id == _BOB_ID
+    bob, alice = rematch.players
+    assert (bob.player_id, bob.mana_slots, len(bob.hand)) == (_BOB_ID, 1, 4)
+    assert (alice.player_id, alice.mana_slots, len(alice.hand)) == (_ALICE_ID, 0, 3)

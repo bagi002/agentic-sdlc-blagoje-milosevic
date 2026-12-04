@@ -102,9 +102,17 @@ class MatchService:
         if finished.status != "FINISHED":
             raise MatchNotFinishedError(match_id)
         rematch = new_match(player_id, finished.mode, shuffle=self._shuffle)
+        if finished.mode == "PvP":
+            rematch = seat_second_player(rematch, _other_player(finished, player_id))
         rematch = TurnEngine.begin_turn(rematch)
         self._repository.link_rematch(match_id, rematch)
         return rematch, True
+
+
+def _other_player(match: Match, player_id: str) -> str:
+    """Return the ID of the participant who plays against player_id."""
+    first, second = match.players
+    return second.player_id if first.player_id == player_id else first.player_id
 
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
