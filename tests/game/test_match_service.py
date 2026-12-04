@@ -532,3 +532,22 @@ def test_game_be_017_3_s6_given_finished_match_with_rematch_when_alice_requests_
     spy.link_rematch.assert_not_called()
     spy.save.assert_not_called()
     assert repository.load(existing.match_id) == existing
+
+
+def test_game_be_017_3_s7_given_other_request_linked_rematch_first_when_alice_requests_rematch_then_that_match_returned():  # noqa: E501
+    # GIVEN
+    finished = _pvp_match_of_alice_and_bob(status="FINISHED", winner_id=_ALICE_ID)
+    other = replace(
+        seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID), phase="PLAY"
+    )
+    repository, spy, service = _spied_service(finished, other)
+    spy.link_rematch.return_value = other.match_id
+
+    # WHEN
+    rematch, created = service.rematch(finished.match_id, _ALICE_ID)
+
+    # THEN
+    assert (rematch, created) == (other, False)
+    built = spy.link_rematch.call_args.args[1]
+    with pytest.raises(MatchNotFoundError):
+        repository.load(built.match_id)

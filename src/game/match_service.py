@@ -107,7 +107,9 @@ class MatchService:
         if finished.mode == "PvP":
             rematch = seat_second_player(rematch, _other_player(finished, player_id))
         rematch = TurnEngine.begin_turn(rematch)
-        self._repository.link_rematch(match_id, rematch)
+        linked_id = self._repository.link_rematch(match_id, rematch)
+        if linked_id != rematch.match_id:
+            return self._repository.load(linked_id), False
         return rematch, True
 
 
