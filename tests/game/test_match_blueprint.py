@@ -1,7 +1,7 @@
 """Match routes.
 
 GAME-BE-001.4 / 002.2 / 004.4 / 005.3 / 011.2 / 012.1 / 014.1 / 017.1 /
-017.4 / 018.2.
+017.4 / 018.2 / 019.3.
 """
 
 from dataclasses import replace
@@ -151,7 +151,7 @@ def test_game_be_004_4_s1_given_service_returns_match_with_events_when_post_card
 
     # THEN
     assert response.status_code == 200
-    match_service.play_card.assert_called_once_with("m-1", _ALICE_ID, 0)
+    match_service.play_card.assert_called_once_with("m-1", _ALICE_ID, 0, "opponent")
     body = response.get_json()
     assert body["players"][0]["mana"] == 1
     assert body["players"][1]["health"] == 28
@@ -488,7 +488,7 @@ def test_game_be_004_4_given_card_index_beyond_the_hand_when_post_cards_then_400
     # GIVEN — the real domain rule: the opening hand has 3 cards
     client, auth_header, match_service = alice_client
     match = new_match(_ALICE_ID, "PvC")
-    match_service.play_card.side_effect = lambda _id, _player, index: (
+    match_service.play_card.side_effect = lambda _id, _player, index, _target: (
         take_card_from_hand(match, index)
     )
 
@@ -501,3 +501,24 @@ def test_game_be_004_4_given_card_index_beyond_the_hand_when_post_cards_then_400
     assert response.status_code == 400
     assert response.get_json()["error"]["code"] == "INVALID_FIELD"
     assert response.get_json()["error"]["field"] == "card_index"
+
+
+def test_game_be_019_3_s2_given_valid_jwt_when_post_cards_with_target_both_then_400_invalid_field_target(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.play_card.return_value = new_match(_ALICE_ID, "PvC")
+
+    # WHEN
+    response = client.post(
+        "/matches/m-1/cards",
+        json={"card_index": 0, "target": "both"},
+        headers=auth_header,
+    )
+
+    # THEN
+    assert response.status_code == 400
+    error = response.get_json()["error"]
+    assert (error["code"], error["field"]) == ("INVALID_FIELD", "target")
+    match_service.play_card.assert_not_called()

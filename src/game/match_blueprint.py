@@ -23,6 +23,7 @@ match_bp = Blueprint("matches", __name__)
 
 _EXT_KEY = "game.match_service"
 _MODES = ("PvP", "PvC")
+_TARGETS = ("opponent", "self")
 
 
 def register_match_blueprint(app: Flask, match_service: MatchService) -> None:
@@ -69,7 +70,10 @@ def play_card(match_id: str):
         return _invalid_field(
             "card_index", "card_index must be a non-negative integer."
         )
-    match = match_service.play_card(match_id, g.player_id, card_index)
+    target = body.get("target", "opponent")
+    if target not in _TARGETS:
+        return _invalid_field("target", "target must be 'opponent' or 'self'.")
+    match = match_service.play_card(match_id, g.player_id, card_index, target)
     return jsonify(_match_view(match, g.player_id)), 200
 
 
