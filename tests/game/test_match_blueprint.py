@@ -16,6 +16,7 @@ from game.match import (
     CardPlayed,
     MatchFinishedError,
     MatchFullError,
+    MatchNotFinishedError,
     NotYourTurnError,
     PlayerDamaged,
     TurnEnded,
@@ -411,3 +412,20 @@ def test_game_be_017_4_s2_given_existing_rematch_when_bob_posts_rematch_then_200
     alice, bob = body["players"]
     assert "hand" not in alice
     assert len(bob["hand"]) == 3
+
+
+def test_game_be_017_4_s3_given_match_not_finished_error_when_post_rematch_then_409_match_not_finished(  # noqa: E501
+    alice_client,
+):
+    # GIVEN
+    client, auth_header, match_service = alice_client
+    match_service.rematch.side_effect = MatchNotFinishedError("m-1")
+
+    # WHEN
+    response = client.post("/matches/m-1/rematch", headers=auth_header)
+
+    # THEN
+    assert response.status_code == 409
+    error = response.get_json()["error"]
+    assert error["code"] == "MATCH_NOT_FINISHED"
+    assert error["message"]

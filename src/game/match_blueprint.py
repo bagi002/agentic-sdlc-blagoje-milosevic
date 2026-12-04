@@ -7,6 +7,7 @@ from game.match import (
     Match,
     MatchFinishedError,
     MatchFullError,
+    MatchNotFinishedError,
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
@@ -111,6 +112,11 @@ def _cannot_join_own_match(_error: CannotJoinOwnMatchError):
 @match_bp.errorhandler(MatchFinishedError)
 def _match_finished(_error: MatchFinishedError):
     return _error_response("MATCH_FINISHED", "The match is already finished.", 409)
+
+
+@match_bp.errorhandler(MatchNotFinishedError)
+def _match_not_finished(_error: MatchNotFinishedError):
+    return _error_response("MATCH_NOT_FINISHED", "The match is not finished yet.", 409)
 
 
 @match_bp.errorhandler(NotParticipantError)
