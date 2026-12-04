@@ -188,3 +188,12 @@ Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the age
 - Covered / N/A: GAME-INFRA-018.5-S1 covered by the kata-tests container run and the docker-test hook; GAME-INFRA-018.1/018.2/018.3 N/A per the bundle. Plus style commit 5cf7042.
 - Verification: pytest 154 passed / 11 skipped, FE 136 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
+
+## GAME-STORY-017 — Rematch
+
+- Started: 2026-12-03 23:46, start commit 6dd9e4b; approval: auto-approved (the user asked to continue the run story by story)
+- Handed to: tdd-bdd-agent (subagent)
+- Scenarios: 47 committed: GAME-INFRA-017.2-S2 47b6f1e, GAME-BE-017.1-S1 70f661a, GAME-BE-017.1-S2 365c8b5, GAME-BE-017.1-S3 0e43a09, GAME-BE-017.1-S4 9d332cb, GAME-BE-017.2-S1 cd82963, GAME-BE-017.2-S2 b7e8dae, GAME-BE-017.2-S3 75276fe, GAME-BE-017.2-S4 80a532d, GAME-BE-017.3-S1 9b35a05, GAME-BE-017.3-S2 6ede5d7, GAME-BE-017.3-S3 361a3a5, GAME-BE-017.3-S4 c7c583c, GAME-BE-017.3-S5 b41bc7b, GAME-BE-017.3-S6 001dd43, GAME-BE-017.3-S7 34af3f6, GAME-BE-017.3-S8 582bc53, GAME-BE-017.4-S1 2bcd565, GAME-BE-017.4-S2 8c2ead1, GAME-INFRA-017.4-S1 cf60c21, GAME-BE-017.4-S3 45ffa70, GAME-INFRA-017.4-S2 b3d7dcf, GAME-BE-017.4-S4 d2dbee6, GAME-BE-017.4-S5 09f97bf, GAME-INFRA-017.1-S1 de56ebc, GAME-FE-017.1-S1 fa679a8, GAME-FE-017.2-S1 074e908, GAME-FE-017.2-S2 c5ea6a5, GAME-FE-017.2-S3 a79564a, GAME-FE-017.2-S6 5332b25, GAME-FE-017.2-S4 3a083b8, GAME-FE-017.2-S5 ad4c814, GAME-FE-017.2-S7 39f13bc, GAME-FE-017.3-S1 a3e50e0, GAME-FE-017.3-S2 e1773ac, GAME-FE-017.3-S3 cb070ab, GAME-FE-017.3-S4 222ee72, GAME-FE-017.3-S5 323ff85, GAME-FE-017.3-S6 51583b2, GAME-FE-017.3-S7 5dfbcd0, GAME-STORY-017-S1 9c9b61c, GAME-STORY-017-S2 7621ef7, GAME-STORY-017-S3 949fa1d, GAME-STORY-017-S4 191e936, GAME-STORY-017-S5 796bd30, GAME-STORY-017-S6 68daeac, GAME-STORY-017-S7 322017a
+- Covered / N/A: GAME-INFRA-017.2-S1 and 017.5-S1 covered by the kata-tests container run and the docker-test hook; GAME-INFRA-017.5-S2 covered by the spa image build; GAME-INFRA-017.3 N/A per the bundle. Plus style commit e78534c. The machine was suspended overnight during this story; the subagent continued after it woke up.
+- Verification: pytest 182 passed / 12 skipped, FE 154 passed, empty commits: none, one scenario per commit, working tree: clean
+- Result: ✅ GREEN, marked implemented
