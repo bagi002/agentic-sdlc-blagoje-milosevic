@@ -1,4 +1,4 @@
-"""GAME-INFRA-001.2 / GAME-BE-004.2 / 014.1: matches table and MatchRepository."""
+"""MatchRepository: GAME-INFRA-001.2 / GAME-BE-004.2 / 014.1 / 017.1 / 017.2."""
 
 import json
 import sqlite3
@@ -124,3 +124,31 @@ def test_game_be_014_1_s6_given_row_written_without_winner_id_when_load_then_win
 
     # THEN
     assert loaded.winner_id is None
+
+
+def _state_of(conn: sqlite3.Connection, match_id: str) -> str:
+    return conn.execute(
+        "SELECT state FROM matches WHERE match_id = ?", (match_id,)
+    ).fetchone()[0]
+
+
+def _finished_match(rematch_id: str | None = None):
+    """A PvP match of alice and bob that alice has won."""
+    match = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    return replace(match, status="FINISHED", winner_id=_ALICE_ID, rematch_id=rematch_id)
+
+
+def test_game_be_017_1_s2_given_finished_match_with_rematch_id_when_save_then_load_then_rematch_id_round_trips():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    match = _finished_match(rematch_id="m-2")
+
+    # WHEN
+    repository.save(match)
+    loaded = repository.load(match.match_id)
+
+    # THEN
+    assert loaded.rematch_id == "m-2"
+    assert loaded.status == "FINISHED"
+    assert loaded.winner_id == _ALICE_ID
+    assert '"rematch_id": "m-2"' in _state_of(conn, match.match_id)
