@@ -475,3 +475,29 @@ test(
     expect(heap('Attack pile')[0]).toEqual(first)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.5-S3
+// Given: alice's turn in a PvC match; in the end-turn response the computer
+//        attacks with 10 cards
+// When:  alice clicks "End Turn"
+// Then:  "Attack pile" renders the last 8 of them
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_5_s3_given_computer_attacks_with_10_cards_when_click_end_turn_then_last_8_rendered',
+  async () => {
+    // GIVEN
+    const costs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    const events = costs.map((cost) => thrown('computer', cost, 'opponent'))
+    await openMatch(matchForAlice(), matchForAlice({ events }))
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    await screen.findByRole('img', { name: 'Computer played card, 9 mana' })
+    expect(heap('Attack pile').map(([label]) => label)).toEqual(
+      costs.slice(2).map((cost) => `Computer played card, ${cost} mana`)
+    )
+  }
+)

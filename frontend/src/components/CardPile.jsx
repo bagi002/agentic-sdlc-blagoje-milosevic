@@ -13,6 +13,9 @@ const PILES = {
   },
 }
 
+// Cards below these are completely covered.
+const VISIBLE_CARDS = 8
+
 // A thrown card lands untidily. Its place depends only on its number, so it
 // never moves again.
 function throwPosition(number) {
@@ -24,6 +27,7 @@ function throwPosition(number) {
 
 export default function CardPile({ target, selectedCard, onChoose, cards }) {
   const { name, icon } = PILES[target]
+  const hidden = Math.max(0, cards.length - VISIBLE_CARDS)
   return (
     <div
       className={`pile pile--${target}${selectedCard ? ' pile--open' : ''}`}
@@ -35,12 +39,12 @@ export default function CardPile({ target, selectedCard, onChoose, cards }) {
         <path d={icon} />
       </svg>
       <div className="pile__cards">
-        {cards.map((card, index) => (
+        {cards.slice(hidden).map((card, index, visible) => (
           <div
-            key={index}
+            key={hidden + index}
             className="pile__card"
-            style={{ transform: throwPosition(index) }}
-            aria-hidden={index < cards.length - 1 || undefined}
+            style={{ transform: throwPosition(hidden + index) }}
+            aria-hidden={index < visible.length - 1 || undefined}
           >
             <Card
               manaCost={card.manaCost}
