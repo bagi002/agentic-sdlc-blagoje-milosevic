@@ -611,3 +611,49 @@ test(
     expect(countRequests(REMATCH_REQUEST)).toBe(1)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-017-S6
+// Given: bob is on /matches/m-1, a PvP match won by alice, with rematch_id
+//        null; alice has requested the rematch m-2, so the next GET returns
+//        rematch_id m-2; POST /api/matches/m-1/rematch returns 200 with m-2,
+//        where alice is active
+// When:  the 5-second poll interval elapses and bob clicks Join rematch
+// Then:  after the poll the rematch is offered and no further poll is sent
+//        (QS-U11); after the click /matches/m-2 shows "Opponent's turn"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_017_s6_given_alice_requested_rematch_when_bob_polls_and_joins_then_bob_in_shared_match',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    setSession(TOKEN, 'bob')
+    const bobsView = { mode: 'PvP', viewerId: BOB_ID, opponentId: ALICE_ID }
+    const rematch = matchView({ ...bobsView, id: 'm-2', active_player_id: ALICE_ID })
+    const polls = [finishedMatch(bobsView), finishedMatch({ ...bobsView, rematch_id: 'm-2' })]
+    stubApi({
+      [POLL_REQUEST]: () => jsonResponse(200, polls.shift()),
+      [REMATCH_REQUEST]: jsonResponse(200, rematch),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    renderApp('/matches/m-1')
+    await elapse(0)
+    expect(screen.getByRole('status').textContent).toBe('You lost')
+
+    // WHEN
+    await elapse(5000)
+
+    // THEN
+    expectJoinRematchOffered()
+    await elapse(THREE_INTERVALS)
+    expect(countRequests(POLL_REQUEST)).toBe(2)
+
+    // WHEN
+    fireEvent.click(screen.getByRole('button', { name: 'Join rematch' }))
+    await elapse(0)
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
+    expect(screen.getByText("Opponent's turn")).toBeInTheDocument()
+  }
+)
