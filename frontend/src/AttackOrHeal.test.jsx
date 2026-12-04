@@ -309,3 +309,48 @@ test(
     expect(card.closest('.pile__card')).toHaveAttribute('data-owner', 'Computer')
   }
 )
+
+const NEW_GUIDE_TEXTS = [
+  ['Your deck', "A card's mana cost is also the damage it deals or the health it restores."],
+  ['The start', 'A random player takes the first turn.'],
+  [
+    'Each turn',
+    'You gain 3 mana, but never more than your number of mana slots. Unspent mana is kept.',
+  ],
+  [
+    'Playing cards',
+    "Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by that much, up to 30 health.",
+  ],
+  [
+    'Playing cards',
+    'Throw the card onto the Attack pile or the Heal pile, or click the card and then a pile.',
+  ],
+  ['Dud', 'A 0-mana card costs nothing and does nothing.'],
+  [
+    'Player vs Computer and Player vs Player',
+    'Player vs Computer: the computer takes its turn right after you end yours and uses as much mana as it can. It heals itself only when it has 6 health or less and cannot win at once.',
+  ],
+]
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.4-S1
+// Given: <App> is rendered at /guide
+// When:  the sections with changed rules are read
+// Then:  each section contains its new text
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_4_s1_given_guide_when_changed_sections_read_then_new_rules_shown',
+  () => {
+    // GIVEN
+    render(
+      <MemoryRouter initialEntries={['/guide']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    // WHEN / THEN
+    for (const [name, text] of NEW_GUIDE_TEXTS) {
+      expect(screen.getByRole('region', { name })).toHaveTextContent(text)
+    }
+  }
+)

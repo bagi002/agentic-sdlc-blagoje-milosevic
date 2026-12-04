@@ -6901,7 +6901,7 @@ These sentences of `GuidePage` change; all other texts and illustrations stay:
 | `Your deck` | `A card's mana cost is also the damage it deals or the health it restores.` |
 | `The start` | added: `A random player takes the first turn.` |
 | `Each turn` | second sentence: `You gain 3 mana, but never more than your number of mana slots. Unspent mana is kept.` |
-| `Playing cards` | first sentence: `Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by that much, up to 30 health.` Added after it: `Drag the card onto your opponent's side to attack or onto your own side to heal, or click the card and choose a side.` |
+| `Playing cards` | first sentence: `Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by that much, up to 30 health.` Added after it: `Throw the card onto the Attack pile or the Heal pile, or click the card and then a pile.` |
 | `Dud` | `A 0-mana card costs nothing and does nothing.` |
 | `Player vs Computer and Player vs Player` | `Player vs Computer: the computer takes its turn right after you end yours and uses as much mana as it can. It heals itself only when it has 6 health or less and cannot win at once.` |
 

@@ -113,7 +113,7 @@ export default function GuidePage() {
 
       <Section title="Your deck" variant="table">
         <p>Each player has a deck of 20 cards.</p>
-        <p>A card's mana cost is also the damage it deals.</p>
+        <p>A card's mana cost is also the damage it deals or the health it restores.</p>
         <ul className="guide__deck" aria-label="Deck of 20 cards">
           {DECK.map((manaCost, index) => (
             <li key={index}>
@@ -132,6 +132,7 @@ export default function GuidePage() {
           <CardBacks count={3} label="Starting card" />
         </div>
         <p>Each player starts with 3 random cards in hand and 0 mana slots.</p>
+        <p>A random player takes the first turn.</p>
       </Section>
 
       <Section title="Each turn" variant="two-thirds">
@@ -148,7 +149,9 @@ export default function GuidePage() {
               <Gem />
               <Gem />
             </div>
-            <p>Your mana is refilled to your number of mana slots.</p>
+            <p>
+              You gain 3 mana, but never more than your number of mana slots. Unspent mana is kept.
+            </p>
           </li>
           <li>
             <div className="guide__picture">
@@ -169,7 +172,13 @@ export default function GuidePage() {
           <Arrow />
           <Hit damage={3} />
         </div>
-        <p>Play a card by paying its mana cost; it deals that much damage to your opponent.</p>
+        <p>
+          Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by
+          that much, up to 30 health.
+        </p>
+        <p>
+          Throw the card onto the Attack pile or the Heal pile, or click the card and then a pile.
+        </p>
         <p>Play as many cards as your mana allows, then end your turn.</p>
       </Section>
 
@@ -193,7 +202,7 @@ export default function GuidePage() {
         <div className="guide__picture">
           <Card manaCost={0} label="Card, 0 mana" />
         </div>
-        <p>A 0-mana card costs nothing and deals no damage.</p>
+        <p>A 0-mana card costs nothing and does nothing.</p>
       </Section>
 
       <Section title="Winning" variant="wide">
@@ -206,7 +215,8 @@ export default function GuidePage() {
           <Opponents left={PERSON} right={COMPUTER} />
           <p>
             <strong>Player vs Computer:</strong> the computer takes its turn right after you end
-            yours and keeps playing the most expensive card it can afford until none is left.
+            yours and uses as much mana as it can. It heals itself only when it has 6 health or less
+            and cannot win at once.
           </p>
         </div>
         <div>

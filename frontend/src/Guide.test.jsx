@@ -79,7 +79,7 @@ function expectSpecialRulesExplained() {
   expect(within(overload).getAllByRole('img', { name: 'Discarded card' })).toHaveLength(1)
 
   const dud = section('Dud')
-  expect(dud).toHaveTextContent('A 0-mana card costs nothing and deals no damage.')
+  expect(dud).toHaveTextContent('A 0-mana card costs nothing and does nothing.')
   expect(within(dud).getByRole('img', { name: 'Card, 0 mana' })).toHaveTextContent('0 damage')
 }
 
@@ -214,7 +214,7 @@ test(
     )
     expect(within(start).getAllByRole('img', { name: 'Starting card' })).toHaveLength(3)
     expect(turn).toHaveTextContent('You get one more mana slot, up to 10.')
-    expect(turn).toHaveTextContent('Your mana is refilled to your number of mana slots.')
+    expect(turn).toHaveTextContent('You gain 3 mana, but never more than your number of mana slots. Unspent mana is kept.')
     expect(turn).toHaveTextContent('You draw one random card from your deck.')
     expect(within(turn).getAllByRole('img', { name: 'Drawn card' })).toHaveLength(1)
   }
@@ -241,7 +241,7 @@ test(
     expectKataDeckTiles(deck)
     expect(section('Your deck')).toHaveTextContent('Each player has a deck of 20 cards.')
     expect(section('Your deck')).toHaveTextContent(
-      "A card's mana cost is also the damage it deals."
+      "A card's mana cost is also the damage it deals or the health it restores."
     )
   }
 )
@@ -265,7 +265,7 @@ test(
 
     // THEN
     expect(playing).toHaveTextContent(
-      'Play a card by paying its mana cost; it deals that much damage to your opponent.'
+      "Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by that much, up to 30 health."
     )
     expect(playing).toHaveTextContent(
       'Play as many cards as your mana allows, then end your turn.'
@@ -317,7 +317,7 @@ test(
 
     // THEN
     expect(modes).toHaveTextContent(
-      'Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.'
+      'Player vs Computer: the computer takes its turn right after you end yours and uses as much mana as it can. It heals itself only when it has 6 health or less and cannot win at once.'
     )
     expect(modes).toHaveTextContent(
       "Player vs Player: create a match and share its match ID, or join a friend's match with its ID."
