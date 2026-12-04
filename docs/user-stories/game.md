@@ -629,6 +629,8 @@ Bleeding Out (empty deck) and Overload (full hand) are the special cases of the 
 * alice has `mana_slots` = `1`, `mana` = `1` and `hand_size` = `4`
 * bob has `mana_slots` = `0`, `mana` = `0` and `hand_size` = `3`
 
+> **Change (GAME-STORY-019, GAME-BE-019.4):** the starting player is chosen at random. The test injects the first seat (alice), so the expectations stay.
+
 ---
 
 ## INFRA Stories
@@ -728,6 +730,8 @@ Implement `TurnEngine.begin_turn(match) -> Match` as a pure function for the act
 * the card added to the hand is the former top card of the deck
 * `phase` is `PLAY`
 
+> **Change (GAME-STORY-019, GAME-BE-019.1):** the active player has `mana=3` (3 mana per turn instead of a full refill).
+
 #### SCENARIO 2: Mana slots never exceed 10
 
 **Scenario ID**: GAME-BE-003.1-S2
@@ -740,6 +744,8 @@ Implement `TurnEngine.begin_turn(match) -> Match` as a pure function for the act
 
 **THEN**
 * the active player has `mana_slots=10` and `mana=10`
+
+> **Change (GAME-STORY-019, GAME-BE-019.1):** the active player has `mana=5` (2 unspent mana plus 3).
 
 #### SCENARIO 3: The opponent's state is untouched
 
@@ -1397,6 +1403,8 @@ Implement the React match view's card-play interaction. The player's hand is dis
 **THEN**
 * the SPA sends `POST /api/matches/{id}/cards` with `{ "card_index": 1 }` and the `Authorization: Bearer <token>` header
 
+> **Change (GAME-STORY-019, GAME-FE-019.1):** a click selects the card; the request is sent after a click on `Attack for 3` and also has `"target": "opponent"`. The same second click is needed in every scenario where a card is clicked to play it.
+
 #### SCENARIO 2: Successful play updates mana, health, and hand in the UI
 
 **Scenario ID**: GAME-FE-004.1-S2
@@ -1735,6 +1743,8 @@ The case where Bleeding Out drops health to 0 or below (QS-C6) is specified in G
 * bob has `mana_slots=5` and `mana=5`
 * `phase` is `PLAY` with bob as active player
 
+> **Change (GAME-STORY-019, GAME-BE-019.1):** bob has `mana=3`.
+
 ---
 
 ## INFRA Stories
@@ -1833,6 +1843,8 @@ Extend `begin_turn` (GAME-BE-003.1): when the active player's deck is empty, red
 
 **THEN**
 * the active player has `mana_slots=5` and `mana=5`
+
+> **Change (GAME-STORY-019, GAME-BE-019.1):** the active player has `mana=3`.
 
 ---
 
@@ -2372,6 +2384,8 @@ SO THAT I can play a full match alone
 * the computer's hand mana costs are `[3, 2]`
 * alice is the active player in `PLAY` phase with her `mana_slots` increased by 1
 
+> **Change (GAME-STORY-019, GAME-BE-019.5):** the computer uses the most mana instead of playing the most expensive card first. It has 2 mana before its turn, so the expectations stay.
+
 ---
 
 ### SCENARIO 2: Computer bleeds out to 0 and plays no cards
@@ -2477,6 +2491,8 @@ No new dependency; the GAME-INFRA-004.5 image is reused.
 
 Implement `ComputerAI.next_card(player_state) -> Card | None` as a pure, deterministic function: return the single highest-cost card in hand whose `mana_cost` ≤ current `mana`, or `None` if no card is affordable.
 
+> **Change (GAME-STORY-019, GAME-BE-019.5):** `next_card` also gets the opponent's health and returns the card with its target. It chooses the cards that use the most mana; both scenarios still return the same card or `None`.
+
 #### SCENARIO 1: Returns the highest-cost affordable card
 
 **Scenario ID**: GAME-BE-010.1-S1
@@ -2525,6 +2541,8 @@ Extend `MatchService.end_turn` (GAME-BE-005.2) for PvC: after `begin_turn` for t
 **THEN**
 * the computer played the cards with `mana_cost` 4 and 1, in that order
 * the saved match has alice as active player with `phase=PLAY`
+
+> **Change (GAME-STORY-019, GAME-BE-019.1):** the computer has 2 mana before its turn, so it still starts with `mana=5`.
 
 #### SCENARIO 2: Loop stops when the computer wins
 
@@ -3450,6 +3468,8 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 
 **THEN**
 * the SPA sends `POST /api/matches/m-1/cards` with `{ "card_index": 1 }` (same contract as GAME-FE-004.1-S1)
+
+> **Change (GAME-STORY-019, GAME-FE-019.1):** a click selects the card; the request is sent after a click on `Attack for 3` and also has `"target": "opponent"`.
 
 ---
 
@@ -4706,6 +4726,8 @@ Content of the guide (each row is one `<section>` with an `<h2>` heading, expose
 
 > **Change (GAME-STORY-018, GAME-FE-018.3):** when GAME-STORY-018 is implemented, `The start` reads `Each player starts with 3 random cards in hand and 0 mana slots.` and the last sentence of `Each turn` reads `You draw one random card from your deck.`. All other texts and illustrations are unchanged.
 
+> **Change (GAME-STORY-019, GAME-FE-019.4):** sentences in `Your deck`, `The start`, `Each turn`, `Playing cards`, `Dud` and the computer's text change; the new texts are in GAME-FE-019.4. The tests of GAME-FE-016.2-S2 to S6 and GAME-STORY-016-S4 change with them.
+
 ## Acceptance Criteria (end-to-end)
 
 ### SCENARIO 1: A visitor without an account reads the guide from the login page
@@ -5501,6 +5523,8 @@ Add a domain exception `MatchNotFinishedError`. `MatchService.rematch(match_id, 
 
 > **Change (GAME-STORY-018, GAME-BE-018.1):** GAME-STORY-018 is implemented first, so `rematch` passes the service's `shuffle` to `new_match`, as `create_match` does. The decks of a rematch are shuffled too; the scenarios below check only numbers of cards and stay the same.
 
+> **Change (GAME-STORY-019, GAME-BE-019.4):** the requester still takes the first seat, but the starting player is chosen at random. The tests inject the first seat, so the expectations below stay.
+
 #### SCENARIO 1: An unknown match raises `MatchNotFoundError`
 
 **Scenario ID**: GAME-BE-017.3-S1
@@ -6016,6 +6040,8 @@ The other tests in `tests/game`, `tests/e2e` and `tests/infra` set the hands the
 **THEN**
 * exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 3 }` was sent, without a reload (QS-U12)
 
+> **Change (GAME-STORY-019, GAME-FE-019.1):** alice also clicks `Attack for 1`, and the request also has `"target": "opponent"`.
+
 ---
 
 ## INFRA Stories
@@ -6334,3 +6360,560 @@ Two sentences of `GuidePage` change: `The start` and `Each turn` now say that th
 **THEN**
 * `The start` contains `Each player starts with 3 random cards in hand and 0 mana slots.`
 * `Each turn` contains `You draw one random card from your deck.`
+
+---
+
+# GAME-STORY-019: Attack or Heal
+
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (TurnEngine, ComputerAI, Starting player, Computer strategy, Turn execution flow); `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage, GuidePage, HealthBar); `docs/architecture/09-architecture-decisions.md` — ADR-010; `docs/architecture/01-introduction-and-goals.md` — §1.2 Requirements Overview (Core Game Rules); `docs/architecture/08-crosscutting-concepts.md` — §8.4 Input Validation; §8.5 Domain Events; §8.6 Frontend Concepts (React SPA) (Playing a card); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C13, QS-C14, QS-C15, QS-U13
+**Pareto**: Supporting
+
+```
+AS A player
+I WANT to choose for every card whether it damages my opponent or heals me, and to get 3 mana per turn instead of a full refill
+SO THAT my decisions matter and the match does not depend on who starts
+```
+
+> **Scope note:** this story changes the core rules on purpose (ADR-010); the new rules replace the kata rules in every match. The win condition, the deck, the hand limit, the 10 mana slots, Bleeding Out and Overload do not change.
+>
+> **Test note:** no test depends on chance. `MatchService` gets `choose_starter`, a function that receives the two player IDs in seat order and returns one; tests inject `itemgetter(0)` (first seat: creator or rematch requester) or `itemgetter(1)` (second seat: opponent or computer) from the standard module `operator`. GAME-STORY-019-S1 and S2 are API-level pytest E2E tests in `tests/e2e/`; GAME-STORY-019-S3 and the FE scenarios are App-level Vitest tests (`fetch` stubbed). Drag and drop is tested with `fireEvent.dragStart`, `drop` and `dragEnd`.
+
+**Existing tests that change**
+
+The backend tests were found by running the suite with a prototype of the new rules, once with the first and once with the second seat starting; the frontend tests are those that click a card or read a changed sentence. Each test changes in the same commit as the scenario that breaks it.
+
+| Changed by | Existing tests | What changes |
+|---|---|---|
+| GAME-BE-019.1 | GAME-BE-003.1-S1, GAME-BE-003.1-S2, GAME-BE-006.1-S2, GAME-STORY-006-S2 | Expected mana: 3, 5, 3 and 3 instead of a full refill |
+| GAME-BE-019.1 | GAME-BE-010.2-S1, GAME-STORY-010-S1 | Setup only: the computer holds 2 mana before its turn, so it still has 5 |
+| GAME-BE-019.3 | GAME-BE-004.4-S1 | The service call also gets the target `"opponent"` |
+| GAME-BE-019.4 | All tests in `tests/e2e/` and `tests/game/` that build a `MatchService` | Setup only: `choose_starter=itemgetter(0)`. Without it these fail when the second seat starts: GAME-STORY-001-S1, 003-S2, 004-S3, 005-S1, 005-S2, 006-S1, 006-S2, 007-S1, 007-S2, 009-S1, 011-S1, 011-S3, 014-S5, 017-S1, 017-S2, 018-S2; GAME-BE-003.2-S2, 017.3-S4, 017.3-S5; GAME-INFRA-005.3-S1, 005.4-S1, 009.4-S1, 017.4-S1 |
+| GAME-BE-019.5 | GAME-BE-010.1-S1, GAME-BE-010.1-S2 | `next_card` also gets the opponent's health and returns the card with its target |
+| GAME-FE-019.1 | GAME-FE-004.1-S1 to S3, GAME-FE-013.2-S3, GAME-FE-013.2-S4, GAME-FE-013.4-S2, GAME-FE-013.5-S2, GAME-FE-013.5-S4, GAME-STORY-013-S2, GAME-STORY-013-S4, GAME-FE-014.1-S1, GAME-FE-014.3-S1, GAME-FE-014.3-S5, GAME-FE-014.3-S6, GAME-STORY-014-S1, GAME-FE-017.2-S4, GAME-STORY-018-S3 | After the click on `Play card, N mana` the test also clicks `Attack for N`. Where the request body is checked (GAME-FE-004.1-S1, GAME-FE-013.2-S4, GAME-STORY-018-S3) it also has `"target": "opponent"` |
+| GAME-FE-019.4 | GAME-FE-016.2-S2 to S6, GAME-STORY-016-S4 | Changed sentences of the guide |
+
+## Acceptance Criteria (end-to-end)
+
+### SCENARIO 1: A player heals with a card (API)
+
+**Scenario ID**: GAME-STORY-019-S1
+
+**GIVEN**
+* it is alice's turn in a PvP match with bob; alice has 20 health, 5 mana and a 4-mana card at index 0; bob has 30 health
+
+**WHEN**
+* alice submits `POST /matches/{id}/cards` with `{ "card_index": 0, "target": "self" }`
+
+**THEN**
+* the response status is `200 OK`, alice has 24 health and 1 mana, and bob still has 30 health
+
+---
+
+### SCENARIO 2: The computer may start the rematch (API)
+
+**Scenario ID**: GAME-STORY-019-S2
+
+**GIVEN**
+* the app runs with `choose_starter=itemgetter(1)` and `shuffle=lambda deck: None`
+* alice's PvC match `m-1` is `FINISHED`
+
+**WHEN**
+* alice submits `POST /matches/m-1/rematch`
+
+**THEN**
+* the response status is `201 Created`, alice is the active player in `PLAY` phase and has 29 health (the computer has already played its 1-mana card)
+
+---
+
+### SCENARIO 3: A player heals with a card on the board
+
+**Scenario ID**: GAME-STORY-019-S3
+
+**GIVEN**
+* alice is on the match `m-1` with 20 health and a 3-mana card; it is her turn
+* `POST /api/matches/m-1/cards` returns alice with 23 health and the events `CardPlayed` and `PlayerHealed` (alice, amount 3, health 23)
+
+**WHEN**
+* alice clicks `Play card, 3 mana` and then `Heal for 3`
+
+**THEN**
+* the `Your health` meter has the value 23 and shows the healing indicator `+3`
+
+---
+
+## INFRA Stories
+
+### GAME-INFRA-019.1: Deployment — not applicable
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/07-deployment-view.md` — §7.2 Containers
+
+No new container, route or environment variable.
+
+---
+
+### GAME-INFRA-019.2: Data store — not applicable
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/09-architecture-decisions.md` — ADR-010
+
+No new stored field and no migration. A stored match continues with the new rules from its next turn.
+
+---
+
+### GAME-INFRA-019.3: Domain events — covered by GAME-BE-019.2
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events
+
+`PlayerHealed` is raised by `TurnEngine` and returned in the response like the other events.
+
+---
+
+### GAME-INFRA-019.4: Monitoring — not applicable
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/08-crosscutting-concepts.md` — §8.3 Logging
+
+No new log message. The messages and their order stay the same when the first seat starts (GAME-INFRA-017.4-S1).
+
+---
+
+### GAME-INFRA-019.5: Docker build and test execution — shared with GAME-INFRA-004.5 and IDENTITY-INFRA-004.5
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (Build and delivery); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-T3
+
+No new Python or npm dependency. The `spa` image build keeps running the Vitest suite.
+
+#### SCENARIO 1: The backend tests pass inside the kata-tests container
+
+**Scenario ID**: GAME-INFRA-019.5-S1
+
+**GIVEN**
+* the `kata-tests` image has been built with the GAME-STORY-019 backend tests
+
+**WHEN**
+* `docker run --rm kata-tests` is executed
+
+**THEN**
+* the container exits with code 0 and the output lists these tests and every earlier backend test as passed
+
+---
+
+## BE Stories
+
+### GAME-BE-019.1: `TurnEngine.begin_turn` — 3 mana per turn
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Turn execution flow, Phase 1); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C13
+
+After the new mana slot the active player gains 3 mana, capped at the number of slots. Unspent mana is kept.
+
+#### SCENARIO 1: Unspent mana is kept
+
+**Scenario ID**: GAME-BE-019.1-S1
+
+**GIVEN**
+* the active player has `mana_slots=5` and `mana=2`
+
+**WHEN**
+* `TurnEngine.begin_turn(match)` is called
+
+**THEN**
+* the active player has `mana_slots=6` and `mana=5`
+
+#### SCENARIO 2: Mana never exceeds the slots
+
+**Scenario ID**: GAME-BE-019.1-S2
+
+**GIVEN**
+* the active player has `mana_slots=10` and `mana=8`
+
+**WHEN**
+* `TurnEngine.begin_turn(match)` is called
+
+**THEN**
+* the active player has `mana_slots=10` and `mana=10`
+
+---
+
+### GAME-BE-019.2: `TurnEngine.play_card` — attack or heal
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (TurnEngine, Domain events raised by TurnEngine); `docs/architecture/08-crosscutting-concepts.md` — §8.5 Domain Events; `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C14
+
+`play_card(match, card, target="opponent")` attacks as before. With `target="self"` it heals the active player by the mana cost, up to 30 health, and raises the new event `PlayerHealed(player_id, amount, health)` instead of `PlayerDamaged`. A card that restores nothing (a Dud, or a player with 30 health) raises only `CardPlayed`.
+
+#### SCENARIO 1: A card heals the active player
+
+**Scenario ID**: GAME-BE-019.2-S1
+
+**GIVEN**
+* the active player has 20 health and 4 mana; the opponent has 30 health
+
+**WHEN**
+* `TurnEngine.play_card(match, Card(4), "self")` is called
+
+**THEN**
+* the active player has 24 health and 0 mana, the opponent still has 30 health, and the events are `CardPlayed` and `PlayerHealed` with `amount=4` and `health=24`
+
+#### SCENARIO 2: Healing stops at 30 health
+
+**Scenario ID**: GAME-BE-019.2-S2
+
+**GIVEN**
+* the active player has 28 health and 5 mana
+
+**WHEN**
+* `TurnEngine.play_card(match, Card(5), "self")` is called
+
+**THEN**
+* the active player has 30 health and `PlayerHealed` has `amount=2`
+
+#### SCENARIO 3: A card that restores nothing raises no `PlayerHealed`
+
+**Scenario ID**: GAME-BE-019.2-S3
+
+**GIVEN**
+* the active player has 20 health and 0 mana
+
+**WHEN**
+* `TurnEngine.play_card(match, Card(0), "self")` is called
+
+**THEN**
+* the active player still has 20 health and the only event is `CardPlayed`
+
+---
+
+### GAME-BE-019.3: The target in `MatchService` and the Match Blueprint
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Turn execution flow, Phase 2); `docs/architecture/08-crosscutting-concepts.md` — §8.4 Input Validation
+
+`POST /matches/{id}/cards` reads `target` (`"opponent"` or `"self"`, default `"opponent"`) and passes it to `MatchService.play_card(match_id, player_id, card_index, target="opponent")`, which passes it to `TurnEngine`.
+
+#### SCENARIO 1: The service applies the target
+
+**Scenario ID**: GAME-BE-019.3-S1
+
+**GIVEN**
+* a saved match where it is alice's turn; alice has 20 health, 3 mana and a 3-mana card at index 0
+
+**WHEN**
+* `MatchService.play_card(match_id, alice_id, 0, "self")` is called
+
+**THEN**
+* the saved match has alice with 23 health
+
+#### SCENARIO 2: An unknown target is rejected
+
+**Scenario ID**: GAME-BE-019.3-S2
+
+**GIVEN**
+* the Flask test client holds a valid JWT for alice
+
+**WHEN**
+* `POST /matches/m-1/cards` is called with `{ "card_index": 0, "target": "both" }`
+
+**THEN**
+* the response status is `400 Bad Request` with code `INVALID_FIELD` and field `target`, and the service is not called
+
+---
+
+### GAME-BE-019.4: `MatchService` — random starting player
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (Starting player, Join flow, Rematch flow); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-C15
+
+`MatchService(repository, shuffle=..., choose_starter=...)` chooses the active player when both seats are taken: in `create_match` for PvC, in `join_match` and in `rematch`. The default is `random.SystemRandom().choice`. If the computer is chosen, its whole turn runs at once and then the human's start of turn.
+
+#### SCENARIO 1: The joining player can start
+
+**Scenario ID**: GAME-BE-019.4-S1
+
+**GIVEN**
+* alice created a PvP match; the service has `choose_starter=itemgetter(1)`
+
+**WHEN**
+* `MatchService.join_match(match_id, bob_id)` is called
+
+**THEN**
+* bob is the active player in `PLAY` phase with 1 mana, and alice has 0 mana
+
+#### SCENARIO 2: The computer can start
+
+**Scenario ID**: GAME-BE-019.4-S2
+
+**GIVEN**
+* a service with `choose_starter=itemgetter(1)` and `shuffle=lambda deck: None`
+
+**WHEN**
+* `MatchService.create_match(alice_id, "PvC")` is called
+
+**THEN**
+* alice is the active player in `PLAY` phase with 29 health, and the computer has 1 card left in hand
+
+#### SCENARIO 3: The opponent can start the rematch
+
+**Scenario ID**: GAME-BE-019.4-S3
+
+**GIVEN**
+* a saved `FINISHED` PvP match of alice and bob; the service has `choose_starter=itemgetter(1)`
+
+**WHEN**
+* `MatchService.rematch(match_id, alice_id)` is called
+
+**THEN**
+* bob is the active player of the new match in `PLAY` phase
+
+#### SCENARIO 4: The default choice uses the operating system's random source
+
+**Scenario ID**: GAME-BE-019.4-S4
+
+**GIVEN**
+* alice created a PvP match with a service without an injected choice; `random.SystemRandom.getrandbits` is patched to return 1
+
+**WHEN**
+* `MatchService.join_match(match_id, bob_id)` is called
+
+**THEN**
+* bob (the second seat) is the active player
+
+---
+
+### GAME-BE-019.5: `ComputerAI` — use the most mana, attack or heal
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.3 Level 2 — Game Bounded Context (White-Box) (ComputerAI, Computer strategy); `docs/architecture/09-architecture-decisions.md` — ADR-010
+
+`ComputerAI.next_card(player_state, opponent_health)` returns `(card, target)` or `None`. It takes the affordable combination of cards with the highest total cost (on a tie, the one with the most cards) and returns its most expensive card. The target is `"opponent"` if the combination wins now, otherwise `"self"` at 6 health or lower, otherwise `"opponent"`. At 6 health no card can heal above 30, so no extra check is needed. The loop in `MatchService` stays and passes the target on.
+
+#### SCENARIO 1: The computer uses the most mana
+
+**Scenario ID**: GAME-BE-019.5-S1
+
+**GIVEN**
+* the computer has 7 health, 5 mana and the hand `[4, 3, 2]`; the opponent has 30 health
+
+**WHEN**
+* `ComputerAI.next_card(computer, 30)` is called
+
+**THEN**
+* it returns the 3-mana card with the target `"opponent"` (3 + 2 uses more mana than 4)
+
+#### SCENARIO 2: Duds are played too
+
+**Scenario ID**: GAME-BE-019.5-S2
+
+**GIVEN**
+* the computer has 30 health, 0 mana and the hand `[0, 2]`
+
+**WHEN**
+* `ComputerAI.next_card(computer, 30)` is called
+
+**THEN**
+* it returns the 0-mana card
+
+#### SCENARIO 3: The computer heals at low health
+
+**Scenario ID**: GAME-BE-019.5-S3
+
+**GIVEN**
+* the computer has 6 health, 3 mana and the hand `[3]`; the opponent has 30 health
+
+**WHEN**
+* `ComputerAI.next_card(computer, 30)` is called
+
+**THEN**
+* it returns the 3-mana card with the target `"self"`
+
+#### SCENARIO 4: The computer attacks if it can win now
+
+**Scenario ID**: GAME-BE-019.5-S4
+
+**GIVEN**
+* the computer has 6 health, 5 mana and the hand `[3, 2]`; the opponent has 5 health
+
+**WHEN**
+* `ComputerAI.next_card(computer, 5)` is called
+
+**THEN**
+* it returns the 3-mana card with the target `"opponent"`
+
+#### SCENARIO 5: The computer's turn applies the healing
+
+**Scenario ID**: GAME-BE-019.5-S5
+
+**GIVEN**
+* a saved PvC match where it is alice's turn; the computer has 5 health and can afford a 3-mana card only
+
+**WHEN**
+* `MatchService.end_turn(match_id, alice_id)` is called
+
+**THEN**
+* the computer has 8 health and alice's health is unchanged
+
+---
+
+## FE Stories
+
+### GAME-FE-019.1: Select a card, then choose a side
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (MatchPage, PlayerHand, GameBoard); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Playing a card); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U13
+
+A click on a card tile no longer plays it but selects it (`aria-pressed="true"`; the name `Play card, N mana` stays). While a card is selected, both sides of the board are highlighted: the region `Opponent area` shows the button `Attack for N` and the region `Your area` the button `Heal for N` (N = mana cost). A click on one of them sends `POST /matches/{id}/cards` with `card_index` and `target` and clears the selection. The buttons must not move the rest of the board.
+
+#### SCENARIO 1: A click selects the card
+
+**Scenario ID**: GAME-FE-019.1-S1
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
+
+**WHEN**
+* alice clicks `Play card, 3 mana`
+
+**THEN**
+* `Opponent area` contains the button `Attack for 3`, `Your area` contains the button `Heal for 3`, and no `POST` was sent
+
+#### SCENARIO 2: The Heal button plays the card on the player
+
+**Scenario ID**: GAME-FE-019.1-S2
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
+
+**WHEN**
+* alice clicks `Play card, 3 mana` and then `Heal for 3`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "self" }` was sent
+
+#### SCENARIO 3: A second click cancels
+
+**Scenario ID**: GAME-FE-019.1-S3
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`; `Play card, 3 mana` is selected
+
+**WHEN**
+* alice clicks `Play card, 3 mana` again
+
+**THEN**
+* `Attack for 3` and `Heal for 3` are not shown and no `POST` was sent
+
+#### SCENARIO 4: Escape cancels
+
+**Scenario ID**: GAME-FE-019.1-S4
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`; `Play card, 3 mana` is selected
+
+**WHEN**
+* alice presses Escape
+
+**THEN**
+* `Attack for 3` and `Heal for 3` are not shown and no `POST` was sent
+
+---
+
+### GAME-FE-019.2: Drag a card onto a side
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GameBoard, PlayerHand); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Playing a card); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U13
+
+The enabled card tiles are `draggable`. Starting a drag selects the card, so the same highlight and buttons appear; the two regions are the drop zones. The browser's own drag and drop is used, without an npm dependency. Where it does not work (some touch browsers, Firefox before version 147), the player taps or clicks as in GAME-FE-019.1.
+
+#### SCENARIO 1: Dropping on the opponent's side attacks
+
+**Scenario ID**: GAME-FE-019.2-S1
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
+
+**WHEN**
+* alice drags `Play card, 3 mana` and drops it on `Opponent area`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "opponent" }` was sent
+
+#### SCENARIO 2: Dropping on the own side heals
+
+**Scenario ID**: GAME-FE-019.2-S2
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
+
+**WHEN**
+* alice drags `Play card, 3 mana` and drops it on `Your area`
+
+**THEN**
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "self" }` was sent
+
+#### SCENARIO 3: A drag that ends elsewhere cancels
+
+**Scenario ID**: GAME-FE-019.2-S3
+
+**GIVEN**
+* alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`; she has started to drag `Play card, 3 mana` and sees `Attack for 3`
+
+**WHEN**
+* the drag ends without a drop on a side
+
+**THEN**
+* `Attack for 3` is not shown and no `POST` was sent
+
+---
+
+### GAME-FE-019.3: Healing indicator
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (HealthBar); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Game board and animations)
+
+`HealthBar` shows `+N` (class `heal-indicator`) next to the bar of a player with `PlayerHealed` events in the latest response, in the same way as the damage indicator. Like it, `+N` stays visible without movement under `prefers-reduced-motion`.
+
+#### SCENARIO 1: The computer's healing is visible
+
+**Scenario ID**: GAME-FE-019.3-S1
+
+**GIVEN**
+* alice is on a PvC match and it is her turn; the end-turn response has the event `PlayerHealed` (computer, amount 4)
+
+**WHEN**
+* alice clicks `End Turn`
+
+**THEN**
+* the `Opponent health` bar shows the healing indicator `+4`
+
+---
+
+### GAME-FE-019.4: The guide explains the new rules
+
+**Parent**: GAME-STORY-019
+**Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GuidePage); `docs/architecture/09-architecture-decisions.md` — ADR-010
+
+These sentences of `GuidePage` change; all other texts and illustrations stay:
+
+| Section | New text |
+|---|---|
+| `Your deck` | `A card's mana cost is also the damage it deals or the health it restores.` |
+| `The start` | added: `A random player takes the first turn.` |
+| `Each turn` | second sentence: `You gain 3 mana, but never more than your number of mana slots. Unspent mana is kept.` |
+| `Playing cards` | first sentence: `Pay a card's mana cost to attack your opponent for that much damage or to heal yourself by that much, up to 30 health.` Added after it: `Drag the card onto your opponent's side to attack or onto your own side to heal, or click the card and choose a side.` |
+| `Dud` | `A 0-mana card costs nothing and does nothing.` |
+| `Player vs Computer and Player vs Player` | `Player vs Computer: the computer takes its turn right after you end yours and uses as much mana as it can. It heals itself only when it has 6 health or less and cannot win at once.` |
+
+#### SCENARIO 1: The guide shows the new rules
+
+**Scenario ID**: GAME-FE-019.4-S1
+
+**GIVEN**
+* `<App>` is rendered at `/guide`
+
+**WHEN**
+* the sections of the table above are read
+
+**THEN**
+* each section contains its new text
