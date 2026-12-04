@@ -409,3 +409,21 @@ def test_game_be_017_3_s1_given_no_match_unknown_id_when_rematch_then_match_not_
     with pytest.raises(MatchNotFoundError):
         service.rematch("unknown-id", _ALICE_ID)
     spy.link_rematch.assert_not_called()
+
+
+def _pvp_match_of_alice_and_bob(**changes):
+    return replace(seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID), **changes)
+
+
+def test_game_be_017_3_s2_given_finished_and_active_match_when_charlie_requests_rematch_then_not_participant_error():  # noqa: E501
+    # GIVEN
+    finished = _pvp_match_of_alice_and_bob(status="FINISHED", winner_id=_ALICE_ID)
+    active = _pvp_match_of_alice_and_bob()
+    _, spy, service = _spied_service(finished, active)
+
+    # WHEN / THEN
+    for match in (finished, active):
+        with pytest.raises(NotParticipantError):
+            service.rematch(match.match_id, _CHARLIE_ID)
+    spy.link_rematch.assert_not_called()
+    spy.save.assert_not_called()

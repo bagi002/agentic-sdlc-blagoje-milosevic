@@ -96,7 +96,8 @@ class MatchService:
 
         Return the rematch and whether this call created it.
         """
-        self._repository.load(match_id)
+        finished = self._repository.load(match_id)
+        _ensure_participant(finished, player_id)
 
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:
