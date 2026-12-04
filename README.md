@@ -10,17 +10,34 @@ GitHub Actions) and strict TDD/BDD.
 
 ## What the kata solves
 
-Two players fight with damage cards. Each player starts with 30 health,
+Two players fight with cards. Each player starts with 30 health,
 0 mana slots and a deck of 20 cards with mana costs
 `0,0,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,6,7,8`, and draws 3 random starting cards.
+A random player takes the first turn.
 
-- At the start of a turn the active player gains one mana slot (max 10),
-  refills mana and draws one card.
-- Playing a card costs its mana and deals that much damage to the opponent.
+- At the start of a turn the active player gains one mana slot (max 10) and
+  3 mana (never more than the slots), and draws one card.
+- Playing a card costs its mana and either deals that much damage to the
+  opponent or heals the player by that much, up to 30 health.
 - **Bleeding Out:** drawing from an empty deck costs 1 health instead.
 - **Overload:** a card drawn into a hand of 5 cards is discarded.
-- **Dud:** a 0-mana card deals no damage.
+- **Dud:** a 0-mana card deals no damage and heals nothing.
 - A player whose health drops to 0 or below loses.
+
+### Changes to the kata rules
+
+The direct game mechanics differ slightly from the original kata, to make the
+game and its matches more dynamic:
+
+- **Mana:** refilled completely every turn → 3 mana per turn, and unspent mana
+  is kept.
+- **Cards:** only damage the opponent → attack the opponent or heal yourself.
+- **First turn:** starting player not specified → chosen at random in every
+  match.
+
+All other rules are those of the kata, which itself suggests healing cards as
+an extra rule. The reasons are in ADR-010 of the
+[architecture decisions](https://github.com/bagi002/agentic-sdlc-blagoje-milosevic/blob/main/docs/architecture/09-architecture-decisions.md).
 
 ## Features
 
@@ -31,8 +48,11 @@ Two players fight with damage cards. Each player starts with 30 health,
 - Rematch after a finished match; in PvP both players land in the same new match.
 - Two-phase turns: the start of turn runs automatically, then the player plays
   cards one by one and ends the turn.
-- Greedy computer opponent: it plays the most expensive card it can afford,
-  one at a time, inside the human's end-turn request.
+- Computer opponent: it uses as much mana as it can, heals itself when its
+  health is low, and attacks if it can win at once. Its turn runs inside the
+  human's end-turn request.
+- Cards are played by dragging them onto a side of the board, or by selecting
+  a card and then a side.
 - Game board with your hand as card tiles, the opponent's cards face down,
   health and mana bars, and CSS animations (off with reduced motion).
 
@@ -55,7 +75,7 @@ The backend is a modular monolith with two DDD bounded contexts:
   `end_turn`), `ComputerAI`, `MatchService`, `MatchRepository`, Match Blueprint
   (`/matches`, `/matches/{id}`, `/matches/{id}/join`, `/matches/{id}/cards`,
   `/matches/{id}/end-turn`, `/matches/{id}/rematch`). Domain events (`CardPlayed`, `PlayerDamaged`,
-  `BleedingOut`, `CardDiscarded`, `TurnEnded`, `GameWon`) are returned in the
+  `PlayerHealed`, `BleedingOut`, `CardDiscarded`, `TurnEnded`, `GameWon`) are returned in the
   API response.
 
 Docker Compose runs two containers: `spa` (Nginx serving the React build and
