@@ -3413,9 +3413,9 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 **Parent**: GAME-STORY-013
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (PlayerHand, Card, MatchPage); `docs/architecture/06-runtime-view.md` — §6.5 Frontend: From Login to Game Over (React SPA), step 6; `docs/architecture/11-risks-and-technical-debts.md` — TD-07; `docs/architecture/12-glossary.md` — Card Tile
 
-`PlayerHand` renders the viewer's hand as the list `Your hand`, one `Card` tile per card. A tile is a `<button>` with the accessible name `Play card, <n> mana`; its face shows the mana cost and the damage (`<n> damage`, `0 damage` for a Dud). Tiles are `disabled` when it is not the viewer's turn or the match is `FINISHED`. After every successful response `MatchPage` renders the `hand` returned by the API; `withPlayedCardRemoved` is removed (TD-07).
+`PlayerHand` renders the viewer's hand as the list `Your hand`, one `Card` tile per card. A tile is a `<button>` with the accessible name `Play card, <n> mana`; its face shows the mana cost and the power (`<n> power`, `0 power` for a Dud). Tiles are `disabled` when it is not the viewer's turn or the match is `FINISHED`. After every successful response `MatchPage` renders the `hand` returned by the API; `withPlayedCardRemoved` is removed (TD-07).
 
-#### SCENARIO 1: Tiles show mana cost and damage
+#### SCENARIO 1: Tiles show mana cost and power
 
 **Scenario ID**: GAME-FE-013.2-S1
 
@@ -3427,7 +3427,7 @@ Add one global stylesheet (e.g. `src/styles.css`) imported once in `src/main.jsx
 
 **THEN**
 * the list `Your hand` has two buttons named `Play card, 3 mana` and `Play card, 0 mana`
-* the first tile shows `3 damage`, the second `0 damage`
+* the first tile shows `3 power`, the second `0 power`
 
 #### SCENARIO 2: Tiles are disabled on the opponent's turn
 
@@ -4717,10 +4717,10 @@ Content of the guide (each row is one `<section>` with an `<h2>` heading, expose
 | `Your deck` | `Each player has a deck of 20 cards.` `A card's mana cost is also the damage it deals.` | A list `Deck of 20 cards` with 20 `Card` tiles named `Card, <N> mana` for the costs 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8 in this order |
 | `The start` | `Each player starts with 3 cards in hand and 0 mana slots.` | 3 `CardBack` tiles named `Starting card` |
 | `Each turn` | `You get one more mana slot, up to 10.` `Your mana is refilled to your number of mana slots.` `You draw one card from your deck.` | 1 `CardBack` tile named `Drawn card` |
-| `Playing cards` | `Play a card by paying its mana cost; it deals that much damage to your opponent.` `Play as many cards as your mana allows, then end your turn.` | 1 `Card` tile named `Card, 3 mana` (its face shows `3 damage`) |
+| `Playing cards` | `Play a card by paying its mana cost; it deals that much damage to your opponent.` `Play as many cards as your mana allows, then end your turn.` | 1 `Card` tile named `Card, 3 mana` (its face shows `3 power`) |
 | `Bleeding Out` | `If your deck is empty when you have to draw, you take 1 damage instead.` | 1 empty card slot `role="img"` named `Empty deck` |
 | `Overload` | `If you already hold 5 cards, the card you draw is discarded.` | 5 `CardBack` tiles named `Card in hand` and 1 `CardBack` named `Discarded card` |
-| `Dud` | `A 0-mana card costs nothing and deals no damage.` | 1 `Card` tile named `Card, 0 mana` (its face shows `0 damage`) |
+| `Dud` | `A 0-mana card costs nothing and deals no damage.` | 1 `Card` tile named `Card, 0 mana` (its face shows `0 power`) |
 | `Winning` | `When a player's health drops to 0 or below, the other player wins the match.` | — |
 | `Player vs Computer and Player vs Player` | `Player vs Computer: the computer takes its turn right after you end yours and keeps playing the most expensive card it can afford until none is left.` `Player vs Player: create a match and share its match ID, or join a friend's match with its ID.` | — |
 
@@ -4760,7 +4760,7 @@ Content of the guide (each row is one `<section>` with an `<h2>` heading, expose
 
 **THEN**
 * the list `Deck of 20 cards` contains exactly 20 images, named `Card, 0 mana`, `Card, 0 mana`, `Card, 1 mana`, `Card, 1 mana`, `Card, 2 mana`, `Card, 2 mana`, `Card, 2 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 3 mana`, `Card, 4 mana`, `Card, 4 mana`, `Card, 4 mana`, `Card, 5 mana`, `Card, 5 mana`, `Card, 6 mana`, `Card, 6 mana`, `Card, 7 mana`, `Card, 8 mana` in this order
-* each tile shows its damage on the face (e.g. the `Card, 8 mana` tile contains `8 damage`)
+* each tile shows its power on the face (e.g. the `Card, 8 mana` tile contains `8 power`)
 
 ---
 
@@ -4794,7 +4794,7 @@ Content of the guide (each row is one `<section>` with an `<h2>` heading, expose
 **THEN**
 * `Bleeding Out` contains `If your deck is empty when you have to draw, you take 1 damage instead.` and the image `Empty deck`
 * `Overload` contains `If you already hold 5 cards, the card you draw is discarded.`, five images `Card in hand` and one image `Discarded card`
-* `Dud` contains `A 0-mana card costs nothing and deals no damage.` and the image `Card, 0 mana` showing `0 damage`
+* `Dud` contains `A 0-mana card costs nothing and deals no damage.` and the image `Card, 0 mana` showing `0 power`
 
 ---
 
@@ -5010,7 +5010,7 @@ None — the guide is static and calls no endpoint (QS-U10: `fetch` is not calle
 * the sections `Playing cards` and `Winning` are read
 
 **THEN**
-* `Playing cards` contains `Play a card by paying its mana cost; it deals that much damage to your opponent.`, `Play as many cards as your mana allows, then end your turn.` and the image `Card, 3 mana` containing `3 damage`
+* `Playing cards` contains `Play a card by paying its mana cost; it deals that much damage to your opponent.`, `Play as many cards as your mana allows, then end your turn.` and the image `Card, 3 mana` containing `3 power`
 * `Winning` contains `When a player's health drops to 0 or below, the other player wins the match.`
 
 #### SCENARIO 5: Bleeding Out, Overload and Dud have their illustrations
@@ -5026,7 +5026,7 @@ None — the guide is static and calls no endpoint (QS-U10: `fetch` is not calle
 **THEN**
 * `Bleeding Out` contains its sentence from the content table and one image `Empty deck`
 * `Overload` contains its sentence, exactly 5 images `Card in hand` and 1 image `Discarded card`
-* `Dud` contains its sentence and one image `Card, 0 mana` containing `0 damage`
+* `Dud` contains its sentence and one image `Card, 0 mana` containing `0 power`
 * no element in the guide is a button (the tiles are images, not playable cards)
 
 #### SCENARIO 6: The two game modes are described
@@ -5090,7 +5090,7 @@ The guide layout lives in the global stylesheet `src/styles.css` under the class
 * the image `Card, 3 mana` in `Playing cards` and the image `Drawn card` in `Each turn` are inspected
 
 **THEN**
-* `Card, 3 mana` is rendered by the shared `Card` component (it shows `3 damage` and has the same accessible structure as the play-area cards of GAME-STORY-013)
+* `Card, 3 mana` is rendered by the shared `Card` component (it shows `3 power` and has the same accessible structure as the play-area cards of GAME-STORY-013)
 * `Drawn card` is rendered by the shared `CardBack` component and shows no mana value
 
 ---

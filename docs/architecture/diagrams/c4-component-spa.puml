@@ -19,7 +19,7 @@ Container_Boundary(spa, "React SPA") {
     Component(session, "Session module", "auth.js", "Holds the JWT and username in module variables (memory only); clearSession()")
     Component(api_client, "API client", "api.js (fetch wrapper)", "Adds the Bearer header and maps HTTP errors to readable messages; 401 clears the session")
     Component(board, "GameBoard", "React component", "Board layout: OpponentHand (face-down card backs) at the top, play area in the centre, PlayerHand (Card tiles) at the bottom; game-over banner in the play area")
-    Component(ui, "Shared UI components", "React components + global CSS", "Card tile (mana cost / damage), card back, health / mana bars, error message; CSS variables and CSS animations, no UI or animation library")
+    Component(ui, "Shared UI components", "React components + global CSS", "Card tile (mana cost / power), card back, health / mana bars, error message; CSS variables and CSS animations, no UI or animation library")
 }
 
 Rel(player, nginx, "Loads SPA, uses", "HTTP")

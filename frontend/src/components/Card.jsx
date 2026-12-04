@@ -1,6 +1,6 @@
 // Card tile (§5.4 Card, glossary Card Tile): a face-up card showing its mana
-// cost as a gem and its damage on the face. A card deals damage equal to its
-// mana cost; a 0-mana card is a Dud.
+// cost as a gem and its power on the face. The power is the damage it deals or
+// the health it restores and equals its mana cost; a 0-mana card is a Dud.
 export default function Card({
   manaCost,
   label,
@@ -17,7 +17,7 @@ export default function Card({
         {manaCost}
       </span>
       <span className="card__art" aria-hidden="true" />
-      <span className="card__damage">{manaCost} damage</span>
+      <span className="card__power">{manaCost} power</span>
     </>
   )
   const classes = `card card--face ${className}`.trim()

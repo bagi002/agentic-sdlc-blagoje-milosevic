@@ -60,7 +60,7 @@ function expectKataDeckTiles(deck) {
     KATA_MANA_COSTS.map((cost) => `Card, ${cost} mana`)
   )
   KATA_MANA_COSTS.forEach((cost, index) => {
-    expect(tiles[index]).toHaveTextContent(`${cost} damage`)
+    expect(tiles[index]).toHaveTextContent(`${cost} power`)
   })
 }
 
@@ -80,7 +80,7 @@ function expectSpecialRulesExplained() {
 
   const dud = section('Dud')
   expect(dud).toHaveTextContent('A 0-mana card costs nothing and does nothing.')
-  expect(within(dud).getByRole('img', { name: 'Card, 0 mana' })).toHaveTextContent('0 damage')
+  expect(within(dud).getByRole('img', { name: 'Card, 0 mana' })).toHaveTextContent('0 power')
 }
 
 beforeEach(() => {
@@ -251,7 +251,7 @@ test(
 // Given: <App> is rendered at /guide
 // When:  the sections "Playing cards" and "Winning" are read
 // Then:  "Playing cards" contains its two sentences and the image "Card, 3
-//        mana" containing "3 damage"; "Winning" contains its sentence
+//        mana" containing "3 power"; "Winning" contains its sentence
 // ---------------------------------------------------------------------------
 test(
   'test_game_fe_016_2_s4_given_guide_when_playing_and_winning_read_then_rules_and_3_mana_card_shown',
@@ -271,7 +271,7 @@ test(
       'Play as many cards as your mana allows, then end your turn.'
     )
     expect(within(playing).getByRole('img', { name: 'Card, 3 mana' })).toHaveTextContent(
-      '3 damage'
+      '3 power'
     )
     expect(winning).toHaveTextContent(
       "When a player's health drops to 0 or below, the other player wins the match."
@@ -285,7 +285,7 @@ test(
 // When:  the sections "Bleeding Out", "Overload" and "Dud" are read
 // Then:  each contains its sentence; "Bleeding Out" has one image "Empty
 //        deck", "Overload" exactly 5 images "Card in hand" and 1 "Discarded
-//        card", "Dud" one image "Card, 0 mana" containing "0 damage"; no
+//        card", "Dud" one image "Card, 0 mana" containing "0 power"; no
 //        element in the guide is a button
 // ---------------------------------------------------------------------------
 test(
@@ -330,7 +330,7 @@ test(
 // Given: <App> is rendered at /guide
 // When:  the image "Card, 3 mana" in "Playing cards" and the image "Drawn card"
 //        in "Each turn" are inspected
-// Then:  they are rendered exactly as the shared Card (showing "3 damage") and
+// Then:  they are rendered exactly as the shared Card (showing "3 power") and
 //        the shared CardBack (showing no mana value)
 // ---------------------------------------------------------------------------
 test(
@@ -351,7 +351,7 @@ test(
       </>
     ).container
     expect(card.outerHTML).toBe(shared.children[0].outerHTML)
-    expect(card).toHaveTextContent('3 damage')
+    expect(card).toHaveTextContent('3 power')
     expect(drawnCard.outerHTML).toBe(shared.children[1].outerHTML)
     expect(drawnCard).toBeEmptyDOMElement()
   }
@@ -390,10 +390,10 @@ test(
 // When:  the visitor reads the section "Your deck"
 // Then:  the list "Deck of 20 cards" contains exactly 20 images, named "Card,
 //        <N> mana" with the kata's mana costs in order; each tile shows its
-//        damage on the face
+//        power on the face
 // ---------------------------------------------------------------------------
 test(
-  'test_game_story_016_s2_given_visitor_on_guide_when_deck_section_read_then_20_card_tiles_with_damage_shown',
+  'test_game_story_016_s2_given_visitor_on_guide_when_deck_section_read_then_20_card_tiles_with_power_shown',
   () => {
     // GIVEN
     renderApp('/guide')
@@ -446,7 +446,7 @@ test(
 // When:  the visitor reads the sections "Bleeding Out", "Overload" and "Dud"
 // Then:  each contains its sentence and its illustrations: "Empty deck"; five
 //        "Card in hand" and one "Discarded card"; "Card, 0 mana" showing
-//        "0 damage"
+//        "0 power"
 // ---------------------------------------------------------------------------
 test(
   'test_game_story_016_s4_given_visitor_on_guide_when_special_rules_read_then_explained_with_illustrations',

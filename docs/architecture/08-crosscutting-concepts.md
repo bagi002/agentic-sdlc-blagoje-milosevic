@@ -225,7 +225,7 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 |---|---|
 | Top — opponent | `OpponentHand`: face-down card backs, one per card of the opponent's `hand_size` (values stay hidden; the API never sends them); opponent health bar |
 | Centre — play area | The **Attack** pile and the **Heal** pile (`CardPile`), always visible; turn, waiting and game-over banner with its actions; error message |
-| Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and damage on the face); health bar, mana bar (mana / mana slots), End Turn |
+| Bottom — player | `PlayerHand`: the viewer's cards as face-up tiles (mana cost and power on the face); health bar, mana bar (mana / mana slots), End Turn |
 
 **Playing a card.** A card is played in two steps: choose the card, then choose its target. Both ways below use the same state in `MatchPage`, the selected card; nothing is sent before the target is chosen.
 

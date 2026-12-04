@@ -79,11 +79,11 @@ afterEach(() => {
 // Given: the viewer's hand has mana costs [3, 0] and it is the viewer's turn
 // When:  the match view renders
 // Then:  the list "Your hand" has two buttons named "Play card, 3 mana" and
-//        "Play card, 0 mana"; the first tile shows "3 damage", the second
-//        "0 damage"
+//        "Play card, 0 mana"; the first tile shows "3 power", the second
+//        "0 power"
 // ---------------------------------------------------------------------------
 test(
-  'test_game_fe_013_2_s1_given_hand_3_0_on_viewers_turn_when_view_renders_then_tiles_show_mana_cost_and_damage',
+  'test_game_fe_013_2_s1_given_hand_3_0_on_viewers_turn_when_view_renders_then_tiles_show_mana_cost_and_power',
   async () => {
     // GIVEN
     global.fetch = vi.fn().mockResolvedValueOnce(jsonResponse(200, boardMatch({ handCosts: [3, 0] })))
@@ -99,8 +99,8 @@ test(
       'Play card, 0 mana',
     ])
     expect(within(hand).getByRole('button', { name: 'Play card, 3 mana' })).toBe(tiles[0])
-    expect(within(tiles[0]).getByText('3 damage')).toBeInTheDocument()
-    expect(within(tiles[1]).getByText('0 damage')).toBeInTheDocument()
+    expect(within(tiles[0]).getByText('3 power')).toBeInTheDocument()
+    expect(within(tiles[1]).getByText('0 power')).toBeInTheDocument()
   }
 )
 
