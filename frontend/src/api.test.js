@@ -166,3 +166,30 @@ test(
     expect(error.message).toBe('Your opponent has not joined yet.')
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.1-S1
+// Given: fetch returns 409 with error code MATCH_NOT_FINISHED
+// When:  request('POST', '/matches/m-1/rematch') is called
+// Then:  it rejects with an ApiError whose status is 409 and whose message is
+//        "This match is not finished yet."
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_1_s1_given_409_match_not_finished_when_post_rematch_then_readable_message',
+  async () => {
+    // GIVEN
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(409, { error: { code: 'MATCH_NOT_FINISHED', message: '...' } })
+      )
+
+    // WHEN
+    const error = await request('POST', '/matches/m-1/rematch').catch((caught) => caught)
+
+    // THEN
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe('This match is not finished yet.')
+  }
+)
