@@ -6879,13 +6879,13 @@ An enabled card tile can be dragged with the mouse or a finger. Starting a drag 
 **Scenario ID**: GAME-FE-019.3-S1
 
 **GIVEN**
-* alice is on a PvC match and it is her turn; the end-turn response has the event `PlayerHealed` (computer, amount 4)
+* alice is on a PvC match and it is her turn; the end-turn response has the events `CardPlayed` (computer, 4, target `self`) and `PlayerHealed` (computer, amount 4)
 
 **WHEN**
 * alice clicks `End Turn`
 
 **THEN**
-* the `Opponent health` bar shows the healing indicator `+4`
+* the `Opponent health` bar shows the healing indicator `+4`, and `Computer played card, 4 mana` lies on `Heal pile`, marked as the computer's
 
 ---
 

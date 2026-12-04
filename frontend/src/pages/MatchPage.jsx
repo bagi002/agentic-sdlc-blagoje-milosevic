@@ -36,6 +36,13 @@ function damageTaken(events = [], playerId) {
     }, 0)
 }
 
+// Health a player restored in the latest response (§8.6).
+function healthRestored(events = [], playerId) {
+  return events
+    .filter((event) => event.type === 'PlayerHealed' && event.player_id === playerId)
+    .reduce((total, event) => total + event.amount, 0)
+}
+
 // Cards shown on the piles for the latest response; the next response replaces
 // them (§8.6 Game board and animations).
 function playedCards(events = [], viewerId, mode) {
@@ -53,6 +60,7 @@ function playedCards(events = [], viewerId, mode) {
         : {
             target,
             manaCost: event.mana_cost,
+            owner: opponent,
             label: `${opponent} played card, ${event.mana_cost} mana`,
             className: 'card--revealed',
             // The opponent's cards are revealed one after another (CSS delay).
@@ -197,6 +205,7 @@ function MatchView({ id }) {
                 text={`Opponent health: ${opponent.health}`}
                 health={opponent.health}
                 damage={damageTaken(match.events, opponent.player_id)}
+                healing={healthRestored(match.events, opponent.player_id)}
               />
               <p className="board__hand-size">Opponent hand size: {opponent.hand_size}</p>
             </div>
@@ -241,13 +250,14 @@ function MatchView({ id }) {
             {playedCards(match.events, me.player_id, match.mode)
               .filter((card) => card.target === target)
               .map((card, index) => (
-                <Card
-                  key={index}
-                  manaCost={card.manaCost}
-                  label={card.label}
-                  className={card.className}
-                  style={card.style}
-                />
+                <div key={index} className="pile__card" data-owner={card.owner}>
+                  <Card
+                    manaCost={card.manaCost}
+                    label={card.label}
+                    className={card.className}
+                    style={card.style}
+                  />
+                </div>
               ))}
           </CardPile>
         ))}
@@ -268,6 +278,7 @@ function MatchView({ id }) {
                 text={`Health: ${me.health}`}
                 health={me.health}
                 damage={damageTaken(match.events, me.player_id)}
+                healing={healthRestored(match.events, me.player_id)}
               />
               <ManaBar mana={me.mana} manaSlots={me.mana_slots} />
               {(isMyTurn || finished) && (

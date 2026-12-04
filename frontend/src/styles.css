@@ -861,8 +861,31 @@ a.menu__entry:hover {
   box-shadow: var(--shadow-lg);
 }
 
-.pile__cards .card + .card {
+.pile__card + .pile__card {
   margin-left: calc(var(--card-width) * -0.72);
+}
+
+/* The opponent's cards carry their owner's name. */
+.pile__card {
+  position: relative;
+}
+
+.pile__card[data-owner] .card {
+  border-color: var(--color-slots);
+}
+
+.pile__card[data-owner]:last-child::after {
+  content: attr(data-owner);
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  z-index: 1;
+  padding: 1px var(--space-2);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--color-slots);
+  border-radius: var(--radius-pill);
 }
 
 /* ── Card tiles (§5.4 Card, glossary Card Tile) ──────────────────────── */
@@ -1099,8 +1122,9 @@ button.card {
   font-size: 0.68rem;
 }
 
-/* −N label floating over the hit player's health bar. */
-.damage-indicator {
+/* −N / +N label floating over the health bar of the player hit or healed. */
+.damage-indicator,
+.heal-indicator {
   position: absolute;
   top: -20px;
   left: 86%;
@@ -1112,6 +1136,12 @@ button.card {
   color: var(--color-damage);
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 2px 0 #5a0d12;
   pointer-events: none;
+}
+
+.heal-indicator {
+  left: 70%;
+  color: var(--color-success);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 2px 0 #0b3a25;
 }
 
 /* ── Responsive: tablet and phone widths ──────────────────────────────── */
@@ -1239,7 +1269,8 @@ button.card {
   animation: card-discard 1400ms ease-in forwards;
 }
 
-.damage-indicator {
+.damage-indicator,
+.heal-indicator {
   animation: damage-float 1300ms ease-out forwards;
 }
 
@@ -1328,7 +1359,8 @@ button.card {
     transition: none;
   }
 
-  .damage-indicator {
+  .damage-indicator,
+  .heal-indicator {
     opacity: 1;
     transform: translate(-50%, -8px);
   }

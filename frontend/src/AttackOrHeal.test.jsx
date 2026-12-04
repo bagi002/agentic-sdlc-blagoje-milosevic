@@ -71,6 +71,13 @@ function pile(name) {
   return screen.getByRole('group', { name })
 }
 
+function healIndicator(meterName) {
+  return screen
+    .getByRole('meter', { name: meterName })
+    .closest('.stat')
+    .querySelector('.heal-indicator')
+}
+
 beforeEach(() => {
   setSession('header.payload.signature', 'alice')
 })
@@ -266,5 +273,39 @@ test(
 
     // THEN
     expectNothingToChoose()
+  }
+)
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.3-S1
+// Given: alice is on a PvC match and it is her turn; the end-turn response has
+//        the events CardPlayed (computer, 4, target self) and PlayerHealed
+//        (computer, amount 4)
+// When:  alice clicks "End Turn"
+// Then:  the "Opponent health" bar shows the healing indicator +4 and the
+//        computer's card lies on "Heal pile", marked as the computer's
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_3_s1_given_computer_heals_by_4_when_click_end_turn_then_plus_4_and_its_card_on_heal_pile',
+  async () => {
+    // GIVEN
+    const afterEndTurn = matchForAlice({
+      opponentHealth: 9,
+      events: [
+        { type: 'CardPlayed', player_id: 'computer', mana_cost: 4, target: 'self' },
+        { type: 'PlayerHealed', player_id: 'computer', amount: 4, health: 9 },
+      ],
+    })
+    await openMatch(matchForAlice({ opponentHealth: 5 }), afterEndTurn)
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'End Turn' }))
+
+    // THEN
+    const card = await screen.findByRole('img', { name: 'Computer played card, 4 mana' })
+    expect(healIndicator('Opponent health')).toHaveTextContent('+4')
+    expect(healIndicator('Your health')).toBeNull()
+    expect(pile('Heal pile')).toContainElement(card)
+    expect(card.closest('.pile__card')).toHaveAttribute('data-owner', 'Computer')
   }
 )
