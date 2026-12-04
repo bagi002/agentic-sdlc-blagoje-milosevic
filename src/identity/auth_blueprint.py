@@ -61,6 +61,12 @@ def register():
     username = body.get("username")
     password = body.get("password")
 
+    if not username or not username.strip():
+        return (
+            jsonify({"error": {"code": "MISSING_FIELD", "field": "username"}}),
+            400,
+        )
+
     if not password:
         return (
             jsonify({"error": {"code": "MISSING_FIELD", "field": "password"}}),
