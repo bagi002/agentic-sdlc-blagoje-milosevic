@@ -12,7 +12,7 @@ GitHub Actions) and strict TDD/BDD.
 
 Two players fight with damage cards. Each player starts with 30 health,
 0 mana slots and a deck of 20 cards with mana costs
-`0,0,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,6,7,8`, and draws 3 starting cards.
+`0,0,1,1,2,2,2,3,3,3,3,4,4,4,5,5,6,6,7,8`, and draws 3 random starting cards.
 
 - At the start of a turn the active player gains one mana slot (max 10),
   refills mana and draws one card.
@@ -25,14 +25,16 @@ Two players fight with damage cards. Each player starts with 30 health,
 ## Features
 
 - Registration and login (bcrypt passwords, HS256 JWT).
+- Main menu and an illustrated guide to the rules.
 - Create a match against another player (PvP) or against the computer (PvC);
   a second player joins a PvP match by its id.
+- Rematch after a finished match; in PvP both players land in the same new match.
 - Two-phase turns: the start of turn runs automatically, then the player plays
   cards one by one and ends the turn.
 - Greedy computer opponent: it plays the most expensive card it can afford,
   one at a time, inside the human's end-turn request.
-- Match view with your own hand, mana, mana slots, opponent health and hand
-  size (the opponent's cards stay hidden).
+- Game board with your hand as card tiles, the opponent's cards face down,
+  health and mana bars, and CSS animations (off with reduced motion).
 
 ## Tech stack and architecture
 
@@ -52,7 +54,7 @@ The backend is a modular monolith with two DDD bounded contexts:
 - **Game** — `Match` aggregate, pure `TurnEngine` (`begin_turn`, `play_card`,
   `end_turn`), `ComputerAI`, `MatchService`, `MatchRepository`, Match Blueprint
   (`/matches`, `/matches/{id}`, `/matches/{id}/join`, `/matches/{id}/cards`,
-  `/matches/{id}/end-turn`). Domain events (`CardPlayed`, `PlayerDamaged`,
+  `/matches/{id}/end-turn`, `/matches/{id}/rematch`). Domain events (`CardPlayed`, `PlayerDamaged`,
   `BleedingOut`, `CardDiscarded`, `TurnEnded`, `GameWon`) are returned in the
   API response.
 
