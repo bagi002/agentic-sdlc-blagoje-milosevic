@@ -179,3 +179,21 @@ def test_game_be_017_1_s3_given_rows_written_without_rematch_id_when_load_then_r
 
     # THEN
     assert [match.rematch_id for match in loaded] == [None, None]
+
+
+def test_game_be_017_2_s1_given_unlinked_finished_match_when_link_rematch_then_rematch_inserted_and_linked():  # noqa: E501
+    # GIVEN
+    _, repository = _repository_on_memory_db()
+    finished = _finished_match()
+    repository.save(finished)
+    rematch = seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID)
+
+    # WHEN
+    linked_id = repository.link_rematch(finished.match_id, rematch)
+
+    # THEN
+    assert linked_id == rematch.match_id
+    assert repository.load(rematch.match_id) == rematch
+    assert repository.load(finished.match_id) == replace(
+        finished, rematch_id=rematch.match_id
+    )

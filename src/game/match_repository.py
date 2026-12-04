@@ -21,6 +21,19 @@ class MatchRepository:
         )
         self._connection.commit()
 
+    def link_rematch(self, finished_match_id: str, rematch: Match) -> str:
+        """Insert the rematch and link it on the finished match (ADR-009).
+
+        Return the match_id of the linked rematch.
+        """
+        self._connection.execute(
+            "UPDATE matches SET state = json_set(state, '$.rematch_id', ?) "
+            "WHERE match_id = ?",
+            (rematch.match_id, finished_match_id),
+        )
+        self.save(rematch)
+        return rematch.match_id
+
     def load(self, match_id: str) -> Match:
         row = self._connection.execute(
             "SELECT state FROM matches WHERE match_id = ?", (match_id,)
