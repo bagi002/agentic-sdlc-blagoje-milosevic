@@ -371,3 +371,17 @@ def test_game_be_019_1_s1_given_slots_5_and_mana_2_when_begin_turn_then_slots_6_
     active = result.players[0]
     assert active.mana_slots == 6
     assert active.mana == 5
+
+
+def test_game_be_019_1_s2_given_slots_10_and_mana_8_when_begin_turn_then_mana_stops_at_10():  # noqa: E501
+    # GIVEN
+    alice = _player(_ALICE_ID, mana_slots=10, mana=8, deck=_cards(8, 7))
+    match = _match(alice, _player(_BOB_ID))
+
+    # WHEN
+    result = TurnEngine.begin_turn(match)
+
+    # THEN
+    active = result.players[0]
+    assert active.mana_slots == 10
+    assert active.mana == 10
