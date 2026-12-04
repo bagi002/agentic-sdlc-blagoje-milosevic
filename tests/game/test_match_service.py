@@ -620,3 +620,16 @@ def test_game_be_019_4_s2_given_second_seat_starts_when_create_pvc_match_then_co
     alice, computer = match.players
     assert alice.health == 29
     assert len(computer.hand) == 1
+
+
+def test_game_be_019_4_s3_given_second_seat_starts_when_alice_requests_rematch_then_bob_active_in_play():  # noqa: E501
+    # GIVEN
+    repository, service = _service_where_second_seat_starts()
+    finished = _pvp_match_of_alice_and_bob(status="FINISHED", winner_id=_ALICE_ID)
+    repository.save(finished)
+
+    # WHEN
+    rematch, _ = service.rematch(finished.match_id, _ALICE_ID)
+
+    # THEN
+    assert (rematch.active_player_id, rematch.phase) == (_BOB_ID, "PLAY")
