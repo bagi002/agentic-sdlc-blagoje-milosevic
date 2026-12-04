@@ -576,3 +576,38 @@ test(
     expect(countRequests(POLL_REQUEST)).toBe(2)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-017-S5
+// Given: alice is on /matches/m-1, a PvC match she has won; POST
+//        /api/matches/m-1/rematch returns 201 with m-2, where alice is active
+//        with health 30; GET /api/matches/m-2 returns the same state
+// When:  alice clicks Rematch
+// Then:  exactly one POST was sent; the current route is /matches/m-2 with
+//        "Your turn" and "Health: 30", without "You won" and Rematch
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_017_s5_given_alice_won_pvc_match_when_click_rematch_then_new_game_open',
+  async () => {
+    // GIVEN
+    const rematch = matchView({ id: 'm-2' })
+    stubApi({
+      'GET /api/matches/m-1': jsonResponse(200, finishedMatch()),
+      [REMATCH_REQUEST]: jsonResponse(201, rematch),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    renderApp('/matches/m-1')
+    expect(await screen.findByText('You won')).toBeInTheDocument()
+
+    // WHEN
+    await userEvent.click(screen.getByRole('button', { name: 'Rematch' }))
+
+    // THEN
+    expect(await screen.findByText('Your turn')).toBeInTheDocument()
+    expect(screen.getByText('Health: 30')).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
+    expect(screen.queryByText('You won')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument()
+    expect(countRequests(REMATCH_REQUEST)).toBe(1)
+  }
+)
