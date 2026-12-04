@@ -10,110 +10,110 @@ Story loop defined in `.kiro/agents/story-orchestrator-prompt.md`, one entry per
 
 ## IDENTITY-STORY-002 — Player Login & JWT Issuance
 
-- Started: 2026-12-02 19:52, start commit 70e8f0b; approval: user
+- Started: 2026-12-02 19:52, start commit d47c74b; approval: user
 - Handed to: tdd-bdd-agent (subagent). The first hand-off stopped (usage limit) after 18 scenarios were committed; the three open FE scenarios were handed off again with the same prompt.
 - Scenarios: 25 total
-  - committed: IDENTITY-BE-002.1-S1 93d5e69, IDENTITY-BE-002.1-S2 72105a2, IDENTITY-BE-002.2-S1 1bdbf1a, IDENTITY-BE-002.2-S2 11a6252, IDENTITY-BE-002.3-S1 ee41764, IDENTITY-BE-002.3-S2 f88eae5, IDENTITY-BE-002.3-S3 874b49b, IDENTITY-BE-002.4-S1 11511b1, IDENTITY-BE-002.4-S2 1bc0ce0, IDENTITY-BE-002.4-S3 2d9fdcb, IDENTITY-INFRA-002.4-S1 e060848, IDENTITY-STORY-002-S1 ab0d59a, IDENTITY-STORY-002-S2 0241981, IDENTITY-STORY-002-S3 93d22a3, IDENTITY-STORY-002-S4 810e671, IDENTITY-INFRA-002.2-S1 d22e164, IDENTITY-INFRA-002.1-S1 6dc355b, IDENTITY-FE-002.1-S1 a637c77, IDENTITY-FE-002.1-S2 6091d73, IDENTITY-FE-002.1-S3 21a7bdd
-  - committed together (deviation from one commit per scenario): IDENTITY-INFRA-002.4-S2 test added in e060848 together with S1; IDENTITY-INFRA-002.5-S1..S4 in one commit 4437cb7
+  - committed: IDENTITY-BE-002.1-S1 e557530, IDENTITY-BE-002.1-S2 99fcacb, IDENTITY-BE-002.2-S1 58b6154, IDENTITY-BE-002.2-S2 a44781c, IDENTITY-BE-002.3-S1 6386256, IDENTITY-BE-002.3-S2 d986a01, IDENTITY-BE-002.3-S3 6420d63, IDENTITY-BE-002.4-S1 f9d5d2e, IDENTITY-BE-002.4-S2 0c47106, IDENTITY-BE-002.4-S3 79ab857, IDENTITY-INFRA-002.4-S1 54133eb, IDENTITY-STORY-002-S1 8c3e57b, IDENTITY-STORY-002-S2 7ea9154, IDENTITY-STORY-002-S3 01ccf14, IDENTITY-STORY-002-S4 fffd440, IDENTITY-INFRA-002.2-S1 55138e7, IDENTITY-INFRA-002.1-S1 220ddee, IDENTITY-FE-002.1-S1 a355abb, IDENTITY-FE-002.1-S2 1e78b5e, IDENTITY-FE-002.1-S3 3afa652
+  - committed together (deviation from one commit per scenario): IDENTITY-INFRA-002.4-S2 test added in 54133eb together with S1; IDENTITY-INFRA-002.5-S1..S4 in one commit 1091986
   - N/A: IDENTITY-INFRA-002.3 (no domain events for login)
 - Verification: pytest 32 passed / 3 skipped (tests/infra, run by the CI infra-smoke job), FE 6 passed, empty commits: none, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-001 — Create a Match
 
-- Started: 2026-12-02 21:05, start commit e9d4492; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 21:05, start commit ee34810; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 16 committed: GAME-BE-001.1-S1 fdaf0c1, GAME-BE-001.1-S2 60f31bd, GAME-BE-001.1-S3 57f96fd, GAME-BE-001.2-S1 1555e15, GAME-BE-001.2-S2 c238c21, GAME-INFRA-001.2-S1 9cb377e, GAME-BE-001.3-S1 0db28a0, GAME-BE-001.4-S1 17a0e9a, GAME-BE-001.4-S2 a42123e, GAME-INFRA-001.4-S1 ffed33e, GAME-INFRA-001.1-S1 6b30a34, GAME-FE-001.1-S1 1d15d93, GAME-FE-001.1-S2 a19c472, GAME-STORY-001-S1 f1ddc42, GAME-STORY-001-S2 c078910, GAME-STORY-001-S3 d51e169
+- Scenarios: 16 committed: GAME-BE-001.1-S1 f2991fe, GAME-BE-001.1-S2 fca9c02, GAME-BE-001.1-S3 479bc1a, GAME-BE-001.2-S1 0195540, GAME-BE-001.2-S2 a778b4c, GAME-INFRA-001.2-S1 ba8a2f8, GAME-BE-001.3-S1 fac89a3, GAME-BE-001.4-S1 c738143, GAME-BE-001.4-S2 6680881, GAME-INFRA-001.4-S1 5c07d62, GAME-INFRA-001.1-S1 2e85b2f, GAME-FE-001.1-S1 14850d8, GAME-FE-001.1-S2 6c5156f, GAME-STORY-001-S1 894192b, GAME-STORY-001-S2 2d0d0b0, GAME-STORY-001-S3 6ee87ed
 - Covered / N/A: GAME-INFRA-001.5-S1 covered by the Dockerfile, the docker-test hook and the CI build-and-test job; GAME-INFRA-001.3 N/A (no domain event for match creation)
 - Verification: pytest 45 passed / 4 skipped, FE 8 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-002 — Join a Match
 
-- Started: 2026-12-02 21:25, start commit 649a885; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 21:25, start commit 5db5a24; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 9 committed: GAME-BE-002.1-S1 6437398, GAME-INFRA-002.4-S1 7615eeb, GAME-BE-002.1-S2 7b33405, GAME-BE-002.2-S1 73a67b9, GAME-BE-002.2-S2 c082ca2, GAME-INFRA-002.1-S1 8f97a61, GAME-STORY-002-S1 bec9d7b, GAME-STORY-002-S2 affab6a, GAME-STORY-002-S3 ef460c9
+- Scenarios: 9 committed: GAME-BE-002.1-S1 32fe32a, GAME-INFRA-002.4-S1 9ccd434, GAME-BE-002.1-S2 432a0dc, GAME-BE-002.2-S1 74aee98, GAME-BE-002.2-S2 fff20b0, GAME-INFRA-002.1-S1 53c1823, GAME-STORY-002-S1 dcc7a8e, GAME-STORY-002-S2 d22ec53, GAME-STORY-002-S3 fd61d20
 - Covered / N/A: GAME-INFRA-002.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-002.2 and GAME-INFRA-002.3 N/A (no scenarios: upsert in MatchRepository, no domain event for joining); no FE sub-stories
 - Verification: pytest 53 passed / 5 skipped, FE 8 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-003 — Start-of-Turn Phase
 
-- Started: 2026-12-02 21:40, start commit 8336759; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 21:40, start commit 7564b47; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 8 committed: GAME-BE-003.1-S1 676ac3a, GAME-BE-003.1-S2 8b82c2b, GAME-BE-003.1-S3 c6af1c6, GAME-BE-003.2-S1 ee09afd, GAME-BE-003.2-S2 806bf70, GAME-INFRA-003.4-S1 1333ab4, GAME-STORY-003-S1 a77cc03, GAME-STORY-003-S2 f84a5fc
+- Scenarios: 8 committed: GAME-BE-003.1-S1 44a87e9, GAME-BE-003.1-S2 b8a5541, GAME-BE-003.1-S3 4f6c710, GAME-BE-003.2-S1 7215c21, GAME-BE-003.2-S2 6154fc7, GAME-INFRA-003.4-S1 f5a4aeb, GAME-STORY-003-S1 96f8fa7, GAME-STORY-003-S2 0963281
 - Covered / N/A: GAME-INFRA-003.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-003.1/003.2/003.3 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 61 passed / 5 skipped, FE 8 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-004 — Play a Card
 
-- Started: 2026-12-02 21:50, start commit fcbf3ba; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 21:50, start commit e9abe65; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 31 committed: GAME-INFRA-004.2-S1 999e2ac, GAME-INFRA-004.2-S2 8b7ecd6, GAME-BE-004.1-S1 dee06ef, GAME-BE-004.1-S2 e41beaa, GAME-BE-004.1-S3 9dfab2f, GAME-BE-004.1-S4 956ae21, GAME-BE-004.1-S5 6034ca5, GAME-BE-004.2-S1 3731507, GAME-BE-004.2-S2 ba5f817, GAME-BE-004.2-S3 c4c4a5d, GAME-BE-004.3-S1 6094d06, GAME-BE-004.3-S2 dd31436, GAME-BE-004.3-S3 be47a09, GAME-BE-004.3-S4 660630b, GAME-BE-004.4-S1 dbe851e, GAME-BE-004.4-S2 20c96aa, GAME-BE-004.4-S3 0a3739a, GAME-BE-004.4-S4 ca5e703, GAME-BE-004.4-S5 95f76b3, GAME-INFRA-004.3-S1 ecaa54c, GAME-INFRA-004.3-S2 d2b4dfb, GAME-INFRA-004.4-S1 e644955, GAME-INFRA-004.4-S2 49151f9, GAME-INFRA-004.1-S1 41553ab, GAME-FE-004.1-S1 91e0b61, GAME-FE-004.1-S2 3c82064, GAME-FE-004.1-S3 c70e75f, GAME-STORY-004-S1 fa7f0fb, GAME-STORY-004-S2 0e53e9f, GAME-STORY-004-S3 fa5a6ed, GAME-STORY-004-S4 ccd48f4
+- Scenarios: 31 committed: GAME-INFRA-004.2-S1 2fedd12, GAME-INFRA-004.2-S2 ec94221, GAME-BE-004.1-S1 aefce8d, GAME-BE-004.1-S2 12c24e2, GAME-BE-004.1-S3 9aee1da, GAME-BE-004.1-S4 b091f8b, GAME-BE-004.1-S5 2067ba1, GAME-BE-004.2-S1 d6e02cd, GAME-BE-004.2-S2 c1cbbce, GAME-BE-004.2-S3 47b9776, GAME-BE-004.3-S1 a59bc14, GAME-BE-004.3-S2 4ac5843, GAME-BE-004.3-S3 93ccc00, GAME-BE-004.3-S4 c1762d8, GAME-BE-004.4-S1 f407005, GAME-BE-004.4-S2 c25f915, GAME-BE-004.4-S3 8856da1, GAME-BE-004.4-S4 565e36d, GAME-BE-004.4-S5 def9db7, GAME-INFRA-004.3-S1 800ce88, GAME-INFRA-004.3-S2 53068ff, GAME-INFRA-004.4-S1 ccef4b0, GAME-INFRA-004.4-S2 9c1c7ed, GAME-INFRA-004.1-S1 e484d9b, GAME-FE-004.1-S1 4cb7c8c, GAME-FE-004.1-S2 54ac107, GAME-FE-004.1-S3 8a723ee, GAME-STORY-004-S1 614e7bc, GAME-STORY-004-S2 27f1067, GAME-STORY-004-S3 6d99bfd, GAME-STORY-004-S4 7759128
 - Covered / N/A: GAME-INFRA-004.5-S1..S4 covered by the Dockerfile build, the pip install layer, tests/conftest.py and docker run --rm kata-tests (docker-test hook and CI build-and-test job)
 - Verification: pytest 88 passed / 6 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-005 — End a Turn & Advance Active Player
 
-- Started: 2026-12-02 22:13, start commit 9eb5d24; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 22:13, start commit 2ce522c; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 10 committed: GAME-BE-005.1-S1 312bac0, GAME-BE-005.2-S1 766cc1f, GAME-BE-005.2-S2 d09a4e1, GAME-BE-005.3-S1 693b361, GAME-BE-005.3-S2 c91a53d, GAME-INFRA-005.3-S1 32c2f12, GAME-INFRA-005.4-S1 2cf295a, GAME-INFRA-005.1-S1 0db290f, GAME-STORY-005-S1 112cae4, GAME-STORY-005-S2 8aaa1a6
+- Scenarios: 10 committed: GAME-BE-005.1-S1 fe3c9db, GAME-BE-005.2-S1 4d7cc7f, GAME-BE-005.2-S2 586b3fc, GAME-BE-005.3-S1 e5e3b0f, GAME-BE-005.3-S2 795ed8c, GAME-INFRA-005.3-S1 90ff728, GAME-INFRA-005.4-S1 ca52994, GAME-INFRA-005.1-S1 57ec880, GAME-STORY-005-S1 edc01f8, GAME-STORY-005-S2 81f18f0
 - Covered / N/A: GAME-INFRA-005.5-S1 covered by the Dockerfile, the docker-test hook and the CI build-and-test job; GAME-INFRA-005.2 N/A (no scenario, no schema change); no FE sub-stories
 - Verification: pytest 97 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-006 — Bleeding Out
 
-- Started: 2026-12-02 22:28, start commit 9d2fd5e; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 22:28, start commit 2153d3e; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 4 committed: GAME-BE-006.1-S1 d40d028, GAME-BE-006.1-S2 314ef82, GAME-STORY-006-S1 d910eea, GAME-STORY-006-S2 345e705
+- Scenarios: 4 committed: GAME-BE-006.1-S1 4e3c443, GAME-BE-006.1-S2 883e4ab, GAME-STORY-006-S1 4724482, GAME-STORY-006-S2 b5e323a
 - Covered / N/A: GAME-INFRA-006.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-006.1-006.4 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 101 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-007 — Overload
 
-- Started: 2026-12-02 22:36, start commit 4f89fc6; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 22:36, start commit 2c3b4e2; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 4 committed: GAME-BE-007.1-S1 4759f2f, GAME-BE-007.1-S2 7bf06bc, GAME-STORY-007-S1 b360efd, GAME-STORY-007-S2 29cb9c2
+- Scenarios: 4 committed: GAME-BE-007.1-S1 88f4534, GAME-BE-007.1-S2 92677c1, GAME-STORY-007-S1 3f84c5c, GAME-STORY-007-S2 a70a5b9
 - Covered / N/A: GAME-INFRA-007.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-007.1-007.4 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 105 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-008 — Dud
 
-- Started: 2026-12-02 22:43, start commit 9644564; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 22:43, start commit e542db5; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 3 committed: GAME-BE-008.1-S1 b4d7325, GAME-STORY-008-S1 2797717, GAME-STORY-008-S2 612a0a4
+- Scenarios: 3 committed: GAME-BE-008.1-S1 5c3c120, GAME-STORY-008-S1 fa431ba, GAME-STORY-008-S2 ec324b7
 - Covered / N/A: GAME-INFRA-008.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-008.1-008.4 shared with GAME-INFRA-004.1-004.4 (no scenarios); no FE sub-stories
 - Verification: pytest 108 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-009 — Win Condition
 
-- Started: 2026-12-02 22:50, start commit bccecd7; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 22:50, start commit e2e98d7; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 7 committed: GAME-BE-009.1-S1 28c8252, GAME-BE-009.1-S2 854082e, GAME-BE-009.2-S1 16a0d0b, GAME-INFRA-009.2-S1 5b60dff, GAME-INFRA-009.4-S1 40d88fe, GAME-STORY-009-S1 e608589, GAME-STORY-009-S2 cd453b6
+- Scenarios: 7 committed: GAME-BE-009.1-S1 b962444, GAME-BE-009.1-S2 5f75db8, GAME-BE-009.2-S1 bf4a5f4, GAME-INFRA-009.2-S1 72714df, GAME-INFRA-009.4-S1 7ecf5ad, GAME-STORY-009-S1 c6c5241, GAME-STORY-009-S2 d700fb7
 - Covered / N/A: GAME-INFRA-009.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-009.3 covered by GAME-STORY-009-S1 (BleedingOut then GameWon in the response); GAME-INFRA-009.1 N/A (no new endpoint); no FE sub-stories
 - Verification: pytest 115 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-010 — Computer Opponent Turn (PvC)
 
-- Started: 2026-12-02 23:01, start commit 00d9e7b; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 23:01, start commit a5f9d22; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 7 committed: GAME-BE-010.1-S1 d6bb206, GAME-BE-010.1-S2 f402f62, GAME-BE-010.2-S1 2d690b9, GAME-BE-010.2-S2 56768fb, GAME-STORY-010-S1 2e0e23e, GAME-STORY-010-S2 4e06f75, GAME-STORY-010-S3 a0cb86a
+- Scenarios: 7 committed: GAME-BE-010.1-S1 e90d013, GAME-BE-010.1-S2 c134bbd, GAME-BE-010.2-S1 988014c, GAME-BE-010.2-S2 41da2a0, GAME-STORY-010-S1 f8ed1a8, GAME-STORY-010-S2 4a31922, GAME-STORY-010-S3 df19a38
 - Covered / N/A: GAME-INFRA-010.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-010.1-010.4 N/A or shared (no scenarios); no FE sub-stories
 - Verification: pytest 122 passed / 7 skipped, FE 11 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
 
 ## GAME-STORY-011 — View Match State
 
-- Started: 2026-12-02 23:15, start commit efe22e0; approval: auto-approved (the user asked to continue the run story by story)
+- Started: 2026-12-02 23:15, start commit 11a2fa5; approval: auto-approved (the user asked to continue the run story by story)
 - Handed to: tdd-bdd-agent (subagent)
-- Scenarios: 10 committed: GAME-BE-011.1-S1 6a71307, GAME-BE-011.2-S1 7fb1bf1, GAME-INFRA-011.1-S1 d5a464b, GAME-FE-011.1-S1 f17e3a4, GAME-FE-011.1-S2 a015a1f, GAME-FE-011.2-S1 462c44c, GAME-FE-011.2-S2 498371f, GAME-STORY-011-S1 08c5103, GAME-STORY-011-S2 2101a6e, GAME-STORY-011-S3 1e0d444
+- Scenarios: 10 committed: GAME-BE-011.1-S1 64538af, GAME-BE-011.2-S1 d0a0a77, GAME-INFRA-011.1-S1 b1b3735, GAME-FE-011.1-S1 6540637, GAME-FE-011.1-S2 020bc87, GAME-FE-011.2-S1 72f5a4c, GAME-FE-011.2-S2 94a9b5a, GAME-STORY-011-S1 731dcd3, GAME-STORY-011-S2 512a517, GAME-STORY-011-S3 35948bc
 - Covered / N/A: GAME-INFRA-011.5-S1 covered by the docker-test hook and the CI build-and-test job; GAME-INFRA-011.2-011.4 N/A or shared (no scenarios)
 - Verification: pytest 127 passed / 8 skipped, FE 15 passed, empty commits: none, one scenario per commit, working tree: clean
 - Result: ✅ GREEN, marked implemented
