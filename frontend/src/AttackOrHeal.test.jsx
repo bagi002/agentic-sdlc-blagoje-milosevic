@@ -128,3 +128,31 @@ test(
     expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'self' }]])
   }
 )
+
+function expectNothingToChoose() {
+  expect(screen.queryByRole('button', { name: 'Attack for 3' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Heal for 3' })).not.toBeInTheDocument()
+  expect(posts()).toEqual([])
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.1-S3
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0];
+//        "Play card, 3 mana" is selected
+// When:  alice clicks "Play card, 3 mana" again
+// Then:  "Attack for 3" and "Heal for 3" are not shown and no POST was sent
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_1_s3_given_card_selected_when_click_it_again_then_not_selected_and_no_post',
+  async () => {
+    // GIVEN
+    const tile = await openMatch()
+    await userEvent.click(tile)
+
+    // WHEN
+    await userEvent.click(tile)
+
+    // THEN
+    expectNothingToChoose()
+  }
+)

@@ -247,7 +247,7 @@ function MatchView({ id }) {
               hand={me.hand}
               disabled={!canAct}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={(index) => setSelected(index === selected ? null : index)}
               cardDrawn={cardDrawn}
             />
             <div className="board__stats board__stats--you">
