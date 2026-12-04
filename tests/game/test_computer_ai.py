@@ -46,3 +46,15 @@ def test_game_be_019_5_s1_given_mana_5_and_hand_4_3_2_when_next_card_then_card_c
 
     # THEN
     assert choice == (Card(mana_cost=3), "opponent")
+
+
+def test_game_be_019_5_s2_given_mana_0_and_hand_0_2_when_next_card_then_dud():
+    # GIVEN
+    computer = _computer(mana=0, hand_costs=(0, 2))
+
+    # WHEN
+    choice = ComputerAI.next_card(computer, 30)
+
+    # THEN
+    assert choice is not None
+    assert choice[0] == Card(mana_cost=0)
