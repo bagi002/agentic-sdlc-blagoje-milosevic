@@ -42,14 +42,16 @@ function playedCards(events = [], viewerId, mode) {
   const opponent = mode === 'PvC' ? 'Computer' : 'Opponent'
   return events
     .filter((event) => event.type === 'CardPlayed')
-    .map((event, order) =>
+    .map(({ target = 'opponent', ...event }, order) =>
       event.player_id === viewerId
         ? {
+            target,
             manaCost: event.mana_cost,
             label: `Played card, ${event.mana_cost} mana`,
             className: 'card--played',
           }
         : {
+            target,
             manaCost: event.mana_cost,
             label: `${opponent} played card, ${event.mana_cost} mana`,
             className: 'card--revealed',
@@ -232,9 +234,16 @@ function MatchView({ id }) {
             selectedCard={me.hand[selected]}
             onChoose={() => playCard(selected, target)}
           >
-            {target === 'opponent' &&
-              playedCards(match.events, me.player_id, match.mode).map((card, index) => (
-                <Card key={index} {...card} />
+            {playedCards(match.events, me.player_id, match.mode)
+              .filter((card) => card.target === target)
+              .map((card, index) => (
+                <Card
+                  key={index}
+                  manaCost={card.manaCost}
+                  label={card.label}
+                  className={card.className}
+                  style={card.style}
+                />
               ))}
           </CardPile>
         ))}

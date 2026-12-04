@@ -222,3 +222,27 @@ test(
     expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'opponent' }]])
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.2-S2
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0]
+// When:  alice drags "Play card, 3 mana" and releases it on "Heal pile"
+// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 1,
+//        "target": "self" } was sent and the card lies on "Heal pile"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_2_s2_given_alices_turn_when_drag_3_mana_card_onto_heal_pile_then_one_post_with_target_self',
+  async () => {
+    // GIVEN
+    const tile = await openMatch(matchForAlice(), afterPlayingThreeOn('self'))
+
+    // WHEN
+    startDrag(tile)
+    fireEvent.pointerUp(pile('Heal pile'))
+
+    // THEN
+    const card = await screen.findByRole('img', { name: 'Played card, 3 mana' })
+    expect(pile('Heal pile')).toContainElement(card)
+    expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'self' }]])
+  }
+)
