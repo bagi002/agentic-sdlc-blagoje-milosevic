@@ -1,13 +1,13 @@
-"""GAME-BE-010.1: ComputerAI.next_card — highest-cost affordable card (ADR-006)."""
+"""GAME-BE-010.1 / 019.5: ComputerAI.next_card (ADR-006, ADR-010)."""
 
 from game.computer_ai import ComputerAI
 from game.match import COMPUTER_ID, Card, PlayerState
 
 
-def _computer(mana: int, hand_costs: tuple[int, ...]) -> PlayerState:
+def _computer(mana: int, hand_costs: tuple[int, ...], health: int = 30) -> PlayerState:
     return PlayerState(
         player_id=COMPUTER_ID,
-        health=30,
+        health=health,
         mana_slots=mana,
         mana=mana,
         deck=(),
@@ -20,7 +20,7 @@ def test_game_be_010_1_s1_given_mana_5_and_hand_4_3_1_2_6_when_next_card_then_ca
     player_state = _computer(mana=5, hand_costs=(4, 3, 1, 2, 6))
 
     # WHEN
-    card = ComputerAI.next_card(player_state)
+    card, _ = ComputerAI.next_card(player_state, 30)
 
     # THEN
     assert card.mana_cost == 4
@@ -31,7 +31,18 @@ def test_game_be_010_1_s2_given_mana_1_and_hand_2_3_when_next_card_then_none():
     player_state = _computer(mana=1, hand_costs=(2, 3))
 
     # WHEN
-    card = ComputerAI.next_card(player_state)
+    choice = ComputerAI.next_card(player_state, 30)
 
     # THEN
-    assert card is None
+    assert choice is None
+
+
+def test_game_be_019_5_s1_given_mana_5_and_hand_4_3_2_when_next_card_then_card_costing_3_attacks():  # noqa: E501
+    # GIVEN
+    computer = _computer(mana=5, hand_costs=(4, 3, 2), health=7)
+
+    # WHEN
+    choice = ComputerAI.next_card(computer, 30)
+
+    # THEN
+    assert choice == (Card(mana_cost=3), "opponent")

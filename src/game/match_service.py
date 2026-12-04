@@ -201,10 +201,11 @@ def _play_computer_turn(match: Match) -> Match:
     """Greedy computer loop (ADR-006): play the ComputerAI's card until it
     returns None or the match is FINISHED."""
     while match.status == "ACTIVE":
-        computer, _ = active_and_opponent(match)
-        card = ComputerAI.next_card(computer)
-        if card is None:
+        computer, human = active_and_opponent(match)
+        choice = ComputerAI.next_card(computer, human.health)
+        if choice is None:
             break
+        card, _ = choice
         match, card = take_card_from_hand(match, computer.hand.index(card))
         match = TurnEngine.play_card(match, card)
     return match
