@@ -12,31 +12,33 @@ class MatchRepository:
         self._connection = connection
 
     def save(self, match: Match) -> None:
-        state = asdict(match)
-        del state["events"]  # domain events are transient (08 §8.5)
         self._connection.execute(
             "INSERT INTO matches (match_id, state) VALUES (?, ?) "
             "ON CONFLICT(match_id) DO UPDATE SET state = excluded.state",
-            (match.match_id, json.dumps(state)),
+            (match.match_id, _state_json(match)),
         )
         self._connection.commit()
 
     def link_rematch(self, finished_match_id: str, rematch: Match) -> str:
         """Insert the rematch and link it on the finished match (ADR-009).
 
-        Return the match_id of the linked rematch. If another request linked a
-        rematch first, that link is kept and the new match is not stored (QS-C9).
+        Both writes are one transaction. Return the match_id of the linked
+        rematch. If another request linked a rematch first, that link is kept
+        and the new match is not stored (QS-C9).
         """
-        update = self._connection.execute(
-            "UPDATE matches SET state = json_set(state, '$.rematch_id', ?) "
-            "WHERE match_id = ? AND json_extract(state, '$.rematch_id') IS NULL",
-            (rematch.match_id, finished_match_id),
-        )
-        if update.rowcount == 0:
-            self._connection.rollback()
-            return self.load(finished_match_id).rematch_id
-        self.save(rematch)
-        return rematch.match_id
+        with self._connection:  # commit, or roll back both writes on an error
+            update = self._connection.execute(
+                "UPDATE matches SET state = json_set(state, '$.rematch_id', ?) "
+                "WHERE match_id = ? AND json_extract(state, '$.rematch_id') IS NULL",
+                (rematch.match_id, finished_match_id),
+            )
+            if update.rowcount == 1:
+                self._connection.execute(
+                    "INSERT INTO matches (match_id, state) VALUES (?, ?)",
+                    (rematch.match_id, _state_json(rematch)),
+                )
+                return rematch.match_id
+        return self.load(finished_match_id).rematch_id
 
     def load(self, match_id: str) -> Match:
         row = self._connection.execute(
@@ -47,6 +49,12 @@ class MatchRepository:
         state = json.loads(row[0])
         players = tuple(_player_from_dict(p) for p in state.pop("players"))
         return Match(**state, players=players)
+
+
+def _state_json(match: Match) -> str:
+    state = asdict(match)
+    del state["events"]  # domain events are transient (08 §8.5)
+    return json.dumps(state)
 
 
 def _player_from_dict(data: dict) -> PlayerState:

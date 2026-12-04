@@ -230,3 +230,19 @@ def test_game_be_017_2_s3_given_finished_row_without_rematch_id_key_when_link_re
     # THEN
     assert linked_id == rematch.match_id
     assert repository.load(finished.match_id).rematch_id == rematch.match_id
+
+
+def test_game_be_017_2_s4_given_rematch_with_existing_match_id_when_link_rematch_then_integrity_error_and_link_rolled_back():  # noqa: E501
+    # GIVEN
+    _, repository = _repository_on_memory_db()
+    finished = _finished_match()
+    existing = seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID)
+    repository.save(finished)
+    repository.save(existing)
+
+    # WHEN
+    with pytest.raises(sqlite3.IntegrityError):
+        repository.link_rematch(finished.match_id, existing)
+
+    # THEN
+    assert repository.load(finished.match_id).rematch_id is None
