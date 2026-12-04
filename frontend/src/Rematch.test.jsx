@@ -657,3 +657,32 @@ test(
     expect(screen.getByText("Opponent's turn")).toBeInTheDocument()
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-STORY-017-S7
+// Given: alice is on /matches/m-1, a finished PvP match with rematch_id null,
+//        so the view polls every 5 s
+// When:  alice clicks the button Main menu under the banner
+// Then:  the current route is /menu with the heading "Main menu"; no request
+//        was sent by the click or after further 5-second intervals
+// ---------------------------------------------------------------------------
+test(
+  'test_game_story_017_s7_given_finished_pvp_match_when_click_main_menu_then_menu_open_and_polling_stopped',
+  async () => {
+    // GIVEN
+    vi.useFakeTimers()
+    stubApi({ [POLL_REQUEST]: jsonResponse(200, finishedMatch({ mode: 'PvP' })) })
+    renderApp('/matches/m-1')
+    await elapse(0)
+    global.fetch.mockClear()
+
+    // WHEN
+    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
+    await elapse(THREE_INTERVALS)
+
+    // THEN
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/menu')
+    expect(screen.getByRole('heading', { name: 'Main menu' })).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+  }
+)
