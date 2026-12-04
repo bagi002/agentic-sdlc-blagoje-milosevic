@@ -197,3 +197,21 @@ def test_game_be_017_2_s1_given_unlinked_finished_match_when_link_rematch_then_r
     assert repository.load(finished.match_id) == replace(
         finished, rematch_id=rematch.match_id
     )
+
+
+def test_game_be_017_2_s2_given_finished_match_already_linked_when_link_rematch_then_existing_link_kept_and_no_row_added():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    finished = _finished_match(rematch_id="m-2")
+    repository.save(finished)
+    late_rematch = seat_second_player(new_match(_BOB_ID, "PvP"), _ALICE_ID)
+
+    # WHEN
+    linked_id = repository.link_rematch(finished.match_id, late_rematch)
+
+    # THEN
+    assert linked_id == "m-2"
+    assert conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0] == 1
+    with pytest.raises(MatchNotFoundError):
+        repository.load(late_rematch.match_id)
+    assert repository.load(finished.match_id).rematch_id == "m-2"

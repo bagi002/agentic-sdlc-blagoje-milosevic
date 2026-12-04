@@ -24,13 +24,17 @@ class MatchRepository:
     def link_rematch(self, finished_match_id: str, rematch: Match) -> str:
         """Insert the rematch and link it on the finished match (ADR-009).
 
-        Return the match_id of the linked rematch.
+        Return the match_id of the linked rematch. If another request linked a
+        rematch first, that link is kept and the new match is not stored (QS-C9).
         """
-        self._connection.execute(
+        update = self._connection.execute(
             "UPDATE matches SET state = json_set(state, '$.rematch_id', ?) "
-            "WHERE match_id = ?",
+            "WHERE match_id = ? AND json_extract(state, '$.rematch_id') IS NULL",
             (rematch.match_id, finished_match_id),
         )
+        if update.rowcount == 0:
+            self._connection.rollback()
+            return self.load(finished_match_id).rematch_id
         self.save(rematch)
         return rematch.match_id
 
