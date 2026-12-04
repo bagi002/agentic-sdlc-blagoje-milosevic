@@ -10,6 +10,7 @@ import MatchInvite from '../components/MatchInvite.jsx'
 import OpponentHand from '../components/OpponentHand.jsx'
 import PlayerHand from '../components/PlayerHand.jsx'
 import { HealthBar, ManaBar } from '../components/StatBar.jsx'
+import useCardDrag from '../useCardDrag.js'
 
 // While the player cannot act (opponent's turn or waiting for an opponent) the
 // view polls the match (12 Polling).
@@ -35,37 +36,27 @@ function damageTaken(events = [], playerId) {
     }, 0)
 }
 
-// Cards shown in the play area for the latest response; the next response
-// replaces them (§8.6 Game board and animations).
-function playAreaCards(events = [], viewerId, mode) {
+// Cards shown on the piles for the latest response; the next response replaces
+// them (§8.6 Game board and animations).
+function playedCards(events = [], viewerId, mode) {
   const opponent = mode === 'PvC' ? 'Computer' : 'Opponent'
-  let revealOrder = 0
   return events
-    .filter(
-      (event) =>
-        event.type === 'CardPlayed' ||
-        (event.type === 'CardDiscarded' && event.player_id === viewerId)
+    .filter((event) => event.type === 'CardPlayed')
+    .map((event, order) =>
+      event.player_id === viewerId
+        ? {
+            manaCost: event.mana_cost,
+            label: `Played card, ${event.mana_cost} mana`,
+            className: 'card--played',
+          }
+        : {
+            manaCost: event.mana_cost,
+            label: `${opponent} played card, ${event.mana_cost} mana`,
+            className: 'card--revealed',
+            // The opponent's cards are revealed one after another (CSS delay).
+            style: { '--reveal-order': order },
+          }
     )
-    .map((event) => {
-      // Overload: the drawn card is shown briefly face down, then fades.
-      if (event.type === 'CardDiscarded') {
-        return { faceDown: true, label: 'Discarded card', className: 'card--discarded' }
-      }
-      if (event.player_id === viewerId) {
-        return {
-          manaCost: event.mana_cost,
-          label: `Played card, ${event.mana_cost} mana`,
-          className: 'card--played',
-        }
-      }
-      // The opponent's cards are revealed one after another (CSS delay).
-      return {
-        manaCost: event.mana_cost,
-        label: `${opponent} played card, ${event.mana_cost} mana`,
-        className: 'card--revealed',
-        style: { '--reveal-order': revealOrder++ },
-      }
-    })
 }
 
 // Match view (GAME-FE-004.1 card play; extended by GAME-STORY-011).
@@ -79,6 +70,12 @@ function MatchView({ id }) {
   const [selected, setSelected] = useState(null)
   const [rematchPending, setRematchPending] = useState(false)
   const handSize = useRef(null)
+  const cardDrag = useCardDrag({ onStart: setSelected, onDrop: playCard })
+
+  function clearSelection() {
+    setSelected(null)
+    cardDrag.cancel()
+  }
 
   // Applies a match state from the API; a hand that grew compared with the
   // previous state marks its newest tile as drawn (§8.6).
@@ -86,7 +83,7 @@ function MatchView({ id }) {
     const size = updated.players.find((player) => Array.isArray(player.hand)).hand.length
     setCardDrawn(handSize.current !== null && size > handSize.current)
     handSize.current = size
-    setSelected(null)
+    clearSelection()
     setMatch(updated)
   }
 
@@ -101,6 +98,10 @@ function MatchView({ id }) {
   const finished = match?.status === 'FINISHED'
   // The second seat of a PvP match is empty until somebody joins (§5.3).
   const waiting = opponent?.player_id === null
+  // Overload: the drawn card is shown briefly face down, then fades.
+  const discarded = match?.events?.some(
+    (event) => event.type === 'CardDiscarded' && event.player_id === me.player_id
+  )
   const canAct = isMyTurn && !waiting && !finished
 
   // A finished match changes only once, when a rematch is linked to it, so the
@@ -118,7 +119,7 @@ function MatchView({ id }) {
 
   useEffect(() => {
     if (selected === null) return undefined
-    const cancelOnEscape = (event) => event.key === 'Escape' && setSelected(null)
+    const cancelOnEscape = (event) => event.key === 'Escape' && clearSelection()
     window.addEventListener('keydown', cancelOnEscape)
     return () => window.removeEventListener('keydown', cancelOnEscape)
   }, [selected])
@@ -133,7 +134,7 @@ function MatchView({ id }) {
   }
 
   async function playCard(cardIndex, target) {
-    setSelected(null)
+    clearSelection()
     try {
       const updated = await request('POST', `/matches/${id}/cards`, {
         card_index: cardIndex,
@@ -197,7 +198,7 @@ function MatchView({ id }) {
           </>
         }
         playArea={
-          <>
+          <div className="play-area__center">
             {finished ? (
               <div className="game-over">
                 <p role="status" className="banner banner--game-over">
@@ -220,40 +221,31 @@ function MatchView({ id }) {
                 {isMyTurn ? 'Your turn' : "Opponent's turn"}
               </p>
             )}
-            <div className="piles">
-              {['opponent', 'self'].map((target) => (
-                <CardPile
-                  key={target}
-                  target={target}
-                  selectedCard={me.hand[selected]}
-                  onChoose={() => playCard(selected, target)}
-                />
-              ))}
-            </div>
-            <div className="play-area__cards">
-              {playAreaCards(match.events, me.player_id, match.mode).map((card, index) =>
-                card.faceDown ? (
-                  <CardBack key={index} label={card.label} className={card.className} />
-                ) : (
-                  <Card
-                    key={index}
-                    manaCost={card.manaCost}
-                    label={card.label}
-                    className={card.className}
-                    style={card.style}
-                  />
-                )
-              )}
-            </div>
+            {discarded && <CardBack label="Discarded card" className="card--discarded" />}
             <ErrorMessage message={error} />
-          </>
+          </div>
         }
+        piles={['opponent', 'self'].map((target) => (
+          <CardPile
+            key={target}
+            target={target}
+            selectedCard={me.hand[selected]}
+            onChoose={() => playCard(selected, target)}
+          >
+            {target === 'opponent' &&
+              playedCards(match.events, me.player_id, match.mode).map((card, index) => (
+                <Card key={index} {...card} />
+              ))}
+          </CardPile>
+        ))}
         yourArea={
           <>
             <PlayerHand
               hand={me.hand}
               disabled={!canAct}
               selected={selected}
+              drag={cardDrag.drag}
+              onPress={cardDrag.press}
               onSelect={(index) => setSelected(index === selected ? null : index)}
               cardDrawn={cardDrawn}
             />

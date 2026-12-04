@@ -51,8 +51,8 @@ an extra rule. The reasons are in ADR-010 of the
 - Computer opponent: it uses as much mana as it can, heals itself when its
   health is low, and attacks if it can win at once. Its turn runs inside the
   human's end-turn request.
-- Cards are played by dragging them onto a side of the board, or by selecting
-  a card and then a side.
+- Cards are played by throwing them onto the Attack pile or the Heal pile, or by
+  selecting a card and then a pile.
 - Game board with your hand as card tiles, the opponent's cards face down,
   health and mana bars, and CSS animations (off with reduced motion).
 

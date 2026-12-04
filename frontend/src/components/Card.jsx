@@ -6,6 +6,7 @@ export default function Card({
   label,
   className = '',
   onClick,
+  onPointerDown,
   pressed,
   disabled,
   style,
@@ -28,6 +29,7 @@ export default function Card({
         aria-label={label}
         aria-pressed={pressed}
         onClick={onClick}
+        onPointerDown={disabled ? undefined : onPointerDown}
         disabled={disabled}
         style={style}
       >

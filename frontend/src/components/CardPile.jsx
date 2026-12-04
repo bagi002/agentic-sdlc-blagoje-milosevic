@@ -1,5 +1,5 @@
 // CardPile (§5.4, 08 §8.6 Playing a card): the Attack or the Heal pile in the
-// centre of the board. While a card is selected the pile offers to play it.
+// centre of the board with the cards of the latest response. While a card is selected the pile offers to play it.
 const PILES = {
   opponent: {
     name: 'Attack',
@@ -11,17 +11,19 @@ const PILES = {
   },
 }
 
-export default function CardPile({ target, selectedCard, onChoose }) {
+export default function CardPile({ target, selectedCard, onChoose, children }) {
   const { name, icon } = PILES[target]
   return (
     <div
       className={`pile pile--${target}${selectedCard ? ' pile--open' : ''}`}
       role="group"
       aria-label={`${name} pile`}
+      data-target={target}
     >
       <svg className="pile__icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d={icon} />
       </svg>
+      <div className="pile__cards">{children}</div>
       {selectedCard ? (
         <button type="button" className="pile__action" onClick={onChoose}>
           {name} for {selectedCard.mana_cost}

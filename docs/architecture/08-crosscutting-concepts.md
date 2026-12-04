@@ -204,7 +204,7 @@ Messages are rendered in one error component with `role="alert"`. Two errors are
 
 ### Domain events in the UI
 
-The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view uses them only for the board: the play area (played cards, the computer's cards revealed after End Turn), the board animations and the damage and healing indicators on the health bars (see Game board and animations). There is no event log: a panel listing every event as a readable line was planned, but it was dropped on the user's decision. The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so these effects only cover the response that carried the events.
+The API returns the `events` of the current request (§8.5) as `{type, ...fields}` objects. The match view uses them only for the board: the two piles (played cards, the computer's cards revealed after End Turn), the board animations and the damage and healing indicators on the health bars (see Game board and animations). There is no event log: a panel listing every event as a readable line was planned, but it was dropped on the user's decision. The game-over banner ("You won" / "You lost") and the disabling of all controls are driven by the match view's `status` and `winner_id`, not by the `GameWon` event, because events are missing after a reload or on a poll (ADR-008). Events are not persisted by the API, so these effects only cover the response that carried the events.
 
 ### Accessibility and testability
 
@@ -231,21 +231,21 @@ The API returns the `events` of the current request (§8.5) as `{type, ...fields
 
 | Way | Choose the card | Choose the target |
 |---|---|---|
-| Mouse | Drag a card tile | Drop it on the opponent's area (attack) or on the player's own area (heal); dropping it anywhere else cancels |
-| Touch and keyboard (also mouse) | Click or tap the tile (`aria-pressed`) | The button **Attack for N** on the Attack pile or **Heal for N** on the Heal pile; choosing the card again or Escape cancels |
+| Mouse or finger | Drag a card tile | Release it on the Attack pile or on the Heal pile; a card released anywhere else was not played and stays in the hand |
+| Click, tap or keyboard | Click or tap the tile (`aria-pressed`) | The button **Attack for N** on the Attack pile or **Heal for N** on the Heal pile; choosing the card again or Escape cancels |
 
-Both piles are highlighted and show their button while a card is dragged or selected. Dragging uses the browser's own drag and drop (no npm dependency). The buttons do not depend on it, so the game stays playable where dragging is not supported. N is the mana cost; the API decides how much is really healed.
+Both piles are highlighted and show their button while a card is dragged or selected. Dragging uses Pointer Events (`src/useCardDrag.js`, no npm dependency), because the browser's own drag and drop does not start on buttons in every browser and not on touch screens. The cards played in the latest response lie on their pile (`target` of `CardPlayed`). N is the mana cost; the API decides how much is really healed.
 
 **Animations.** Plain CSS only (`transition`, `@keyframes`, toggled by class names); no animation library.
 
 | Trigger (from API state / events) | Animation |
 |---|---|
-| Player plays a card (`CardPlayed` in the play-card response) | The tile leaves the hand and flies into the play area |
+| Player plays a card (`CardPlayed` in the play-card response) | The tile leaves the hand and flies onto its pile |
 | A player loses health (`PlayerDamaged`, `BleedingOut`) | Damage indicator ("−N") floats over the hit player's health bar; the bar shrinks with a transition |
 | A player gains health (`PlayerHealed`, also by the computer) | Healing indicator ("+N") floats over that player's health bar; the bar grows with a transition |
 | A card is drawn (the hand is larger than in the previous state) | The new tile slides into the hand from the side |
 | The viewer's card is discarded by Overload (`CardDiscarded`; PvC only, because in PvP the event is in the opponent's response) | A face-down card appears in the play area and fades |
-| Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | The played cards are revealed face-up in the play area one after another and stay until the next response |
+| Computer turn in PvC (`CardPlayed` events of the computer in the end-turn response) | The played cards are revealed face-up on their piles one after another and stay until the next response |
 
 Rules for animations:
 

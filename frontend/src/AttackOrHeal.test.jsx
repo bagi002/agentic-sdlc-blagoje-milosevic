@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -77,6 +77,7 @@ beforeEach(() => {
 
 afterEach(() => {
   clearSession()
+  delete window.PointerEvent
 })
 
 // ---------------------------------------------------------------------------
@@ -175,5 +176,49 @@ test(
 
     // THEN
     expectNothingToChoose()
+  }
+)
+
+// POST /api/matches/m-1/cards response for the 3-mana card.
+function afterPlayingThreeOn(target) {
+  return matchForAlice({
+    handCosts: [1, 0],
+    events: [{ type: 'CardPlayed', player_id: ALICE_ID, mana_cost: 3, target }],
+  })
+}
+
+// jsdom has no PointerEvent; without it fireEvent drops the coordinates.
+class PointerEventStub extends MouseEvent {
+  pointerId = 1
+  isPrimary = true
+}
+
+function startDrag(tile) {
+  window.PointerEvent = PointerEventStub
+  fireEvent.pointerDown(tile, { clientX: 100, clientY: 600 })
+  fireEvent.pointerMove(tile, { clientX: 140, clientY: 400 })
+}
+
+// ---------------------------------------------------------------------------
+// GAME-FE-019.2-S1
+// Given: alice is on the match m-1, it is her turn and her hand is [1, 3, 0]
+// When:  alice drags "Play card, 3 mana" and releases it on "Attack pile"
+// Then:  exactly one POST /api/matches/m-1/cards with { "card_index": 1,
+//        "target": "opponent" } was sent and the card lies on "Attack pile"
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_019_2_s1_given_alices_turn_when_drag_3_mana_card_onto_attack_pile_then_one_post_with_target_opponent',
+  async () => {
+    // GIVEN
+    const tile = await openMatch(matchForAlice(), afterPlayingThreeOn('opponent'))
+
+    // WHEN
+    startDrag(tile)
+    fireEvent.pointerUp(pile('Attack pile'))
+
+    // THEN
+    const card = await screen.findByRole('img', { name: 'Played card, 3 mana' })
+    expect(pile('Attack pile')).toContainElement(card)
+    expect(posts()).toEqual([['/api/matches/m-1/cards', { card_index: 1, target: 'opponent' }]])
   }
 )

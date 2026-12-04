@@ -6376,7 +6376,7 @@ SO THAT my decisions matter and the match does not depend on who starts
 
 > **Scope note:** this story changes the core rules on purpose (ADR-010); the new rules replace the kata rules in every match. The win condition, the deck, the hand limit, the 10 mana slots, Bleeding Out and Overload do not change.
 >
-> **Test note:** no test depends on chance. `MatchService` gets `choose_starter`, a function that receives the two player IDs in seat order and returns one; tests inject `itemgetter(0)` (first seat: creator or rematch requester) or `itemgetter(1)` (second seat: opponent or computer) from the standard module `operator`. GAME-STORY-019-S1 and S2 are API-level pytest E2E tests in `tests/e2e/`; GAME-STORY-019-S3 and the FE scenarios are App-level Vitest tests (`fetch` stubbed). Drag and drop is tested with `fireEvent.dragStart`, `drop` and `dragEnd`.
+> **Test note:** no test depends on chance. `MatchService` gets `choose_starter`, a function that receives the two player IDs in seat order and returns one; tests inject `itemgetter(0)` (first seat: creator or rematch requester) or `itemgetter(1)` (second seat: opponent or computer) from the standard module `operator`. GAME-STORY-019-S1 and S2 are API-level pytest E2E tests in `tests/e2e/`; GAME-STORY-019-S3 and the FE scenarios are App-level Vitest tests (`fetch` stubbed). Dragging is tested with `fireEvent.pointerDown`, `pointerMove` and `pointerUp`.
 
 **Existing tests that change**
 
@@ -6819,14 +6819,14 @@ The centre of the board has two card piles, always visible during a match: the g
 
 ---
 
-### GAME-FE-019.2: Drag a card onto a side
+### GAME-FE-019.2: Throw a card onto a pile
 
 **Parent**: GAME-STORY-019
 **Architecture References**: `docs/architecture/05-building-block-view.md` — §5.4 Level 2 — React SPA (White-Box) (GameBoard, PlayerHand); `docs/architecture/08-crosscutting-concepts.md` — §8.6 Frontend Concepts (React SPA) (Playing a card); `docs/architecture/10-quality-requirements.md` — §10.2 Quality Scenarios QS-U13
 
-The enabled card tiles are `draggable`. Starting a drag selects the card, so the same highlight and buttons appear; the two regions are the drop zones. The browser's own drag and drop is used, without an npm dependency. Where it does not work (some touch browsers, Firefox before version 147), the player taps or clicks as in GAME-FE-019.1.
+An enabled card tile can be dragged with the mouse or a finger. Starting a drag selects the card, so the same highlight and buttons appear; the two piles are the only drop targets. A card released anywhere else was not played and stays in the hand. Dragging uses Pointer Events, without an npm dependency, because the browser's own drag and drop does not start on buttons in every browser. The cards played in the latest response lie on the pile they were played to; `CardPlayed` carries the `target`.
 
-#### SCENARIO 1: Dropping on the opponent's side attacks
+#### SCENARIO 1: Dropping on the Attack pile attacks
 
 **Scenario ID**: GAME-FE-019.2-S1
 
@@ -6834,12 +6834,12 @@ The enabled card tiles are `draggable`. Starting a drag selects the card, so the
 * alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
 
 **WHEN**
-* alice drags `Play card, 3 mana` and drops it on `Opponent area`
+* alice drags `Play card, 3 mana` and releases it on `Attack pile`
 
 **THEN**
-* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "opponent" }` was sent
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "opponent" }` was sent, and `Played card, 3 mana` lies on `Attack pile`
 
-#### SCENARIO 2: Dropping on the own side heals
+#### SCENARIO 2: Dropping on the Heal pile heals
 
 **Scenario ID**: GAME-FE-019.2-S2
 
@@ -6847,12 +6847,12 @@ The enabled card tiles are `draggable`. Starting a drag selects the card, so the
 * alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`
 
 **WHEN**
-* alice drags `Play card, 3 mana` and drops it on `Your area`
+* alice drags `Play card, 3 mana` and releases it on `Heal pile`
 
 **THEN**
-* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "self" }` was sent
+* exactly one `POST /api/matches/m-1/cards` with `{ "card_index": 1, "target": "self" }` was sent, and `Played card, 3 mana` lies on `Heal pile`
 
-#### SCENARIO 3: A drag that ends elsewhere cancels
+#### SCENARIO 3: A card released elsewhere is not played
 
 **Scenario ID**: GAME-FE-019.2-S3
 
@@ -6860,7 +6860,7 @@ The enabled card tiles are `draggable`. Starting a drag selects the card, so the
 * alice is on the match `m-1`, it is her turn and her hand is `[1, 3, 0]`; she has started to drag `Play card, 3 mana` and sees `Attack for 3`
 
 **WHEN**
-* the drag ends without a drop on a side
+* she releases the card on `Your area`
 
 **THEN**
 * `Attack for 3` is not shown and no `POST` was sent
