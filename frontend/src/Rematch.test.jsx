@@ -486,3 +486,34 @@ test(
     expect(global.fetch).toHaveBeenCalledTimes(1)
   }
 )
+
+// ---------------------------------------------------------------------------
+// GAME-FE-017.3-S5
+// Given: the viewer is on the finished PvP match m-1 showing Join rematch;
+//        POST /api/matches/m-1/rematch returns 200 with match_id m-2, where
+//        the opponent is active
+// When:  the viewer clicks Join rematch
+// Then:  exactly one POST was sent; the current route is /matches/m-2 and
+//        "Opponent's turn" is shown
+// ---------------------------------------------------------------------------
+test(
+  'test_game_fe_017_3_s5_given_join_rematch_shown_when_click_then_shared_match_open_on_opponents_turn',
+  async () => {
+    // GIVEN
+    const rematch = matchView({ id: 'm-2', mode: 'PvP', active_player_id: BOB_ID })
+    stubApi({
+      [POLL_REQUEST]: jsonResponse(200, finishedMatch({ mode: 'PvP', rematch_id: 'm-2' })),
+      [REMATCH_REQUEST]: jsonResponse(200, rematch),
+      'GET /api/matches/m-2': jsonResponse(200, rematch),
+    })
+    renderApp('/matches/m-1')
+
+    // WHEN
+    await userEvent.click(await screen.findByRole('button', { name: 'Join rematch' }))
+
+    // THEN
+    expect(await screen.findByText("Opponent's turn")).toBeInTheDocument()
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/matches/m-2')
+    expect(countRequests(REMATCH_REQUEST)).toBe(1)
+  }
+)
