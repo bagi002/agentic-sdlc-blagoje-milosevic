@@ -7,6 +7,7 @@ from game.match import (
     Match,
     MatchFinishedError,
     MatchFullError,
+    MatchNotFinishedError,
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
@@ -98,6 +99,8 @@ class MatchService:
         """
         finished = self._repository.load(match_id)
         _ensure_participant(finished, player_id)
+        if finished.status != "FINISHED":
+            raise MatchNotFinishedError(match_id)
 
 
 def _ensure_player_may_act(match: Match, player_id: str) -> None:

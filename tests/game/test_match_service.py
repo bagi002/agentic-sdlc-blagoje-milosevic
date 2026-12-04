@@ -16,6 +16,7 @@ from game.match import (
     Card,
     CardPlayed,
     MatchFinishedError,
+    MatchNotFinishedError,
     MatchNotFoundError,
     NotParticipantError,
     NotYourTurnError,
@@ -427,3 +428,18 @@ def test_game_be_017_3_s2_given_finished_and_active_match_when_charlie_requests_
             service.rematch(match.match_id, _CHARLIE_ID)
     spy.link_rematch.assert_not_called()
     spy.save.assert_not_called()
+
+
+def test_game_be_017_3_s3_given_active_match_when_alice_requests_rematch_then_match_not_finished_error_and_unchanged():  # noqa: E501
+    # GIVEN
+    match = _pvp_match_of_alice_and_bob(phase="PLAY")
+    repository, spy, service = _spied_service(match)
+
+    # WHEN
+    with pytest.raises(MatchNotFinishedError):
+        service.rematch(match.match_id, _ALICE_ID)
+
+    # THEN
+    spy.link_rematch.assert_not_called()
+    spy.save.assert_not_called()
+    assert repository.load(match.match_id) == match

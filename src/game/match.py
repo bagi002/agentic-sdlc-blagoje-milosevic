@@ -30,6 +30,10 @@ class MatchFinishedError(Exception):
     """The match is FINISHED; no further cards can be played (QS-C5)."""
 
 
+class MatchNotFinishedError(Exception):
+    """A rematch is only possible once the match is FINISHED (QS-C10)."""
+
+
 class NotParticipantError(Exception):
     """The player is not one of the two match participants (08 §8.1)."""
 
