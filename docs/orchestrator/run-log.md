@@ -1,6 +1,6 @@
 # Story orchestrator run log
 
-Runs of `.kiro/agents/story-orchestrator.json`. One entry per story; see the agent prompt for the loop and the guardrails.
+Story loop defined in `.kiro/agents/story-orchestrator-prompt.md`, one entry per story. The prompt describes the loop and the guardrails.
 
 ## Dry run — 2026-12-02
 
