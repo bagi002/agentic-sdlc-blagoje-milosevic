@@ -152,3 +152,30 @@ def test_game_be_017_1_s2_given_finished_match_with_rematch_id_when_save_then_lo
     assert loaded.status == "FINISHED"
     assert loaded.winner_id == _ALICE_ID
     assert '"rematch_id": "m-2"' in _state_of(conn, match.match_id)
+
+
+def _save_without_rematch_id(conn: sqlite3.Connection, match) -> None:
+    """Write the match as a row from before GAME-STORY-017 (no rematch_id key)."""
+    MatchRepository(conn).save(match)
+    state = json.loads(_state_of(conn, match.match_id))
+    del state["rematch_id"]
+    conn.execute(
+        "UPDATE matches SET state = ? WHERE match_id = ?",
+        (json.dumps(state), match.match_id),
+    )
+    conn.commit()
+
+
+def test_game_be_017_1_s3_given_rows_written_without_rematch_id_when_load_then_rematch_id_none():  # noqa: E501
+    # GIVEN
+    conn, repository = _repository_on_memory_db()
+    finished = _finished_match()
+    active = seat_second_player(new_match(_ALICE_ID, "PvP"), _BOB_ID)
+    _save_without_rematch_id(conn, finished)
+    _save_without_rematch_id(conn, active)
+
+    # WHEN
+    loaded = [repository.load(finished.match_id), repository.load(active.match_id)]
+
+    # THEN
+    assert [match.rematch_id for match in loaded] == [None, None]
