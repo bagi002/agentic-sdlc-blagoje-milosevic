@@ -58,3 +58,14 @@ def test_game_be_019_5_s2_given_mana_0_and_hand_0_2_when_next_card_then_dud():
     # THEN
     assert choice is not None
     assert choice[0] == Card(mana_cost=0)
+
+
+def test_game_be_019_5_s3_given_health_6_and_hand_3_when_next_card_then_card_heals():
+    # GIVEN
+    computer = _computer(mana=3, hand_costs=(3,), health=6)
+
+    # WHEN
+    choice = ComputerAI.next_card(computer, 30)
+
+    # THEN
+    assert choice == (Card(mana_cost=3), "self")
